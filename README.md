@@ -37,10 +37,29 @@ The benchmark database seeds 8 relational tables: `hr_terminations`, `iam_accoun
 ## Quickstart (3-Command Reproduction)
 
 ```bash
-pip install -r requirements.txt
+pip install -e .
 python db/seed.py && python -m traps.engine
 pytest
 ```
+
+### Standalone CLI Utilities (BYO-CSV Tie-Out, Blind Review & Local LLM Eval)
+
+- **Verify any two CSVs deterministically**: `ipe-verify --source raw.csv --extract mgmt.csv --key emp_id`
+- **Run your 20-packet blind human review**: `ipe-human-review` (updates [eval/human_baseline.csv](eval/human_baseline.csv) and dumps metrics)
+- **Evaluate OpenAI / Gemini / free local Ollama**: copy [.env.example](.env.example), then run `ipe-bench-run --regime duckdb_tool --model qwen2.5:7b --base-url http://localhost:11434/v1`
+
+<details>
+<summary>Sample Rendered Output: <code>trap_utc_cutoff</code> (<code>REJECT_IPE</code> Tie-Out + CCCER Excerpt)</summary>
+
+```text
+Case: trap_utc_cutoff (ITGC-AC-02) | Verdict: REJECT_IPE | PCAOB: N/A_INVALID_IPE
+Expected Source Count: 411 | Reported IPE Count: 405 (Variance: -6)
+Checksum Match: False (MISMATCH)
+Dropped Keys: EMP-TRAP-TZ-01 .. EMP-TRAP-TZ-06 (2026-12-31T19:00Z..23:59Z)
+CCCER Condition: Management SQL sliced local date (<= 2026-12-30), truncating late-day UTC terminations.
+```
+
+</details>
 
 ## Repository Map
 
@@ -51,12 +70,14 @@ pytest
 - [memos/output/](memos/output/) — Generated CCCER (`Condition`, `Criteria`, `Cause`, `Effect`, `Recommendation`) deficiency memos (sample: [ctrl_dev_to_prod_sod_cccer_memo.md](memos/output/ctrl_dev_to_prod_sod_cccer_memo.md))
 - [crosswalks/cloud_shared_responsibility.md](crosswalks/cloud_shared_responsibility.md) — Cloud shared-responsibility matrix across IaaS, PaaS, and SaaS boundaries
 - [crosswalks/itgc_crosswalk.csv](crosswalks/itgc_crosswalk.csv) — Control mapping across PCAOB AS 2201, **AICPA SOC 2**, ISO/IEC 27001, and NIST SP 800-53 Rev. 5
+- [crosswalks/oscal_assessment_results.json](crosswalks/oscal_assessment_results.json) — Machine-readable **NIST OSCAL 1.1.2** `assessment-results` export ([export_oscal.py](crosswalks/export_oscal.py))
+- [LEADERBOARD.md](LEADERBOARD.md) — Deterministic evaluation leaderboard comparing blind human baseline and LLM regimes ([leaderboard.py](eval/leaderboard.py))
 
 ### Layer 2: Synthetic Data, Trap Engine, Evaluation & Tests
 
 - [db/](db/) — Deterministic synthetic dataset generator (`db/seed.py`) and DuckDB store (`db/itgc_audit.duckdb`)
-- [traps/](traps/) — Benchmark manifest (`traps/manifest.json`) and deterministic tie-out engine (`traps/engine.py`)
-- [eval/](eval/) — Balanced 49-packet evaluation builder (`eval/build_packets.py`) and FCAR/FRR scorer (`eval/score.py`)
+- [traps/](traps/) — Benchmark manifest (`traps/manifest.json`), trap engine ([engine.py](traps/engine.py)), and BYO-CSV tie-out CLI ([verify_extract.py](traps/verify_extract.py))
+- [eval/](eval/) — Balanced 49-packet builder ([build_packets.py](eval/build_packets.py)), blind human review CLI ([human_review_cli.py](eval/human_review_cli.py)), 3-regime runner ([run_bench.py](eval/run_bench.py)), and scorer ([score.py](eval/score.py))
 - [tests/](tests/) — Automated `pytest` verification suite covering database integrity, all 7 trap/control cases, mutation boundary checks, Layer 1 artifacts, and evaluation scoring
 - [scripts/verify_repo.py](scripts/verify_repo.py) — Zero-dependency determinism, markdown link integrity, CLI fail-closed guard, and hygiene verifier
 - [CONTRIBUTING.md](CONTRIBUTING.md) & [LICENSE](LICENSE) — Verification checklist, human-baseline review rules, and MIT license

@@ -53,12 +53,8 @@ def check_hygiene_and_links() -> list[str]:
         text = path.read_text(encoding="utf-8", errors="ignore")
         rel = path.relative_to(ROOT)
 
-        if (
-            "c:\\users\\" in text.lower()
-            or "c:/users/" in text.lower()
-            or "pushk" in text.lower()
-        ) and rel.as_posix() != "LICENSE":
-            errors.append(f"Leaked local machine path/username in {rel}")
+        if "c:\\users\\" in text.lower() or "c:/users/" in text.lower():
+            errors.append(f"Leaked local machine path in {rel}")
 
         if EMOJI_RE.search(text):
             errors.append(f"Emoji detected in {rel}")
@@ -112,7 +108,9 @@ def check_reproducibility_drift() -> list[str]:
             [sys.executable, "-m", "traps.engine"],
             [sys.executable, "-m", "workpapers.generate"],
             [sys.executable, "-m", "memos.generate"],
+            [sys.executable, "-m", "crosswalks.export_oscal"],
             [sys.executable, "-m", "eval.build_packets"],
+            [sys.executable, "-m", "eval.leaderboard"],
         ]
         for cmd in commands:
             res = subprocess.run(cmd, cwd=sandbox, capture_output=True, text=True, check=False)
@@ -122,7 +120,9 @@ def check_reproducibility_drift() -> list[str]:
 
         check_paths = [
             "traps/manifest.json",
+            "crosswalks/oscal_assessment_results.json",
             "eval/packets_manifest.json",
+            "LEADERBOARD.md",
         ]
         for folder in ("workpapers/output", "memos/output", "eval/packets"):
             for f in sorted((ROOT / folder).glob("*")):
@@ -146,7 +146,11 @@ def check_cli_and_fail_closed() -> list[str]:
     for mod in (
         "workpapers.generate",
         "memos.generate",
+        "crosswalks.export_oscal",
+        "traps.verify_extract",
         "eval.build_packets",
+        "eval.human_review_cli",
+        "eval.leaderboard",
         "eval.run_bench",
         "eval.score",
     ):

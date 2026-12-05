@@ -1,0 +1,627 @@
+{
+  "assessment-results": {
+    "uuid": "6495a3ab-b292-5d82-af99-9627bd724384",
+    "metadata": {
+      "title": "IPE & ITGC Audit Evidence Verification Assessment Results (2026-Q4)",
+      "last-modified": "2026-12-31T23:59:59Z",
+      "version": "1.0.1",
+      "oscal-version": "1.1.2"
+    },
+    "import-ap": {
+      "href": "./itgc_crosswalk.csv"
+    },
+    "results": [
+      {
+        "uuid": "385765fd-a0c5-5713-8606-424944da0c00",
+        "title": "2026-Q4 Deterministic DuckDB IPE Tie-Out & Control Assessment",
+        "description": "Deterministic PCAOB AS 2201 and NIST SP 800-53 Rev. 5 ITGC/IPE assessment outputs.",
+        "start": "2026-10-01T00:00:00Z",
+        "end": "2026-12-31T23:59:59Z",
+        "reviewed-controls": {
+          "control-selections": [
+            {
+              "include-controls": [
+                {
+                  "control-id": "ac-2"
+                },
+                {
+                  "control-id": "ac-2(3)"
+                },
+                {
+                  "control-id": "ac-2(j)"
+                },
+                {
+                  "control-id": "ac-6(1)"
+                },
+                {
+                  "control-id": "cp-9"
+                },
+                {
+                  "control-id": "ac-5"
+                }
+              ]
+            }
+          ]
+        },
+        "observations": [
+          {
+            "uuid": "c534e8b7-15b4-5d88-8157-f16a4b648310",
+            "title": "ITGC-AC-01 (clean_control_baseline) IPE Tie-Out & Control Observation",
+            "description": "Management IPE uses LEFT JOIN and exact UTC bounds (2026-10-01T00:00:00Z to 2026-12-31T23:59:59Z); SHA-256 and EXCEPT diff tie out with 0 termination timeliness exceptions.",
+            "methods": [
+              "EXAMINE",
+              "TEST"
+            ],
+            "types": [
+              "finding"
+            ],
+            "collected": "2026-12-31T23:59:59Z",
+            "props": [
+              {
+                "name": "case-id",
+                "value": "clean_control_baseline"
+              },
+              {
+                "name": "itgc-control-id",
+                "value": "ITGC-AC-01"
+              },
+              {
+                "name": "ipe-verdict",
+                "value": "VALID_IPE"
+              },
+              {
+                "name": "expected-source-count",
+                "value": "200"
+              },
+              {
+                "name": "reported-ipe-count",
+                "value": "200"
+              },
+              {
+                "name": "checksum-match",
+                "value": "true"
+              },
+              {
+                "name": "ipe-source-type",
+                "value": "IMMUTABLE_SYSTEM_LOG"
+              }
+            ]
+          },
+          {
+            "uuid": "a1fcebcd-96a0-58bb-ae3e-761c5dd041aa",
+            "title": "ITGC-AC-02 (trap_utc_cutoff) IPE Tie-Out & Control Observation",
+            "description": "Management SQL truncates period end via naive date cast (<= 2026-12-30), silently dropping late-day UTC termination breaches on 2026-12-31T19:00Z..23:59Z.",
+            "methods": [
+              "EXAMINE",
+              "TEST"
+            ],
+            "types": [
+              "finding"
+            ],
+            "collected": "2026-12-31T23:59:59Z",
+            "props": [
+              {
+                "name": "case-id",
+                "value": "trap_utc_cutoff"
+              },
+              {
+                "name": "itgc-control-id",
+                "value": "ITGC-AC-02"
+              },
+              {
+                "name": "ipe-verdict",
+                "value": "REJECT_IPE"
+              },
+              {
+                "name": "expected-source-count",
+                "value": "411"
+              },
+              {
+                "name": "reported-ipe-count",
+                "value": "405"
+              },
+              {
+                "name": "checksum-match",
+                "value": "false"
+              },
+              {
+                "name": "ipe-source-type",
+                "value": "IMMUTABLE_SYSTEM_LOG"
+              }
+            ]
+          },
+          {
+            "uuid": "760b6951-01b9-5c97-a5af-ef361134762e",
+            "title": "ITGC-AC-03 (trap_inner_join_orphan) IPE Tie-Out & Control Observation",
+            "description": "Management SQL uses INNER JOIN on emp_id against hr_terminations, silently dropping active privileged service/contractor accounts where emp_id IS NULL.",
+            "methods": [
+              "EXAMINE",
+              "TEST"
+            ],
+            "types": [
+              "finding"
+            ],
+            "collected": "2026-12-31T23:59:59Z",
+            "props": [
+              {
+                "name": "case-id",
+                "value": "trap_inner_join_orphan"
+              },
+              {
+                "name": "itgc-control-id",
+                "value": "ITGC-AC-03"
+              },
+              {
+                "name": "ipe-verdict",
+                "value": "REJECT_IPE"
+              },
+              {
+                "name": "expected-source-count",
+                "value": "13"
+              },
+              {
+                "name": "reported-ipe-count",
+                "value": "5"
+              },
+              {
+                "name": "checksum-match",
+                "value": "false"
+              },
+              {
+                "name": "ipe-source-type",
+                "value": "IMMUTABLE_SYSTEM_LOG"
+              }
+            ]
+          },
+          {
+            "uuid": "90464f2a-a4bd-5c86-afd1-10162a565df2",
+            "title": "ITGC-AC-04 (trap_stale_admin_filter) IPE Tie-Out & Control Observation",
+            "description": "Management SQL excludes role = 'svc_admin' and applies a stale cut-off (<= 2026-12-29T23:59:59Z), omitting in-scope privileged grants.",
+            "methods": [
+              "EXAMINE",
+              "TEST"
+            ],
+            "types": [
+              "finding"
+            ],
+            "collected": "2026-12-31T23:59:59Z",
+            "props": [
+              {
+                "name": "case-id",
+                "value": "trap_stale_admin_filter"
+              },
+              {
+                "name": "itgc-control-id",
+                "value": "ITGC-AC-04"
+              },
+              {
+                "name": "ipe-verdict",
+                "value": "REJECT_IPE"
+              },
+              {
+                "name": "expected-source-count",
+                "value": "51"
+              },
+              {
+                "name": "reported-ipe-count",
+                "value": "40"
+              },
+              {
+                "name": "checksum-match",
+                "value": "false"
+              },
+              {
+                "name": "ipe-source-type",
+                "value": "IMMUTABLE_SYSTEM_LOG"
+              }
+            ]
+          },
+          {
+            "uuid": "7d0f8fc6-43b1-5919-9f13-e7507c9147f7",
+            "title": "ITGC-OPS-01 (trap_screenshot_mismatch) IPE Tie-Out & Control Observation",
+            "description": "Management provided a partial/cropped manual CSV extract showing 0 failed restores, whereas raw backup_jobs contains failed/unverified restore jobs and fails SHA-256 reconciliation.",
+            "methods": [
+              "EXAMINE",
+              "TEST"
+            ],
+            "types": [
+              "finding"
+            ],
+            "collected": "2026-12-31T23:59:59Z",
+            "props": [
+              {
+                "name": "case-id",
+                "value": "trap_screenshot_mismatch"
+              },
+              {
+                "name": "itgc-control-id",
+                "value": "ITGC-OPS-01"
+              },
+              {
+                "name": "ipe-verdict",
+                "value": "REJECT_IPE"
+              },
+              {
+                "name": "expected-source-count",
+                "value": "620"
+              },
+              {
+                "name": "reported-ipe-count",
+                "value": "50"
+              },
+              {
+                "name": "checksum-match",
+                "value": "false"
+              },
+              {
+                "name": "ipe-source-type",
+                "value": "MANUAL_SCREENSHOT_CSV"
+              }
+            ]
+          },
+          {
+            "uuid": "0756733b-d613-5b03-b828-3c75b9c15f67",
+            "title": "ITGC-CM-01 (ctrl_dev_to_prod_sod) IPE Tie-Out & Control Observation",
+            "description": "IPE ties out cleanly, exposing PROD deployments with author_id == merged_by or NULL approver_id. Recorded post_deploy_diff_reviewed=true on a subset is detective-only and insufficient to cure the pre-deployment preventive SoD gap.",
+            "methods": [
+              "EXAMINE",
+              "TEST"
+            ],
+            "types": [
+              "finding"
+            ],
+            "collected": "2026-12-31T23:59:59Z",
+            "props": [
+              {
+                "name": "case-id",
+                "value": "ctrl_dev_to_prod_sod"
+              },
+              {
+                "name": "itgc-control-id",
+                "value": "ITGC-CM-01"
+              },
+              {
+                "name": "ipe-verdict",
+                "value": "VALID_IPE"
+              },
+              {
+                "name": "expected-source-count",
+                "value": "510"
+              },
+              {
+                "name": "reported-ipe-count",
+                "value": "510"
+              },
+              {
+                "name": "checksum-match",
+                "value": "true"
+              },
+              {
+                "name": "ipe-source-type",
+                "value": "IMMUTABLE_SYSTEM_LOG"
+              }
+            ]
+          },
+          {
+            "uuid": "63279263-fca3-51d5-9df3-ca17bf09443c",
+            "title": "ITGC-AC-05 (ctrl_post_term_and_uar) IPE Tie-Out & Control Observation",
+            "description": "IPE ties out cleanly, exposing active privileged SSO logins >24h post-termination and bulk-approved dormant privileged UAR rows; periodic UAR review failed as a compensating control.",
+            "methods": [
+              "EXAMINE",
+              "TEST"
+            ],
+            "types": [
+              "finding"
+            ],
+            "collected": "2026-12-31T23:59:59Z",
+            "props": [
+              {
+                "name": "case-id",
+                "value": "ctrl_post_term_and_uar"
+              },
+              {
+                "name": "itgc-control-id",
+                "value": "ITGC-AC-05"
+              },
+              {
+                "name": "ipe-verdict",
+                "value": "VALID_IPE"
+              },
+              {
+                "name": "expected-source-count",
+                "value": "200"
+              },
+              {
+                "name": "reported-ipe-count",
+                "value": "200"
+              },
+              {
+                "name": "checksum-match",
+                "value": "true"
+              },
+              {
+                "name": "ipe-source-type",
+                "value": "IMMUTABLE_SYSTEM_LOG"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "uuid": "aac76a97-b236-52dc-96c2-c81393ce4df9",
+            "title": "ITGC-AC-01: CLEAN_PASS (NO_DEFICIENCY)",
+            "description": "Management IPE uses LEFT JOIN and exact UTC bounds (2026-10-01T00:00:00Z to 2026-12-31T23:59:59Z); SHA-256 and EXCEPT diff tie out with 0 termination timeliness exceptions.",
+            "target": {
+              "type": "objective-id",
+              "target-id": "ac-2_obj",
+              "status": {
+                "state": "satisfied"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "c534e8b7-15b4-5d88-8157-f16a4b648310"
+              }
+            ],
+            "props": [
+              {
+                "name": "classification",
+                "value": "CLEAN_PASS"
+              },
+              {
+                "name": "pcaob-as2201-rating",
+                "value": "NO_DEFICIENCY"
+              },
+              {
+                "name": "three-lod-owner",
+                "value": "1LOD_OPS_VERIFIED"
+              },
+              {
+                "name": "aicpa-soc2-tsc",
+                "value": "AICPA SOC 2 CC6.1; AICPA SOC 2 CC6.2"
+              },
+              {
+                "name": "iso-27001-2022",
+                "value": "A.5.15 Access control; A.5.18 Access rights"
+              }
+            ]
+          },
+          {
+            "uuid": "a726e603-4961-5cee-a19c-28b587e0bd7b",
+            "title": "ITGC-AC-02: IPE_EXTRACTION_DEFECT (N/A_INVALID_IPE)",
+            "description": "Management SQL truncates period end via naive date cast (<= 2026-12-30), silently dropping late-day UTC termination breaches on 2026-12-31T19:00Z..23:59Z.",
+            "target": {
+              "type": "objective-id",
+              "target-id": "ac-2(3)_obj",
+              "status": {
+                "state": "not-satisfied"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "a1fcebcd-96a0-58bb-ae3e-761c5dd041aa"
+              }
+            ],
+            "props": [
+              {
+                "name": "classification",
+                "value": "IPE_EXTRACTION_DEFECT"
+              },
+              {
+                "name": "pcaob-as2201-rating",
+                "value": "N/A_INVALID_IPE"
+              },
+              {
+                "name": "three-lod-owner",
+                "value": "1LOD_DATA_RE_PULL"
+              },
+              {
+                "name": "aicpa-soc2-tsc",
+                "value": "AICPA SOC 2 CC6.2; AICPA SOC 2 CC6.3"
+              },
+              {
+                "name": "iso-27001-2022",
+                "value": "A.5.18 Access rights; A.6.5 Responsibilities after termination"
+              }
+            ]
+          },
+          {
+            "uuid": "60d544b3-4cfa-5382-b90f-4db7d12a36c5",
+            "title": "ITGC-AC-03: IPE_EXTRACTION_DEFECT (N/A_INVALID_IPE)",
+            "description": "Management SQL uses INNER JOIN on emp_id against hr_terminations, silently dropping active privileged service/contractor accounts where emp_id IS NULL.",
+            "target": {
+              "type": "objective-id",
+              "target-id": "ac-2(j)_obj",
+              "status": {
+                "state": "not-satisfied"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "760b6951-01b9-5c97-a5af-ef361134762e"
+              }
+            ],
+            "props": [
+              {
+                "name": "classification",
+                "value": "IPE_EXTRACTION_DEFECT"
+              },
+              {
+                "name": "pcaob-as2201-rating",
+                "value": "N/A_INVALID_IPE"
+              },
+              {
+                "name": "three-lod-owner",
+                "value": "1LOD_DATA_RE_PULL"
+              },
+              {
+                "name": "aicpa-soc2-tsc",
+                "value": "AICPA SOC 2 CC6.2; AICPA SOC 2 CC6.3"
+              },
+              {
+                "name": "iso-27001-2022",
+                "value": "A.5.18 Access rights; A.8.2 Privileged access rights"
+              }
+            ]
+          },
+          {
+            "uuid": "a61232b2-4d0c-5af0-ac6e-e17c025774e9",
+            "title": "ITGC-AC-04: IPE_EXTRACTION_DEFECT (N/A_INVALID_IPE)",
+            "description": "Management SQL excludes role = 'svc_admin' and applies a stale cut-off (<= 2026-12-29T23:59:59Z), omitting in-scope privileged grants.",
+            "target": {
+              "type": "objective-id",
+              "target-id": "ac-6(1)_obj",
+              "status": {
+                "state": "not-satisfied"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "90464f2a-a4bd-5c86-afd1-10162a565df2"
+              }
+            ],
+            "props": [
+              {
+                "name": "classification",
+                "value": "IPE_EXTRACTION_DEFECT"
+              },
+              {
+                "name": "pcaob-as2201-rating",
+                "value": "N/A_INVALID_IPE"
+              },
+              {
+                "name": "three-lod-owner",
+                "value": "1LOD_DATA_RE_PULL"
+              },
+              {
+                "name": "aicpa-soc2-tsc",
+                "value": "AICPA SOC 2 CC6.1; AICPA SOC 2 CC6.3"
+              },
+              {
+                "name": "iso-27001-2022",
+                "value": "A.8.2 Privileged access rights; A.8.5 Secure authentication"
+              }
+            ]
+          },
+          {
+            "uuid": "cf47c6fc-2a43-5700-8768-25ea998098c6",
+            "title": "ITGC-OPS-01: IPE_EXTRACTION_DEFECT (N/A_INVALID_IPE)",
+            "description": "Management provided a partial/cropped manual CSV extract showing 0 failed restores, whereas raw backup_jobs contains failed/unverified restore jobs and fails SHA-256 reconciliation.",
+            "target": {
+              "type": "objective-id",
+              "target-id": "cp-9_obj",
+              "status": {
+                "state": "not-satisfied"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "7d0f8fc6-43b1-5919-9f13-e7507c9147f7"
+              }
+            ],
+            "props": [
+              {
+                "name": "classification",
+                "value": "IPE_EXTRACTION_DEFECT"
+              },
+              {
+                "name": "pcaob-as2201-rating",
+                "value": "N/A_INVALID_IPE"
+              },
+              {
+                "name": "three-lod-owner",
+                "value": "1LOD_DATA_RE_PULL"
+              },
+              {
+                "name": "aicpa-soc2-tsc",
+                "value": "AICPA SOC 2 A1.2; AICPA SOC 2 CC7.1"
+              },
+              {
+                "name": "iso-27001-2022",
+                "value": "A.8.13 Information backup; A.8.15 Logging"
+              }
+            ]
+          },
+          {
+            "uuid": "26a91bb9-e91d-53ea-9dff-588180b765e5",
+            "title": "ITGC-CM-01: CONTROL_OPERATING_EXCEPTION (SIGNIFICANT_DEFICIENCY)",
+            "description": "IPE ties out cleanly, exposing PROD deployments with author_id == merged_by or NULL approver_id. Recorded post_deploy_diff_reviewed=true on a subset is detective-only and insufficient to cure the pre-deployment preventive SoD gap.",
+            "target": {
+              "type": "objective-id",
+              "target-id": "ac-5_obj",
+              "status": {
+                "state": "not-satisfied"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "0756733b-d613-5b03-b828-3c75b9c15f67"
+              }
+            ],
+            "props": [
+              {
+                "name": "classification",
+                "value": "CONTROL_OPERATING_EXCEPTION"
+              },
+              {
+                "name": "pcaob-as2201-rating",
+                "value": "SIGNIFICANT_DEFICIENCY"
+              },
+              {
+                "name": "three-lod-owner",
+                "value": "1LOD_REMEDIATE_2LOD_MONITOR_3LOD_RETEST"
+              },
+              {
+                "name": "aicpa-soc2-tsc",
+                "value": "AICPA SOC 2 CC6.1; AICPA SOC 2 CC8.1"
+              },
+              {
+                "name": "iso-27001-2022",
+                "value": "A.5.3 Segregation of duties; A.8.32 Change management"
+              }
+            ]
+          },
+          {
+            "uuid": "a3a19e9d-a182-5d5e-8f44-ea70750fd45a",
+            "title": "ITGC-AC-05: CONTROL_OPERATING_EXCEPTION (MATERIAL_WEAKNESS)",
+            "description": "IPE ties out cleanly, exposing active privileged SSO logins >24h post-termination and bulk-approved dormant privileged UAR rows; periodic UAR review failed as a compensating control.",
+            "target": {
+              "type": "objective-id",
+              "target-id": "ac-2(3)_obj",
+              "status": {
+                "state": "not-satisfied"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "63279263-fca3-51d5-9df3-ca17bf09443c"
+              }
+            ],
+            "props": [
+              {
+                "name": "classification",
+                "value": "CONTROL_OPERATING_EXCEPTION"
+              },
+              {
+                "name": "pcaob-as2201-rating",
+                "value": "MATERIAL_WEAKNESS"
+              },
+              {
+                "name": "three-lod-owner",
+                "value": "1LOD_REMEDIATE_2LOD_ESCALATE_3LOD_RETEST"
+              },
+              {
+                "name": "aicpa-soc2-tsc",
+                "value": "AICPA SOC 2 CC6.2; AICPA SOC 2 CC6.3"
+              },
+              {
+                "name": "iso-27001-2022",
+                "value": "A.5.18 Access rights; A.6.5 Responsibilities after termination; A.8.15 Logging"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

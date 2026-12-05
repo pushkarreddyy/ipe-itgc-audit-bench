@@ -21,6 +21,14 @@ dev = [
     "ruff>=0.8",
 ]
 
+[project.scripts]
+ipe-verify = "traps.verify_extract:main"
+ipe-human-review = "eval.human_review_cli:main"
+ipe-bench-run = "eval.run_bench:main"
+ipe-bench-score = "eval.score:main"
+ipe-leaderboard = "eval.leaderboard:main"
+ipe-oscal-export = "crosswalks.export_oscal:main"
+
 [tool.setuptools.packages.find]
 include = ["db*", "traps*", "workpapers*", "memos*", "eval*"]
 
