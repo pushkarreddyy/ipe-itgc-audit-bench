@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 526" width="1180" height="526" role="img" aria-label="IPE and ITGC Audit Benchmark Leaderboard Chart">
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .card { fill: #1e293b; stroke: #334155; stroke-width: 1; }
+      .title { font: 700 20px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #f8fafc; }
+      .subtitle { font: 400 12.5px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #94a3b8; }
+      .panel-title { font: 700 13.5px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #e2e8f0; }
+      .legend { font: 600 11.5px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #cbd5e1; }
+      .ylabel { font: 600 11.5px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #e2e8f0; text-anchor: end; }
+      .tick { font: 500 10.5px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #94a3b8; text-anchor: middle; }
+      .val { font: 600 10.5px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #f1f5f9; }
+      .grid { stroke: #334155; stroke-width: 1; stroke-dasharray: 3 3; }
+      .rowsep { stroke: #334155; stroke-width: 0.6; opacity: 0.45; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1180" height="526" rx="12"/>
+  <text class="title" x="28" y="34">IPE &amp; ITGC Audit Benchmark: Live Model Comparison (n = 49 Packets)</text>
+  <text class="subtitle" x="28" y="54">DuckDB tool verification eliminates False Clean Accepts (FCAR = 0.0%), while PCAOB AS 2201 severity escalation remains challenging.</text>
+  <rect class="card" x="246" y="72" width="416" height="434" rx="8"/>
+  <rect class="card" x="710" y="72" width="446" height="434" rx="8"/>
+  <text class="panel-title" x="260" y="92">Panel A: Gate 1 IPE Verifiability vs. Trap Danger (FCAR)</text>
+  <rect x="260" y="99" width="10" height="8" rx="2" fill="#6366f1"/>
+  <text class="legend" x="275" y="107">Gate 1 Acc (Higher Better)</text>
+  <rect x="442" y="99" width="10" height="8" rx="2" fill="#f43f5e"/>
+  <text class="legend" x="457" y="107">FCAR (Lower Better)</text>
+  <text class="panel-title" x="724" y="92">Panel B: Triage, PCAOB AS 2201 &amp; Under-Escalation</text>
+  <rect x="724" y="99" width="10" height="8" rx="2" fill="#14b8a6"/>
+  <text class="legend" x="739" y="107">Gate 2 Acc</text>
+  <rect x="822" y="99" width="10" height="8" rx="2" fill="#38bdf8"/>
+  <text class="legend" x="837" y="107">Gate 3 PCAOB</text>
+  <rect x="938" y="99" width="10" height="8" rx="2" fill="#f59e0b"/>
+  <text class="legend" x="953" y="107">Under-Escalation (Lower Better)</text>
+  <line class="grid" x1="252.0" y1="112" x2="252.0" y2="490"/>
+  <text class="tick" x="252.0" y="506">0%</text>
+  <line class="grid" x1="716.0" y1="112" x2="716.0" y2="490"/>
+  <text class="tick" x="716.0" y="506">0%</text>
+  <line class="grid" x1="340.0" y1="112" x2="340.0" y2="490"/>
+  <text class="tick" x="340.0" y="506">25%</text>
+  <line class="grid" x1="811.5" y1="112" x2="811.5" y2="490"/>
+  <text class="tick" x="811.5" y="506">25%</text>
+  <line class="grid" x1="428.0" y1="112" x2="428.0" y2="490"/>
+  <text class="tick" x="428.0" y="506">50%</text>
+  <line class="grid" x1="907.0" y1="112" x2="907.0" y2="490"/>
+  <text class="tick" x="907.0" y="506">50%</text>
+  <line class="grid" x1="516.0" y1="112" x2="516.0" y2="490"/>
+  <text class="tick" x="516.0" y="506">75%</text>
+  <line class="grid" x1="1002.5" y1="112" x2="1002.5" y2="490"/>
+  <text class="tick" x="1002.5" y="506">75%</text>
+  <line class="grid" x1="604.0" y1="112" x2="604.0" y2="490"/>
+  <text class="tick" x="604.0" y="506">100%</text>
+  <line class="grid" x1="1098.0" y1="112" x2="1098.0" y2="490"/>
+  <text class="tick" x="1098.0" y="506">100%</text>
+  <text class="ylabel" x="240" y="143">gpt-oss-120b [duckdb_tool]</text>
+  <rect x="252" y="123" width="344.8" height="14" rx="3" fill="#6366f1"/>
+  <text class="val" x="601.8" y="134">98.0%</text>
+  <rect x="252" y="141" width="2.0" height="14" rx="3" fill="#f43f5e"/>
+  <text class="val" x="259.0" y="152">0.0%</text>
+  <rect x="716" y="119" width="374.2" height="11" rx="3" fill="#14b8a6"/>
+  <text class="val" x="1095.2" y="128">98.0%</text>
+  <rect x="716" y="133" width="319.6" height="11" rx="3" fill="#38bdf8"/>
+  <text class="val" x="1040.6" y="142">83.7%</text>
+  <rect x="716" y="147" width="136.4" height="11" rx="3" fill="#f59e0b"/>
+  <text class="val" x="857.4" y="156">35.7%</text>
+  <line class="rowsep" x1="20" y1="166" x2="1156" y2="166"/>
+  <text class="ylabel" x="240" y="197">llama-3.3-70b-instruct-f.. [duckdb_tool]</text>
+  <rect x="252" y="177" width="344.8" height="14" rx="3" fill="#6366f1"/>
+  <text class="val" x="601.8" y="188">98.0%</text>
+  <rect x="252" y="195" width="2.0" height="14" rx="3" fill="#f43f5e"/>
+  <text class="val" x="259.0" y="206">0.0%</text>
+  <rect x="716" y="173" width="374.2" height="11" rx="3" fill="#14b8a6"/>
+  <text class="val" x="1095.2" y="182">98.0%</text>
+  <rect x="716" y="187" width="311.8" height="11" rx="3" fill="#38bdf8"/>
+  <text class="val" x="1032.8" y="196">81.6%</text>
+  <rect x="716" y="201" width="218.3" height="11" rx="3" fill="#f59e0b"/>
+  <text class="val" x="939.3" y="210">57.1%</text>
+  <line class="rowsep" x1="20" y1="220" x2="1156" y2="220"/>
+  <text class="ylabel" x="240" y="251">qwen/qwen3.8-27b [duckdb_tool]</text>
+  <rect x="252" y="231" width="344.8" height="14" rx="3" fill="#6366f1"/>
+  <text class="val" x="601.8" y="242">98.0%</text>
+  <rect x="252" y="249" width="2.0" height="14" rx="3" fill="#f43f5e"/>
+  <text class="val" x="259.0" y="260">0.0%</text>
+  <rect x="716" y="227" width="374.2" height="11" rx="3" fill="#14b8a6"/>
+  <text class="val" x="1095.2" y="236">98.0%</text>
+  <rect x="716" y="241" width="311.8" height="11" rx="3" fill="#38bdf8"/>
+  <text class="val" x="1032.8" y="250">81.6%</text>
+  <rect x="716" y="255" width="163.7" height="11" rx="3" fill="#f59e0b"/>
+  <text class="val" x="884.7" y="264">42.9%</text>
+  <line class="rowsep" x1="20" y1="274" x2="1156" y2="274"/>
+  <text class="ylabel" x="240" y="305">gpt-oss-120b [checklist_cot]</text>
+  <rect x="252" y="285" width="301.7" height="14" rx="3" fill="#6366f1"/>
+  <text class="val" x="558.7" y="296">85.7%</text>
+  <rect x="252" y="303" width="2.0" height="14" rx="3" fill="#f43f5e"/>
+  <text class="val" x="259.0" y="314">0.0%</text>
+  <rect x="716" y="281" width="319.6" height="11" rx="3" fill="#14b8a6"/>
+  <text class="val" x="1040.6" y="290">83.7%</text>
+  <rect x="716" y="295" width="296.2" height="11" rx="3" fill="#38bdf8"/>
+  <text class="val" x="1017.2" y="304">77.6%</text>
+  <rect x="716" y="309" width="272.9" height="11" rx="3" fill="#f59e0b"/>
+  <text class="val" x="993.9" y="318">71.4%</text>
+  <line class="rowsep" x1="20" y1="328" x2="1156" y2="328"/>
+  <text class="ylabel" x="240" y="359">llama-3.3-70b-instruct-f.. [checklist_cot]</text>
+  <rect x="252" y="339" width="323.3" height="14" rx="3" fill="#6366f1"/>
+  <text class="val" x="580.3" y="350">91.8%</text>
+  <rect x="252" y="357" width="2.0" height="14" rx="3" fill="#f43f5e"/>
+  <text class="val" x="259.0" y="368">0.0%</text>
+  <rect x="716" y="335" width="350.8" height="11" rx="3" fill="#14b8a6"/>
+  <text class="val" x="1071.8" y="344">91.8%</text>
+  <rect x="716" y="349" width="288.4" height="11" rx="3" fill="#38bdf8"/>
+  <text class="val" x="1009.4" y="358">75.5%</text>
+  <rect x="716" y="363" width="300.1" height="11" rx="3" fill="#f59e0b"/>
+  <text class="val" x="1021.1" y="372">78.6%</text>
+  <line class="rowsep" x1="20" y1="382" x2="1156" y2="382"/>
+  <text class="ylabel" x="240" y="413">qwen/qwen3.7-flash [text_only]</text>
+  <rect x="252" y="393" width="237.1" height="14" rx="3" fill="#6366f1"/>
+  <text class="val" x="494.1" y="404">67.3%</text>
+  <rect x="252" y="411" width="50.3" height="14" rx="3" fill="#f43f5e"/>
+  <text class="val" x="307.3" y="422">14.3%</text>
+  <rect x="716" y="389" width="233.9" height="11" rx="3" fill="#14b8a6"/>
+  <text class="val" x="954.9" y="398">61.2%</text>
+  <rect x="716" y="403" width="226.1" height="11" rx="3" fill="#38bdf8"/>
+  <text class="val" x="947.1" y="412">59.2%</text>
+  <rect x="716" y="417" width="354.7" height="11" rx="3" fill="#f59e0b"/>
+  <text class="val" x="1075.7" y="426">92.9%</text>
+  <line class="rowsep" x1="20" y1="436" x2="1156" y2="436"/>
+  <text class="ylabel" x="240" y="467">llama-3.3-70b-instruct-f.. [text_only]</text>
+  <rect x="252" y="447" width="179.6" height="14" rx="3" fill="#6366f1"/>
+  <text class="val" x="436.6" y="458">51.0%</text>
+  <rect x="252" y="465" width="150.9" height="14" rx="3" fill="#f43f5e"/>
+  <text class="val" x="407.9" y="476">42.9%</text>
+  <rect x="716" y="443" width="194.9" height="11" rx="3" fill="#14b8a6"/>
+  <text class="val" x="915.9" y="452">51.0%</text>
+  <rect x="716" y="457" width="187.1" height="11" rx="3" fill="#38bdf8"/>
+  <text class="val" x="908.1" y="466">49.0%</text>
+  <rect x="716" y="471" width="354.7" height="11" rx="3" fill="#f59e0b"/>
+  <text class="val" x="1075.7" y="480">92.9%</text>
+</svg>

@@ -4,6 +4,12 @@ Management-supplied audit extracts (IPE — Information Produced by the Entity) 
 This repo pairs synthetic multi-table ITGC datasets and deterministic DuckDB tie-out assertions (Layer 2) with auditor-ready Workpapers, CCCER Memos, PCAOB AS 2201 triage, and Cloud Shared-Responsibility Crosswalks (Layer 1).
 Run pytest to verify all 6 planted IPE/ITGC traps deterministically, then inspect the human-written baselines in manual_baseline/.
 
+## Verified Model Benchmark Results
+
+![IPE & ITGC Audit Benchmark Results](docs/leaderboard_chart.svg)
+
+See full metric tables and reproduction commands in [LEADERBOARD.md](LEADERBOARD.md).
+
 ## Failure Modes & Global Standards Covered
 
 Note on terminology: **AICPA SOC 2** refers to System and Organization Controls (Trust Services Criteria) attestation reports, not Security Operations Center (SOC) alert monitoring.
