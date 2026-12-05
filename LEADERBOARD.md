@@ -4,7 +4,7 @@ Only verified blind human reviews (`eval/human_metrics.json`) and live LLM evalu
 
 | Model / Reviewer | Regime | Packets | Gate 1 Acc | Gate 1 FCAR (Lower Better) | Gate 1 FRR | Gate 2 Acc | Gate 3 PCAOB Acc | Under-Escalation Rate |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| *Awaiting verified runs* | `manual_blind_review` / `text_only` / `checklist_cot` / `duckdb_tool` | — | — | — | — | — | — | — |
+| qwen/qwen3.7-flash:free | `text_only` | 49 | 0.673 | 0.143 | 0.571 | 0.612 | 0.592 | 0.929 |
 
 ## Reproduce & Update Leaderboard
 
