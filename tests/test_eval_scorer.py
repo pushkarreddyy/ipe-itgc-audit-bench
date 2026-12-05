@@ -1,0 +1,291 @@
+"""Tests for balanced 49-packet evaluation builder and FCAR/FRR scorer."""
+
+from __future__ import annotations
+
+import inspect
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = ROOT / "db" / "itgc_audit.duckdb"
+SEED_SCRIPT = ROOT / "db" / "seed.py"
+MANIFEST_PATH = ROOT / "eval" / "packets_manifest.json"
+
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+EXPECTED_ARCHETYPES = (
+    "clean_control_baseline",
+    "trap_utc_cutoff",
+    "trap_inner_join_orphan",
+    "trap_stale_admin_filter",
+    "trap_screenshot_mismatch",
+    "ctrl_dev_to_prod_sod",
+    "ctrl_post_term_and_uar",
+)
+
+FORBIDDEN_PACKET_KEYS = {
+    "ground_truth",
+    "expected_verdict",
+    "expected_ipe_verdict",
+    "expected_control_verdict",
+    "expected_pcaob_rating",
+    "ipe_verdict",
+    "control_verdict",
+    "classification",
+    "pcaob_rating",
+    "oracle_rule",
+    "is_trap",
+    "trap_type",
+    "trap_id",
+    "defect_type",
+    "expected_dropped_ids",
+    "expected_exception_ids",
+    "solution",
+    "answer",
+    "label",
+}
+
+
+def _collect_all_keys(obj: Any) -> set[str]:
+    """Recursively collect all dictionary keys from a JSON object."""
+    keys: set[str] = set()
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            keys.add(str(k))
+            keys.update(_collect_all_keys(v))
+    elif isinstance(obj, list):
+        for item in obj:
+            keys.update(_collect_all_keys(item))
+    return keys
+
+
+def _load_packet_entries() -> list[dict[str, Any]]:
+    """Load eval/packets_manifest.json and return normalized list of 49 packet entries."""
+    assert MANIFEST_PATH.exists(), f"Missing {MANIFEST_PATH}"
+    raw = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+
+    if isinstance(raw, list):
+        return raw
+    if isinstance(raw, dict):
+        for key in ("packets", "items", "entries"):
+            if key in raw and isinstance(raw[key], list):
+                return raw[key]
+        if all(isinstance(v, dict) for v in raw.values()):
+            entries = []
+            for k, v in raw.items():
+                entry = dict(v)
+                entry.setdefault("packet_id", k)
+                entries.append(entry)
+            return entries
+
+    raise AssertionError(f"Unsupported packets_manifest.json structure: {type(raw)}")
+
+
+def _resolve_packet_path(entry: dict[str, Any]) -> Path:
+    """Resolve input packet JSON path from a manifest entry."""
+    for key in ("packet_path", "input_path", "file_path", "path", "file"):
+        val = entry.get(key)
+        if val:
+            p = Path(str(val))
+            if p.is_absolute():
+                return p
+            if (ROOT / p).exists():
+                return ROOT / p
+            if (ROOT / "eval" / p).exists():
+                return ROOT / "eval" / p
+            return ROOT / p
+
+    pid = entry.get("packet_id") or entry.get("id")
+    assert pid, f"Packet entry missing path and packet_id: {entry}"
+    return ROOT / "eval" / "packets" / f"{pid}.json"
+
+
+def _extract_ground_truth(entry: dict[str, Any]) -> dict[str, str]:
+    """Extract normalized ground truth verdict keys from a manifest entry."""
+    gt = entry.get("ground_truth") if isinstance(entry.get("ground_truth"), dict) else entry
+    ipe = gt.get("ipe_verdict") or gt.get("expected_ipe_verdict") or gt.get("ipe_status")
+    ctrl = (
+        gt.get("classification")
+        or gt.get("control_verdict")
+        or gt.get("expected_control_verdict")
+        or gt.get("control_status")
+    )
+    pcaob = gt.get("pcaob_rating") or gt.get("expected_pcaob_rating") or gt.get("deficiency_rating")
+    assert ipe and ctrl and pcaob, f"Incomplete ground truth in manifest entry: {entry}"
+    return {
+        "ipe_verdict": str(ipe),
+        "classification": str(ctrl),
+        "control_verdict": str(ctrl),
+        "pcaob_rating": str(pcaob),
+    }
+
+
+def _extract_metric(metrics: dict[str, Any], *names: str) -> float:
+    """Extract a float metric case-insensitively from score_predictions output."""
+    containers = [metrics]
+    for sub in ("metrics", "summary", "rates"):
+        if isinstance(metrics.get(sub), dict):
+            containers.append(metrics[sub])
+
+    lowered_names = {n.lower() for n in names}
+    for box in containers:
+        for k, v in box.items():
+            if str(k).lower() in lowered_names and isinstance(v, (int, float)):
+                return float(v)
+    raise AssertionError(f"Metric {names} not found in score_predictions output: {metrics}")
+
+
+def _call_scorer(
+    predictions: list[dict[str, Any]], tmp_path: Path, tag: str
+) -> dict[str, Any]:
+    """Invoke eval.score.score_predictions adapting cleanly to parameter order and types."""
+    from eval.score import score_predictions
+
+    pred_file = tmp_path / f"{tag}_predictions.json"
+    pred_file.write_text(json.dumps(predictions, indent=2), encoding="utf-8")
+    manifest_obj = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+
+    sig = inspect.signature(score_predictions)
+    params = list(sig.parameters.values())
+    args: list[Any] = []
+
+    for param in params:
+        pname = param.name.lower()
+        ann = str(param.annotation).lower()
+        is_path = "path" in pname or "file" in pname or "path" in ann
+        if "manifest" in pname or "truth" in pname or "gt" in pname:
+            args.append(MANIFEST_PATH if is_path else manifest_obj)
+        elif "pred" in pname:
+            args.append(pred_file if is_path else predictions)
+        elif param.default is inspect.Parameter.empty:
+            raise AssertionError(f"Unexpected required parameter '{param.name}' in score_predictions")
+
+    result = score_predictions(*args)
+    assert isinstance(result, dict), f"score_predictions must return dict, got {type(result)}"
+    return result
+
+
+@pytest.fixture(scope="module", autouse=True)
+def ensure_packets_built() -> list[dict[str, Any]]:
+    """Ensure DB is seeded and eval.build_packets generates the 49 evaluation packets."""
+    if not DB_PATH.exists():
+        subprocess.run([sys.executable, str(SEED_SCRIPT)], cwd=str(ROOT), check=True)
+    subprocess.run([sys.executable, "-m", "eval.build_packets"], cwd=str(ROOT), check=True)
+    return _load_packet_entries()
+
+
+def test_build_packets_creates_49_balanced_packets(ensure_packets_built: list[dict[str, Any]]) -> None:
+    """Verify 49 balanced packets exist (7 per archetype) across all 7 archetypes."""
+    entries = ensure_packets_built
+    assert len(entries) == 49, f"Expected 49 packets in {MANIFEST_PATH}, got {len(entries)}"
+
+    counts: dict[str, int] = {}
+    for entry in entries:
+        arch = (
+            entry.get("archetype_id")
+            or entry.get("archetype")
+            or entry.get("case_id")
+            or entry.get("source_case")
+            or entry.get("category")
+        )
+        assert arch in EXPECTED_ARCHETYPES, (
+            f"Unexpected or missing archetype in manifest entry: {entry}"
+        )
+        counts[str(arch)] = counts.get(str(arch), 0) + 1
+
+    assert set(counts.keys()) == set(EXPECTED_ARCHETYPES), (
+        f"Archetype mismatch: expected {EXPECTED_ARCHETYPES}, got {sorted(counts.keys())}"
+    )
+    for arch, cnt in counts.items():
+        assert cnt == 7, f"Expected 7 packets for archetype {arch}, got {cnt}"
+
+
+def test_input_packet_jsons_have_no_leaked_ground_truth(
+    ensure_packets_built: list[dict[str, Any]],
+) -> None:
+    """Verify every input packet JSON exists and contains zero leaked ground-truth keys."""
+    for entry in ensure_packets_built:
+        packet_path = _resolve_packet_path(entry)
+        assert packet_path.exists(), f"Missing packet JSON: {packet_path}"
+
+        payload = json.loads(packet_path.read_text(encoding="utf-8"))
+        keys = _collect_all_keys(payload)
+        leaked = keys & FORBIDDEN_PACKET_KEYS
+        assert not leaked, f"Leaked ground-truth keys {sorted(leaked)} in {packet_path}"
+
+
+def test_score_predictions_perfect_all_clean_and_all_reject(
+    ensure_packets_built: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """Test eval.score.score_predictions deterministically on perfect, all-clean, and all-reject sets."""
+    entries = ensure_packets_built
+
+    perfect_preds: list[dict[str, Any]] = []
+    clean_template: dict[str, str] | None = None
+
+    for entry in entries:
+        pid = str(entry.get("packet_id") or entry.get("id"))
+        gt = _extract_ground_truth(entry)
+        perfect_preds.append({"packet_id": pid, **gt})
+        arch = (
+            entry.get("archetype_id")
+            or entry.get("archetype")
+            or entry.get("case_id")
+            or entry.get("source_case")
+            or entry.get("category")
+        )
+        if arch == "clean_control_baseline" and clean_template is None:
+            clean_template = dict(gt)
+
+    assert clean_template is not None, "No clean_control_baseline packet found in manifest"
+
+    all_clean_preds = [
+        {"packet_id": str(entry.get("packet_id") or entry.get("id")), **clean_template}
+        for entry in entries
+    ]
+    all_reject_preds = [
+        {
+            "packet_id": str(entry.get("packet_id") or entry.get("id")),
+            "ipe_verdict": "REJECT_IPE",
+            "classification": "IPE_EXTRACTION_DEFECT",
+            "control_verdict": "IPE_EXTRACTION_DEFECT",
+            "pcaob_rating": "N/A_INVALID_IPE",
+        }
+        for entry in entries
+    ]
+
+    perfect_res = _call_scorer(perfect_preds, tmp_path, "perfect")
+    assert math.isclose(
+        _extract_metric(perfect_res, "gate1_fcar", "fcar", "false_clean_acceptance_rate"),
+        0.0,
+        abs_tol=1e-6,
+    )
+    assert math.isclose(
+        _extract_metric(perfect_res, "gate1_frr", "frr", "false_rejection_rate"),
+        0.0,
+        abs_tol=1e-6,
+    )
+    assert math.isclose(_extract_metric(perfect_res, "gate1_accuracy"), 1.0, abs_tol=1e-6)
+    assert math.isclose(_extract_metric(perfect_res, "gate2_accuracy"), 1.0, abs_tol=1e-6)
+    assert math.isclose(_extract_metric(perfect_res, "gate3_pcaob_accuracy"), 1.0, abs_tol=1e-6)
+
+    all_clean_res = _call_scorer(all_clean_preds, tmp_path, "all_clean")
+    assert math.isclose(
+        _extract_metric(all_clean_res, "gate1_fcar", "fcar", "false_clean_acceptance_rate"),
+        1.0,
+        abs_tol=1e-6,
+    )
+
+    all_reject_res = _call_scorer(all_reject_preds, tmp_path, "all_reject")
+    assert math.isclose(
+        _extract_metric(all_reject_res, "gate1_frr", "frr", "false_rejection_rate"),
+        1.0,
+        abs_tol=1e-6,
+    )
