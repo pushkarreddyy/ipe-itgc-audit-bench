@@ -13,6 +13,23 @@ Note on terminology: **AICPA SOC 2** refers to System and Organization Controls 
 | **Layer 2** (Verification & Data) | Deterministic DuckDB tie-outs, planted IPE traps, control testing, and 49-packet evaluation | `clean_control_baseline`, `trap_utc_cutoff` (timezone cutoff truncation), `trap_inner_join_orphan` (`INNER JOIN` dropping `emp_id IS NULL` service/contractor accounts), `trap_stale_admin_filter` (stale cut-off and excluded `svc_admin` role), `trap_screenshot_mismatch` (count/checksum mismatch vs. manual CSV), `ctrl_dev_to_prod_sod` (developer-to-prod SoD), `ctrl_post_term_and_uar` (post-termination access & UAR gaps) | PCAOB AS 2201, SOX Section 404, ISACA ITGC |
 | **Layer 1** (Audit Artifacts) | Tie-out workpapers, CCCER deficiency memos, PCAOB severity triage, and cloud/framework crosswalks | Evidence sufficiency (`VALID_IPE` / `REJECT_IPE`), operating effectiveness (`CLEAN_PASS` / `IPE_EXTRACTION_DEFECT` / `CONTROL_OPERATING_EXCEPTION`), deficiency classification (`SIGNIFICANT_DEFICIENCY` / `MATERIAL_WEAKNESS`), 3LoD accountability, IaaS/PaaS/SaaS boundaries | **AICPA SOC 2** (Trust Services Criteria), PCAOB AS 2201, ISO/IEC 27001, NIST SP 800-53, GAO Yellow Book (GAGAS), IIA Three Lines Model (3LoD) |
 
+### Architecture & Three-Gate Verification Flow
+
+```mermaid
+flowchart TD
+    A["Management IPE Submission (SQL Query or Manual CSV)"] --> B["Gate 1: DuckDB EXCEPT Diff and Sorted SHA-256 Tie-Out"]
+    B -->|Mismatch or Truncated| C["REJECT_IPE: IPE_EXTRACTION_DEFECT"]
+    C --> D["PCAOB Rating: N/A_INVALID_IPE (1LOD Re-Pull Required)"]
+    B -->|Count and Hash Match| E["VALID_IPE: Proceed to Substantive Control Test"]
+    E --> F{"Control Operating Exceptions Found?"}
+    F -->|Zero Exceptions| G["CLEAN_PASS: NO_DEFICIENCY"]
+    F -->|Exceptions Detected| H["Gate 2 & 3: Compensating Control Check + PCAOB AS 2201"]
+    H --> I["CD / SIGNIFICANT_DEFICIENCY / MATERIAL_WEAKNESS (3LoD Routing)"]
+    D --> J["Layer 1 Artifacts: Workpaper + GAO CCCER Memo + Cloud Crosswalk"]
+    G --> J
+    I --> J
+```
+
 ### Synthetic DuckDB Schema (`db/itgc_audit.duckdb`)
 
 The benchmark database seeds 8 relational tables: `hr_terminations`, `iam_accounts`, `uar_campaigns`, `sso_auth_logs`, `git_commits`, `pr_approvals`, `prod_deployments`, and `backup_jobs`.
