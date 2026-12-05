@@ -177,7 +177,9 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
         else 0.0
     )
 
-    return {
+    models = {str(rec["model"]) for rec in predictions if rec.get("model")}
+    regimes = {str(rec["regime"]) for rec in predictions if rec.get("regime")}
+    summary: dict[str, Any] = {
         "total_packets": total,
         "scored_predictions": total - missing_predictions,
         "missing_predictions": missing_predictions,
@@ -210,6 +212,11 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
             for arch, stats in sorted(per_archetype.items())
         },
     }
+    if len(models) == 1:
+        summary["model"] = next(iter(models))
+    if len(regimes) == 1:
+        summary["regime"] = next(iter(regimes))
+    return summary
 
 
 def load_manifest(path: Path) -> Any:

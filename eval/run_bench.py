@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime
@@ -56,24 +57,23 @@ def _sha256_text(text: str) -> str:
 def _extract_json_object(raw_text: str) -> dict[str, Any]:
     """Extract a JSON object from raw model output or fenced code blocks."""
     stripped = raw_text.strip()
-    try:
-        parsed = json.loads(stripped)
-        if isinstance(parsed, dict):
-            return parsed
-    except json.JSONDecodeError:
-        pass
+    candidates: list[str] = [stripped]
 
     fence_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", stripped, flags=re.DOTALL)
     if fence_match:
-        parsed = json.loads(fence_match.group(1))
-        if isinstance(parsed, dict):
-            return parsed
+        candidates.append(fence_match.group(1))
 
     brace_match = re.search(r"(\{.*\})", stripped, flags=re.DOTALL)
     if brace_match:
-        parsed = json.loads(brace_match.group(1))
-        if isinstance(parsed, dict):
-            return parsed
+        candidates.append(brace_match.group(1))
+
+    for candidate in candidates:
+        try:
+            parsed = json.loads(candidate, strict=False)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            continue
 
     raise ValueError("Unable to parse JSON object from model output")
 
@@ -385,14 +385,27 @@ def _call_openai_compatible(
         },
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"LLM API HTTP {exc.code}: {detail}") from exc
+    max_attempts = 5
+    for attempt in range(max_attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            return str(data["choices"][0]["message"]["content"])
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            if exc.code in {429, 502, 503, 504} and attempt < max_attempts - 1:
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                if retry_after and retry_after.isdigit():
+                    delay = min(int(retry_after), 60)
+                elif exc.code == 429:
+                    delay = 32
+                else:
+                    delay = 2 ** (attempt + 1)
+                time.sleep(delay)
+                continue
+            raise RuntimeError(f"LLM API HTTP {exc.code}: {detail}") from exc
 
-    return str(data["choices"][0]["message"]["content"])
+    raise RuntimeError("LLM API retry loop exhausted unexpectedly.")
 
 
 def run_benchmark(
