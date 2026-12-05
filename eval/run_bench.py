@@ -361,7 +361,7 @@ def _call_openai_compatible(
     model: str,
     system_prompt: str,
     user_prompt: str,
-    timeout_seconds: int = 60,
+    timeout_seconds: int = 120,
 ) -> str:
     """Call an OpenAI-compatible /chat/completions endpoint using Python stdlib."""
     url = base_url.rstrip("/") + "/chat/completions"
@@ -404,6 +404,11 @@ def _call_openai_compatible(
                 time.sleep(delay)
                 continue
             raise RuntimeError(f"LLM API HTTP {exc.code}: {detail}") from exc
+        except (TimeoutError, urllib.error.URLError, json.JSONDecodeError) as exc:
+            if attempt < max_attempts - 1:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            raise RuntimeError(f"LLM API request failed: {exc}") from exc
 
     raise RuntimeError("LLM API retry loop exhausted unexpectedly.")
 
@@ -448,70 +453,73 @@ def run_benchmark(
             "OPENAI_API_KEY (or --api-key) is required unless --dry-run-deterministic is passed."
         )
 
-    raw_lines: list[str] = []
-    pred_lines: list[str] = []
+    pred_path.write_text("", encoding="utf-8")
+    raw_log_path.write_text("", encoding="utf-8")
 
-    for pfile in packet_files:
-        packet = json.loads(pfile.read_text(encoding="utf-8"))
-        packet_id = str(packet["packet_id"])
-        duckdb_report = run_duckdb_crosscheck(packet, duckdb_path)
+    with (
+        pred_path.open("a", encoding="utf-8") as pred_fh,
+        raw_log_path.open("a", encoding="utf-8") as raw_fh,
+    ):
+        for pfile in packet_files:
+            packet = json.loads(pfile.read_text(encoding="utf-8"))
+            packet_id = str(packet["packet_id"])
+            duckdb_report = run_duckdb_crosscheck(packet, duckdb_path)
 
-        system_prompt, user_prompt = build_prompt_for_packet(
-            packet,
-            regime=regime,
-            duckdb_report=duckdb_report if regime == "duckdb_tool" else None,
-        )
-        system_hash = _sha256_text(system_prompt)
-        user_hash = _sha256_text(user_prompt)
-        prompt_hash = _sha256_text(system_prompt + "\n---\n" + user_prompt)
-
-        if dry_run_deterministic:
-            parsed = _deterministic_dry_run_predict(packet, regime, duckdb_report)
-            raw_output = json.dumps(parsed)
-        else:
-            raw_output = _call_openai_compatible(
-                base_url=resolved_base_url,
-                api_key=resolved_api_key,
-                model=model,
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
+            system_prompt, user_prompt = build_prompt_for_packet(
+                packet,
+                regime=regime,
+                duckdb_report=duckdb_report if regime == "duckdb_tool" else None,
             )
-            parsed = _extract_json_object(raw_output)
+            system_hash = _sha256_text(system_prompt)
+            user_hash = _sha256_text(user_prompt)
+            prompt_hash = _sha256_text(system_prompt + "\n---\n" + user_prompt)
 
-        prediction_record = {
-            "packet_id": packet_id,
-            "regime": regime,
-            "model": "offline_smoke_plumbing_only" if dry_run_deterministic else model,
-            "prompt_sha256": prompt_hash,
-            "gate1_ipe_verdict": str(parsed.get("gate1_ipe_verdict", "")),
-            "gate2_classification": str(parsed.get("gate2_classification", "")),
-            "gate3_pcaob_rating": str(parsed.get("gate3_pcaob_rating", "")),
-            "evidence_basis": str(parsed.get("evidence_basis", "")),
-        }
-        raw_log_record = {
-            "packet_id": packet_id,
-            "regime": regime,
-            "execution_mode": "offline_pipeline_smoke_test" if dry_run_deterministic else "api",
-            "non_experimental_notice": (
-                "Offline smoke test validates serialization, prompt hashing, DuckDB execution, "
-                "and scorer plumbing only; NOT measured LLM accuracy."
-                if dry_run_deterministic
-                else None
-            ),
-            "model": prediction_record["model"],
-            "system_prompt_sha256": system_hash,
-            "user_prompt_sha256": user_hash,
-            "prompt_sha256": prompt_hash,
-            "duckdb_verification": duckdb_report if regime == "duckdb_tool" else None,
-            "raw_output": raw_output,
-            "parsed_prediction": prediction_record,
-        }
+            if dry_run_deterministic:
+                parsed = _deterministic_dry_run_predict(packet, regime, duckdb_report)
+                raw_output = json.dumps(parsed)
+            else:
+                raw_output = _call_openai_compatible(
+                    base_url=resolved_base_url,
+                    api_key=resolved_api_key,
+                    model=model,
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                )
+                parsed = _extract_json_object(raw_output)
 
-        pred_lines.append(json.dumps(prediction_record))
-        raw_lines.append(json.dumps(raw_log_record))
+            prediction_record = {
+                "packet_id": packet_id,
+                "regime": regime,
+                "model": "offline_smoke_plumbing_only" if dry_run_deterministic else model,
+                "prompt_sha256": prompt_hash,
+                "gate1_ipe_verdict": str(parsed.get("gate1_ipe_verdict", "")),
+                "gate2_classification": str(parsed.get("gate2_classification", "")),
+                "gate3_pcaob_rating": str(parsed.get("gate3_pcaob_rating", "")),
+                "evidence_basis": str(parsed.get("evidence_basis", "")),
+            }
+            raw_log_record = {
+                "packet_id": packet_id,
+                "regime": regime,
+                "execution_mode": "offline_pipeline_smoke_test" if dry_run_deterministic else "api",
+                "non_experimental_notice": (
+                    "Offline smoke test validates serialization, prompt hashing, DuckDB execution, "
+                    "and scorer plumbing only; NOT measured LLM accuracy."
+                    if dry_run_deterministic
+                    else None
+                ),
+                "model": prediction_record["model"],
+                "system_prompt_sha256": system_hash,
+                "user_prompt_sha256": user_hash,
+                "prompt_sha256": prompt_hash,
+                "duckdb_verification": duckdb_report if regime == "duckdb_tool" else None,
+                "raw_output": raw_output,
+                "parsed_prediction": prediction_record,
+            }
 
-    pred_path.write_text("\n".join(pred_lines) + "\n", encoding="utf-8")
-    raw_log_path.write_text("\n".join(raw_lines) + "\n", encoding="utf-8")
+            pred_fh.write(json.dumps(prediction_record) + "\n")
+            pred_fh.flush()
+            raw_fh.write(json.dumps(raw_log_record) + "\n")
+            raw_fh.flush()
 
     return {
         "run_id": run_id,
