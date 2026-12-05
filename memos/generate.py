@@ -12,7 +12,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from workpapers.generate import load_manifest, normalize_manifest_entry, ordered_case_ids
+from workpapers.generate import (
+    load_manifest,
+    normalize_manifest_entry,
+    ordered_case_ids,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MANIFEST_PATH = PROJECT_ROOT / "traps" / "manifest.json"
@@ -508,11 +512,13 @@ def render_memo_markdown(payload: dict[str, Any]) -> str:
         f"- **IPE Verdict**: `{metrics['ipe_verdict']}` | **Classification**: `{metrics['classification']}`",
         f"- **Control Conclusion Permitted**: `{gate['control_conclusion_permitted']}`",
         "",
-        "Under **PCAOB AS 1105** and **GAO Yellow Book (GAGAS)**, an **IPE Extraction Defect** "
-        "(`REJECT_IPE`: Evidence Rejected — Re-pull Required, Control Conclusion Blocked) is "
-        "strictly segregated from a **Control Operating Exception** (`VALID_IPE`: population "
-        "verified, control design/operating failure observed). Control effectiveness cannot be "
-        "rated (`N/A_INVALID_IPE`) when population completeness or provenance fails.",
+        (
+            "Under **PCAOB AS 1105** and **GAO Yellow Book (GAGAS)**, an **IPE Extraction Defect** "
+            "(`REJECT_IPE`: Evidence Rejected — Re-pull Required, Control Conclusion Blocked) is "
+            "strictly segregated from a **Control Operating Exception** (`VALID_IPE`: population "
+            "verified, control design/operating failure observed). Control effectiveness cannot be "
+            "rated (`N/A_INVALID_IPE`) when population completeness or provenance fails."
+        ),
         "",
         "## CCCER Finding Details",
         "",
@@ -539,9 +545,11 @@ def render_memo_markdown(payload: dict[str, Any]) -> str:
         "## PCAOB AS 2201 Classification",
         "",
         f"- **Assigned Rating**: `{pcaob['rating']}` (`{pcaob['display_label']}`)",
-        "- **Scale Reference**: `NO_DEFICIENCY` | `N/A_INVALID_IPE` | "
-        "`CONTROL_DEFICIENCY` (`CD`) | `SIGNIFICANT_DEFICIENCY` (`SD`) | "
-        "`MATERIAL_WEAKNESS` (`MW`)",
+        (
+            "- **Scale Reference**: `NO_DEFICIENCY` | `N/A_INVALID_IPE` | "
+            "`CONTROL_DEFICIENCY` (`CD`) | `SIGNIFICANT_DEFICIENCY` (`SD`) | "
+            "`MATERIAL_WEAKNESS` (`MW`)"
+        ),
         "",
         "## Three Lines of Defense (3LoD) Ownership Matrix",
         "",

@@ -40,7 +40,17 @@ pytest
 - [db/](db/) — Deterministic synthetic dataset generator (`db/seed.py`) and DuckDB store (`db/itgc_audit.duckdb`)
 - [traps/](traps/) — Benchmark manifest (`traps/manifest.json`) and deterministic tie-out engine (`traps/engine.py`)
 - [eval/](eval/) — Balanced 49-packet evaluation builder (`eval/build_packets.py`) and FCAR/FRR scorer (`eval/score.py`)
-- [tests/](tests/) — Automated `pytest` verification suite covering database integrity, all 7 trap/control cases, Layer 1 artifacts, and evaluation scoring
+- [tests/](tests/) — Automated `pytest` verification suite covering database integrity, all 7 trap/control cases, mutation boundary checks, Layer 1 artifacts, and evaluation scoring
+- [scripts/verify_repo.py](scripts/verify_repo.py) — Zero-dependency determinism, markdown link integrity, CLI fail-closed guard, and hygiene verifier
+- [CONTRIBUTING.md](CONTRIBUTING.md) & [LICENSE](LICENSE) — Verification checklist, human-baseline review rules, and MIT license
+
+### Bug-Checking & Quality Verification
+
+```bash
+ruff check .
+pytest -v
+python scripts/verify_repo.py
+```
 
 ## Limitations & Non-Goals
 

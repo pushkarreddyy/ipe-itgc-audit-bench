@@ -82,14 +82,18 @@ CONTROL_OBJECTIVES: dict[str, str] = {
 SOURCE_TYPE_GRADING: dict[str, tuple[str, str]] = {
     "IMMUTABLE_SYSTEM_LOG": (
         "HIGH_RELIABILITY (System-Generated Immutable Log)",
-        "Extracted directly from an append-only system audit log; satisfies PCAOB AS 1105 "
-        "source provenance requirements when query logic and SHA-256 checksums reconcile.",
+        (
+            "Extracted directly from an append-only system audit log; satisfies PCAOB AS 1105 "
+            "source provenance requirements when query logic and SHA-256 checksums reconcile."
+        ),
     ),
     "MANUAL_SCREENSHOT_CSV": (
         "LOW_RELIABILITY (Manual Screenshot / User-Edited CSV)",
-        "Manually captured screenshot or unverified CSV export lacking system-generated "
-        "query provenance; fails PCAOB AS 1105 IPE reliability due to omission, "
-        "truncation, and manual alteration risk.",
+        (
+            "Manually captured screenshot or unverified CSV export lacking system-generated "
+            "query provenance; fails PCAOB AS 1105 IPE reliability due to omission, "
+            "truncation, and manual alteration risk."
+        ),
     ),
 }
 
@@ -104,7 +108,7 @@ def load_manifest(manifest_path: Path) -> dict[str, dict[str, Any]]:
         raw = raw["cases"]
 
     if not isinstance(raw, dict):
-        raise ValueError(f"Expected manifest JSON object keyed by case_id in {manifest_path}")
+        raise TypeError(f"Expected manifest JSON object keyed by case_id in {manifest_path}")
 
     return raw
 
@@ -266,8 +270,10 @@ def grade_source_type(ipe_source_type: str) -> tuple[str, str]:
         return SOURCE_TYPE_GRADING[ipe_source_type]
     return (
         f"UNGRADED_OR_UNKNOWN ({ipe_source_type})",
-        "Source type is outside recognized immutable log provenance classes and must "
-        "be independently corroborated prior to audit reliance.",
+        (
+            "Source type is outside recognized immutable log provenance classes and must "
+            "be independently corroborated prior to audit reliance."
+        ),
     )
 
 

@@ -328,7 +328,7 @@ def _query_duckdb_slice(
     rows = cur.fetchall()
     count = len(rows)
     sha256 = _sha256_rows(rows)
-    dicts = [{col: _normalize_value(val) for col, val in zip(cols, r)} for r in rows]
+    dicts = [{col: _normalize_value(val) for col, val in zip(cols, r, strict=True)} for r in rows]
     if prefer_exception_preview and "is_exception" in cols:
         excs = [d for d in dicts if d.get("is_exception") is True]
         clean = [d for d in dicts if d.get("is_exception") is not True]

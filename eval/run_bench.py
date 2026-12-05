@@ -9,7 +9,7 @@ import os
 import re
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -187,7 +187,7 @@ def run_duckdb_crosscheck(packet: dict[str, Any], duckdb_path: Path | None) -> d
             if clean_sql:
                 mem.execute(f"EXPLAIN {clean_sql}")
                 sql_compiled_ok = True
-        except Exception as exc:  # pragma: no cover
+        except (ValueError, RuntimeError) as exc:  # pragma: no cover
             findings.append(f"SQL_COMPILE_WARNING: {exc}")
         finally:
             mem.close()
@@ -198,7 +198,7 @@ def run_duckdb_crosscheck(packet: dict[str, Any], duckdb_path: Path | None) -> d
         author = row.get("author_id")
         merged_by = row.get("merged_by")
         approver = row.get("approver_id")
-        if "author_id" in row and (approver is None or (author and (author == merged_by or author == approver))):
+        if "author_id" in row and (approver is None or (author and author in (merged_by, approver))):
             preview_anomalies["sod_violations_in_preview"] += 1
         if "login_ts_utc" in row and "term_ts_utc" in row and row.get("is_exception") is True:
             preview_anomalies["post_term_logins_in_preview"] += 1
@@ -419,7 +419,7 @@ def run_benchmark(
         raise FileNotFoundError(f"No packet JSON files found in {packets_dir}")
 
     logs_dir.mkdir(parents=True, exist_ok=True)
-    run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    run_stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     mode_tag = "dryrun" if dry_run_deterministic else re.sub(r"[^a-zA-Z0-9_-]", "_", model)
     run_id = f"{regime}_{mode_tag}_{run_stamp}"
 

@@ -302,15 +302,10 @@ def test_human_baseline_csv_loading_and_pending_handling(tmp_path: Path) -> None
     # Simulate 2 completed blind reviews in a temp CSV and verify CLI scores subset cleanly
     sample_csv = tmp_path / "reviewed_sample.csv"
     sample_csv.write_text(
-        "\n".join(
-            [
-                "packet_id,reviewer_id,gate1_ipe_verdict,gate2_classification,gate3_pcaob_rating,review_minutes,manual_notes",
-                "clean_control_baseline_v01,human_tester,VALID_IPE,CLEAN_PASS,NO_DEFICIENCY,4.5,Clean tie-out",
-                "trap_utc_cutoff_v01,human_tester,REJECT_IPE,IPE_EXTRACTION_DEFECT,N/A_INVALID_IPE,6.0,Dec 31 truncated",
-                "trap_utc_cutoff_v04,PENDING_HUMAN_REVIEW,PENDING_HUMAN_REVIEW,PENDING_HUMAN_REVIEW,PENDING_HUMAN_REVIEW,,Still pending",
-            ]
-        )
-        + "\n",
+        "packet_id,reviewer_id,gate1_ipe_verdict,gate2_classification,gate3_pcaob_rating,review_minutes,manual_notes\n"
+        "clean_control_baseline_v01,human_tester,VALID_IPE,CLEAN_PASS,NO_DEFICIENCY,4.5,Clean tie-out\n"
+        "trap_utc_cutoff_v01,human_tester,REJECT_IPE,IPE_EXTRACTION_DEFECT,N/A_INVALID_IPE,6.0,Dec 31 truncated\n"
+        "trap_utc_cutoff_v04,PENDING_HUMAN_REVIEW,PENDING_HUMAN_REVIEW,PENDING_HUMAN_REVIEW,PENDING_HUMAN_REVIEW,,Still pending\n",
         encoding="utf-8",
     )
     loaded = load_predictions_csv(sample_csv)

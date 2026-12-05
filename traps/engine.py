@@ -86,7 +86,7 @@ def compute_sorted_sha256(rows: Iterable[Sequence[Any] | Mapping[str, Any]]) -> 
 
 def _rows_to_dicts(columns: Sequence[str], rows: Sequence[tuple[Any, ...]]) -> list[dict[str, Any]]:
     return [
-        {col: _normalize_value(val) for col, val in zip(columns, row)}
+        {col: _normalize_value(val) for col, val in zip(columns, row, strict=True)}
         for row in rows
     ]
 
