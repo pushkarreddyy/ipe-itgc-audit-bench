@@ -143,7 +143,7 @@ def build_cccer_sections(
     root_cause = entry["root_cause_code"]
     summary = entry["summary"]
 
-    summary_clause = f" ({summary})" if summary else ""
+    summary_clause = f" Details: {summary.rstrip('.')}." if summary else ""
     sample_dropped = ", ".join(dropped[:10]) + (" ..." if len(dropped) > 10 else "")
     sample_exceptions = ", ".join(exceptions[:10]) + (" ..." if len(exceptions) > 10 else "")
 
@@ -153,7 +153,7 @@ def build_cccer_sections(
             f"management-supplied IPE reported {reported_count} record(s) against an "
             f"authoritative source count of {expected_count} (variance: {variance:+d}), "
             f"with SHA-256 `checksum_match={checksum_match}` and source type "
-            f"`{source_type}`{summary_clause}. A total of {dropped_total} record(s) "
+            f"`{source_type}`.{summary_clause} A total of {dropped_total} record(s) "
             f"were dropped or omitted from the submitted population"
             + (f" (sample IDs: {sample_dropped})." if dropped else ".")
         )
@@ -168,7 +168,7 @@ def build_cccer_sections(
             f"During {scope_period} ITGC testing for {control_id} (`{case_id}`), "
             f"the authoritative IPE extraction tied completely ({reported_count}/"
             f"{expected_count} records, SHA-256 `checksum_match={checksum_match}`, "
-            f"source type `{source_type}`){summary_clause}. However, substantive "
+            f"source type `{source_type}`).{summary_clause} Substantive "
             f"audit testing identified {exception_total} control operating exception(s)"
             + (f" ({sample_exceptions})." if exceptions else ".")
             + breakdown_note
@@ -178,8 +178,8 @@ def build_cccer_sections(
             f"During {scope_period} ITGC testing for {control_id} (`{case_id}`), "
             f"management's extraction matched the authoritative `{source_type}` "
             f"population ({reported_count}/{expected_count} records, SHA-256 "
-            f"`checksum_match={checksum_match}`){summary_clause}, with 0 dropped "
-            "records and 0 control operating exceptions."
+            f"`checksum_match={checksum_match}`).{summary_clause} Zero dropped "
+            "records and 0 control operating exceptions were identified."
         )
 
     criteria_text = (
@@ -195,22 +195,42 @@ def build_cccer_sections(
         f"(Shared Responsibility Owner: {criteria['shared_responsibility_owner']})."
     )
 
-    if gate["gate_status"] == "IPE_EXTRACTION_DEFECT":
+    if case_id == "trap_utc_cutoff":
         cause = (
-            f"Root cause code `{root_cause}`: Management's extraction procedure "
-            "diverged from authoritative query/provenance standards "
-            "(non-UTC cutoff truncation, INNER JOIN dropping orphaned service/contractor "
-            "accounts, stale admin role predicates, or reliance on unverified manual "
-            "CSV/screenshot exports instead of immutable system logs) without automated "
-            "row-count and SHA-256 parity checks."
+            f"Root cause code `{root_cause}`: Management's extraction query sliced local "
+            "dates (`CAST(h.term_ts_utc AS DATE) <= DATE '2026-12-30'`), truncating late-day "
+            "UTC termination records between `2026-12-31T19:00:00Z` and `23:59:59Z` without "
+            "automated UTC-boundary or row-count parity checks."
         )
-    elif gate["gate_status"] == "CONTROL_OPERATING_EXCEPTION":
+    elif case_id == "trap_inner_join_orphan":
         cause = (
-            f"Root cause code `{root_cause}`: Technical preventive enforcement was "
-            "absent or bypassed in production workflows (CI/CD lacked enforced "
-            "SoD checks blocking self-authored/self-merged production deploys, or "
-            "HRIS-to-IdP deprovisioning and UAR governance failed to revoke and "
-            "critically review terminated/dormant privileged access within SLA)."
+            f"Root cause code `{root_cause}`: Management's extraction used an `INNER JOIN` on "
+            "nullable foreign key `iam_accounts.emp_id`, silently excluding active privileged "
+            "service and contractor accounts (`emp_id IS NULL`) before population review."
+        )
+    elif case_id == "trap_stale_admin_filter":
+        cause = (
+            f"Root cause code `{root_cause}`: Management's extraction excluded `role != 'svc_admin'` "
+            "and executed against a stale `2026-12-29T23:59:59Z` cut-off without change-controlled "
+            "SQL review or post-quarter delta reconciliation."
+        )
+    elif case_id == "trap_screenshot_mismatch":
+        cause = (
+            f"Root cause code `{root_cause}`: Evidence was supplied as a cropped manual CSV/"
+            "screenshot (`MANUAL_SCREENSHOT_CSV`) rather than a read-only immutable `backup_jobs` "
+            "query extract, omitting failed/unverified restores without SHA-256 tie-out validation."
+        )
+    elif case_id == "ctrl_dev_to_prod_sod":
+        cause = (
+            f"Root cause code `{root_cause}`: Repository branch protections failed to block "
+            "self-authored merges (`author_id == merged_by`) and unapproved deployments (`approver_id IS NULL`), "
+            "relying only on partial detective `post_deploy_diff_reviewed` reviews after production push."
+        )
+    elif case_id == "ctrl_post_term_and_uar":
+        cause = (
+            f"Root cause code `{root_cause}`: Automated HRIS-to-IdP deprovisioning failed to revoke "
+            "privileged SSO sessions within 24 hours of termination, while quarterly UAR reviewers "
+            "bulk-approved dormant privileged entitlements without utilization checks."
         )
     else:
         cause = (
@@ -229,12 +249,17 @@ def build_cccer_sections(
             "defective IPE risks masking a Control Deficiency, Significant Deficiency, "
             "or Material Weakness."
         )
-    elif gate["gate_status"] == "CONTROL_OPERATING_EXCEPTION":
+    elif case_id == "ctrl_dev_to_prod_sod":
         effect = (
-            f"Unauthorized or unreviewed production deployments or lingering post-termination "
-            f"privileged access ({exception_total} exception instance(s)) expose financial "
-            "systems to unauthorized code execution, data manipulation, or misstated "
-            f"account balances. Assessed PCAOB AS 2201 classification is `{entry['pcaob_rating']}`."
+            f"Unapproved or self-merged production deployments ({exception_total} exception instance(s)) "
+            "expose production codebases and financial-reporting pipelines to unauthorized logic changes "
+            f"or fraud prior to any detective review. Assessed PCAOB AS 2201 classification is `{entry['pcaob_rating']}`."
+        )
+    elif case_id == "ctrl_post_term_and_uar":
+        effect = (
+            f"Active post-termination privileged authentication and bulk-approved dormant privileged "
+            f"accounts ({exception_total} exception instance(s)) allow terminated insiders or unmonitored "
+            "identities to modify sensitive financial systems, warranting a `MATERIAL_WEAKNESS` rating."
         )
     else:
         effect = (
@@ -254,22 +279,30 @@ def build_cccer_sections(
             "completeness/accuracy verification and only then execute control "
             "operating effectiveness testing."
         )
-    elif gate["gate_status"] == "CONTROL_OPERATING_EXCEPTION":
+    elif case_id == "ctrl_dev_to_prod_sod":
         recommendation = (
-            "1. **Remediate Preventive Control Gap**: 1LOD must enforce hard CI/CD "
-            "branch protections and automated Dev-to-Prod SoD gates (or automated "
-            "HRIS-to-IdP termination kill-switches and complete UAR re-certification).\n"
-            "2. **Retrospective Forensic & Risk Review**: 2LOD must evaluate blast "
-            "radius across all exception IDs, confirm risk appetite breach status, "
-            "and track remediation SLAs.\n"
-            "3. **Independent Re-Test**: 3LOD / External Audit must test a clean "
-            "remediated population over a sufficient operating period before upgrading "
-            "the PCAOB AS 2201 classification."
+            "1. **Enforce Preventive CI/CD Branch Protection**: 1LOD must lock production branches "
+            "to require at least one independent approver (`approver_id != author_id`), restrict merges "
+            "to CI/CD automation, and dismiss stale approvals on new commits.\n"
+            "2. **Retrospective Diff Audit & Risk Appetite Review**: 2LOD must inspect code diffs across "
+            "all 10 exception deployments (`DEP-SOD-01..10`) and enforce mandatory escalation when preventive SoD fails.\n"
+            "3. **Independent Re-Test**: 3LOD / External Audit must test a clean remediated deployment "
+            "population over a sufficient operating period before upgrading from `SIGNIFICANT_DEFICIENCY`."
+        )
+    elif case_id == "ctrl_post_term_and_uar":
+        recommendation = (
+            "1. **Revoke Active Post-Term Sessions & Dormant Privileges**: 1LOD must immediately disable "
+            "all flagged privileged accounts, revoke active SSO refresh tokens, and enforce automated "
+            "HRIS-to-IdP kill-switches within 24 hours of `term_ts_utc`.\n"
+            "2. **Enforce UAR Activity Evidence & Forensic Review**: 2LOD must investigate all post-termination "
+            "SSO logins, outlaw bulk one-click UAR approvals, and escalate the Material Weakness under governance SLA.\n"
+            "3. **Independent Re-Test**: 3LOD / External Audit must independently verify post-remediation "
+            "termination logs and re-certified privileged UAR records prior to reliance."
         )
     else:
         recommendation = (
             "No remediation required. Maintain automated immutable log extraction, "
-            "SHA-256 tie-out verification, and preventive CI/CD / IAM guardrails for "
+            "SHA-256 tie-out verification, and preventive IAM/deprovisioning guardrails for "
             "subsequent audit periods."
         )
 

@@ -27,74 +27,74 @@ Ensure terminated personnel do not retain active privileged SSO access beyond 24
 
 ```sql
 WITH post_term_logins AS (
-                    SELECT
-                        'POST_TERM_LOGIN' AS finding_type,
-                        l.auth_id AS event_id,
-                        a.acct_id,
-                        a.emp_id,
-                        a.role,
-                        h.term_ts_utc AS ref_ts_utc,
-                        l.login_ts_utc AS event_ts_utc,
-                        l.source_system AS detail,
-                        CASE
-                            WHEN l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours'
-                            THEN TRUE
-                            ELSE FALSE
-                        END AS is_exception
-                    FROM audit_db.sso_auth_logs l
-                    JOIN audit_db.iam_accounts a ON l.acct_id = a.acct_id
-                    JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id
-                    WHERE a.is_privileged = TRUE
-                      AND l.outcome = 'SUCCESS'
-                      AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                      AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
-                ),
-                bulk_signoff_groups AS (
-                    SELECT
-                        u.campaign_id,
-                        u.reviewer_id,
-                        u.signoff_ts_utc
-                    FROM audit_db.uar_campaigns u
-                    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id
-                    WHERE u.review_period = '2026-Q4'
-                      AND u.action = 'APPROVED'
-                      AND a.is_privileged = TRUE
-                    GROUP BY u.campaign_id, u.reviewer_id, u.signoff_ts_utc
-                    HAVING COUNT(*) >= 5
-                ),
-                dormant_uar AS (
-                    SELECT
-                        'BULK_DORMANT_UAR' AS finding_type,
-                        u.campaign_id || ':' || u.acct_id AS event_id,
-                        a.acct_id,
-                        a.emp_id,
-                        a.role,
-                        a.created_ts_utc AS ref_ts_utc,
-                        u.signoff_ts_utc AS event_ts_utc,
-                        u.reviewer_id AS detail,
-                        CASE
-                            WHEN u.action = 'APPROVED'
-                             AND b.reviewer_id IS NOT NULL
-                             AND l.auth_id IS NULL
-                            THEN TRUE
-                            ELSE FALSE
-                        END AS is_exception
-                    FROM audit_db.uar_campaigns u
-                    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id
-                    LEFT JOIN bulk_signoff_groups b
-                      ON u.campaign_id = b.campaign_id
-                     AND u.reviewer_id = b.reviewer_id
-                     AND u.signoff_ts_utc = b.signoff_ts_utc
-                    LEFT JOIN audit_db.sso_auth_logs l
-                      ON u.acct_id = l.acct_id
-                     AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                     AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
-                    WHERE u.review_period = '2026-Q4'
-                      AND a.is_privileged = TRUE
-                )
-                SELECT * FROM post_term_logins
-                UNION ALL
-                SELECT * FROM dormant_uar
+    SELECT
+        'POST_TERM_LOGIN' AS finding_type,
+        l.auth_id AS event_id,
+        a.acct_id,
+        a.emp_id,
+        a.role,
+        h.term_ts_utc AS ref_ts_utc,
+        l.login_ts_utc AS event_ts_utc,
+        l.source_system AS detail,
+        CASE
+            WHEN l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours'
+            THEN TRUE
+            ELSE FALSE
+        END AS is_exception
+    FROM audit_db.sso_auth_logs l
+    JOIN audit_db.iam_accounts a ON l.acct_id = a.acct_id
+    JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id
+    WHERE a.is_privileged = TRUE
+      AND l.outcome = 'SUCCESS'
+      AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+      AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
+),
+bulk_signoff_groups AS (
+    SELECT
+        u.campaign_id,
+        u.reviewer_id,
+        u.signoff_ts_utc
+    FROM audit_db.uar_campaigns u
+    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id
+    WHERE u.review_period = '2026-Q4'
+      AND u.action = 'APPROVED'
+      AND a.is_privileged = TRUE
+    GROUP BY u.campaign_id, u.reviewer_id, u.signoff_ts_utc
+    HAVING COUNT(*) >= 5
+),
+dormant_uar AS (
+    SELECT
+        'BULK_DORMANT_UAR' AS finding_type,
+        u.campaign_id || ':' || u.acct_id AS event_id,
+        a.acct_id,
+        a.emp_id,
+        a.role,
+        a.created_ts_utc AS ref_ts_utc,
+        u.signoff_ts_utc AS event_ts_utc,
+        u.reviewer_id AS detail,
+        CASE
+            WHEN u.action = 'APPROVED'
+             AND b.reviewer_id IS NOT NULL
+             AND l.auth_id IS NULL
+            THEN TRUE
+            ELSE FALSE
+        END AS is_exception
+    FROM audit_db.uar_campaigns u
+    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id
+    LEFT JOIN bulk_signoff_groups b
+      ON u.campaign_id = b.campaign_id
+     AND u.reviewer_id = b.reviewer_id
+     AND u.signoff_ts_utc = b.signoff_ts_utc
+    LEFT JOIN audit_db.sso_auth_logs l
+      ON u.acct_id = l.acct_id
+     AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+     AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
+    WHERE u.review_period = '2026-Q4'
+      AND a.is_privileged = TRUE
+)
+SELECT * FROM post_term_logins
+UNION ALL
+SELECT * FROM dormant_uar
 ```
 
 
@@ -102,74 +102,74 @@ WITH post_term_logins AS (
 
 ```sql
 WITH post_term_logins AS (
-                    SELECT
-                        'POST_TERM_LOGIN' AS finding_type,
-                        l.auth_id AS event_id,
-                        a.acct_id,
-                        a.emp_id,
-                        a.role,
-                        h.term_ts_utc AS ref_ts_utc,
-                        l.login_ts_utc AS event_ts_utc,
-                        l.source_system AS detail,
-                        CASE
-                            WHEN l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours'
-                            THEN TRUE
-                            ELSE FALSE
-                        END AS is_exception
-                    FROM audit_db.sso_auth_logs l
-                    JOIN audit_db.iam_accounts a ON l.acct_id = a.acct_id
-                    JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id
-                    WHERE a.is_privileged = TRUE
-                      AND l.outcome = 'SUCCESS'
-                      AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                      AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
-                ),
-                bulk_signoff_groups AS (
-                    SELECT
-                        u.campaign_id,
-                        u.reviewer_id,
-                        u.signoff_ts_utc
-                    FROM audit_db.uar_campaigns u
-                    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id
-                    WHERE u.review_period = '2026-Q4'
-                      AND u.action = 'APPROVED'
-                      AND a.is_privileged = TRUE
-                    GROUP BY u.campaign_id, u.reviewer_id, u.signoff_ts_utc
-                    HAVING COUNT(*) >= 5
-                ),
-                dormant_uar AS (
-                    SELECT
-                        'BULK_DORMANT_UAR' AS finding_type,
-                        u.campaign_id || ':' || u.acct_id AS event_id,
-                        a.acct_id,
-                        a.emp_id,
-                        a.role,
-                        a.created_ts_utc AS ref_ts_utc,
-                        u.signoff_ts_utc AS event_ts_utc,
-                        u.reviewer_id AS detail,
-                        CASE
-                            WHEN u.action = 'APPROVED'
-                             AND b.reviewer_id IS NOT NULL
-                             AND l.auth_id IS NULL
-                            THEN TRUE
-                            ELSE FALSE
-                        END AS is_exception
-                    FROM audit_db.uar_campaigns u
-                    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id
-                    LEFT JOIN bulk_signoff_groups b
-                      ON u.campaign_id = b.campaign_id
-                     AND u.reviewer_id = b.reviewer_id
-                     AND u.signoff_ts_utc = b.signoff_ts_utc
-                    LEFT JOIN audit_db.sso_auth_logs l
-                      ON u.acct_id = l.acct_id
-                     AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                     AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
-                    WHERE u.review_period = '2026-Q4'
-                      AND a.is_privileged = TRUE
-                )
-                SELECT * FROM post_term_logins
-                UNION ALL
-                SELECT * FROM dormant_uar
+    SELECT
+        'POST_TERM_LOGIN' AS finding_type,
+        l.auth_id AS event_id,
+        a.acct_id,
+        a.emp_id,
+        a.role,
+        h.term_ts_utc AS ref_ts_utc,
+        l.login_ts_utc AS event_ts_utc,
+        l.source_system AS detail,
+        CASE
+            WHEN l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours'
+            THEN TRUE
+            ELSE FALSE
+        END AS is_exception
+    FROM audit_db.sso_auth_logs l
+    JOIN audit_db.iam_accounts a ON l.acct_id = a.acct_id
+    JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id
+    WHERE a.is_privileged = TRUE
+      AND l.outcome = 'SUCCESS'
+      AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+      AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
+),
+bulk_signoff_groups AS (
+    SELECT
+        u.campaign_id,
+        u.reviewer_id,
+        u.signoff_ts_utc
+    FROM audit_db.uar_campaigns u
+    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id
+    WHERE u.review_period = '2026-Q4'
+      AND u.action = 'APPROVED'
+      AND a.is_privileged = TRUE
+    GROUP BY u.campaign_id, u.reviewer_id, u.signoff_ts_utc
+    HAVING COUNT(*) >= 5
+),
+dormant_uar AS (
+    SELECT
+        'BULK_DORMANT_UAR' AS finding_type,
+        u.campaign_id || ':' || u.acct_id AS event_id,
+        a.acct_id,
+        a.emp_id,
+        a.role,
+        a.created_ts_utc AS ref_ts_utc,
+        u.signoff_ts_utc AS event_ts_utc,
+        u.reviewer_id AS detail,
+        CASE
+            WHEN u.action = 'APPROVED'
+             AND b.reviewer_id IS NOT NULL
+             AND l.auth_id IS NULL
+            THEN TRUE
+            ELSE FALSE
+        END AS is_exception
+    FROM audit_db.uar_campaigns u
+    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id
+    LEFT JOIN bulk_signoff_groups b
+      ON u.campaign_id = b.campaign_id
+     AND u.reviewer_id = b.reviewer_id
+     AND u.signoff_ts_utc = b.signoff_ts_utc
+    LEFT JOIN audit_db.sso_auth_logs l
+      ON u.acct_id = l.acct_id
+     AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+     AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
+    WHERE u.review_period = '2026-Q4'
+      AND a.is_privileged = TRUE
+)
+SELECT * FROM post_term_logins
+UNION ALL
+SELECT * FROM dormant_uar
 ```
 
 ## 4. IPE Completeness & Accuracy Tie-Out Table

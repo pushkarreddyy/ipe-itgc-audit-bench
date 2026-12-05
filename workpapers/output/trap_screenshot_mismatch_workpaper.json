@@ -11,7 +11,7 @@
   "extraction_parameters": {
     "management_ipe_type": "CSV",
     "management_sql": "",
-    "authoritative_sql": "SELECT\n                    job_id,\n                    db_name,\n                    job_status,\n                    restore_verified,\n                    restore_ts_utc,\n                    run_ts_utc,\n                    CASE\n                        WHEN job_status != 'SUCCESS' OR restore_verified = FALSE\n                        THEN TRUE\n                        ELSE FALSE\n                    END AS is_exception\n                FROM audit_db.backup_jobs\n                WHERE run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'",
+    "authoritative_sql": "SELECT\n    job_id,\n    db_name,\n    job_status,\n    restore_verified,\n    restore_ts_utc,\n    run_ts_utc,\n    CASE\n        WHEN job_status != 'SUCCESS' OR restore_verified = FALSE\n        THEN TRUE\n        ELSE FALSE\n    END AS is_exception\nFROM audit_db.backup_jobs\nWHERE run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'",
     "management_csv_preview": "job_id,db_name,job_status,restore_verified,restore_ts_utc,run_ts_utc\nJOB-2026Q4-0001,iam_core,SUCCESS,true,2026-12-01 16:44:29,2026-12-01 14:15:29\nJOB-2026Q4-0002,billing_ledger,SUCCESS,true,2026-12-28 19:48:25,2026-12-28 19:09:25\nJOB-2026Q4-0003,hr_warehouse,SUCCESS,true,2026-10-27 06:32:15,2026-10-27 05:11:15\nJOB-2026Q4-0004,erp_prod,SUCCESS,true,2026-10-25 01:31:29,2026-10-24 23:57:29\nJOB-2026Q4-0005,iam_core,SUCCESS,true,2026-10-30 19:45:57,2026-10-30 15:47:57",
     "queries_identical": false,
     "root_cause_code": "MANUAL_SCREENSHOT_CSV_UNVERIFIED",

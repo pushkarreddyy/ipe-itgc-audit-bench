@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import sys
+import textwrap
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -55,6 +56,17 @@ def _normalize_value(value: Any) -> Any:
     if isinstance(value, Decimal):
         return str(value)
     return value
+
+
+def _clean_sql_text(sql: str | None) -> str | None:
+    """Normalize indentation when line 1 was stripped separately from indented body lines."""
+    if sql is None:
+        return None
+    lines = sql.strip().splitlines()
+    if len(lines) <= 1:
+        return sql.strip()
+    body = textwrap.dedent("\n".join(lines[1:]))
+    return f"{lines[0].lstrip()}\n{body}".strip()
 
 
 def _serialize_row(row: Sequence[Any] | Mapping[str, Any]) -> str:
@@ -616,7 +628,9 @@ def _case_specs() -> list[CaseSpec]:
 
 
 def _evaluate_case(con: duckdb.DuckDBPyConnection, spec: CaseSpec) -> dict[str, Any]:
-    auth_cur = con.execute(spec.authoritative_sql)
+    auth_sql = _clean_sql_text(spec.authoritative_sql)
+    assert auth_sql is not None
+    auth_cur = con.execute(auth_sql)
     auth_cols = [desc[0] for desc in auth_cur.description]
     auth_rows = auth_cur.fetchall()
 
@@ -624,7 +638,7 @@ def _evaluate_case(con: duckdb.DuckDBPyConnection, spec: CaseSpec) -> dict[str, 
     if spec.management_ipe_type == "CSV":
         csv_payload = _build_cropped_backup_csv(con)
         _register_backup_csv_temp_table(con, csv_payload)
-        mgmt_sql = """
+        mgmt_sql = textwrap.dedent("""
             SELECT
                 job_id,
                 db_name,
@@ -638,19 +652,19 @@ def _evaluate_case(con: duckdb.DuckDBPyConnection, spec: CaseSpec) -> dict[str, 
                     ELSE FALSE
                 END AS is_exception
             FROM temp._mgmt_csv_backup_jobs
-        """.strip()
+        """).strip()
     else:
-        assert spec.management_sql is not None
-        mgmt_sql = spec.management_sql
+        mgmt_sql = _clean_sql_text(spec.management_sql)
+        assert mgmt_sql is not None
 
     mgmt_cur = con.execute(mgmt_sql)
     mgmt_cols = [desc[0] for desc in mgmt_cur.description]
     mgmt_rows = mgmt_cur.fetchall()
 
-    missing_cur = con.execute(f"({spec.authoritative_sql}) EXCEPT ({mgmt_sql})")
+    missing_cur = con.execute(f"({auth_sql}) EXCEPT ({mgmt_sql})")
     missing_rows = sorted(missing_cur.fetchall(), key=_serialize_row)
 
-    extra_cur = con.execute(f"({mgmt_sql}) EXCEPT ({spec.authoritative_sql})")
+    extra_cur = con.execute(f"({mgmt_sql}) EXCEPT ({auth_sql})")
     extra_rows = sorted(extra_cur.fetchall(), key=_serialize_row)
 
     auth_sha256 = compute_sorted_sha256(auth_rows)
@@ -702,8 +716,8 @@ def _evaluate_case(con: duckdb.DuckDBPyConnection, spec: CaseSpec) -> dict[str, 
         "compensating_control_evaluated": spec.compensating_control_evaluated,
         "compensating_control_sufficient": spec.compensating_control_sufficient,
         "management_ipe_type": spec.management_ipe_type,
-        "authoritative_sql": spec.authoritative_sql,
-        "management_sql": spec.management_sql,
+        "authoritative_sql": auth_sql,
+        "management_sql": _clean_sql_text(spec.management_sql),
         "management_csv_preview": "\n".join(csv_payload.splitlines()[:6]) if csv_payload else None,
         "expected_source_count": len(auth_rows),
         "reported_ipe_count": len(mgmt_rows),

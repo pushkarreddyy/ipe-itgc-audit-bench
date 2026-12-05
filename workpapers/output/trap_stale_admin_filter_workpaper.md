@@ -27,18 +27,18 @@ Ensure all privileged and administrative role grants within the audit period are
 
 ```sql
 SELECT
-                    acct_id,
-                    emp_id,
-                    account_type,
-                    role,
-                    is_privileged,
-                    created_ts_utc,
-                    FALSE AS is_exception
-                FROM audit_db.iam_accounts
-                WHERE is_privileged = TRUE
-                  AND role != 'svc_admin'
-                  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                  AND created_ts_utc <= TIMESTAMP '2026-12-29 23:59:59'
+    acct_id,
+    emp_id,
+    account_type,
+    role,
+    is_privileged,
+    created_ts_utc,
+    FALSE AS is_exception
+FROM audit_db.iam_accounts
+WHERE is_privileged = TRUE
+  AND role != 'svc_admin'
+  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+  AND created_ts_utc <= TIMESTAMP '2026-12-29 23:59:59'
 ```
 
 
@@ -46,17 +46,17 @@ SELECT
 
 ```sql
 SELECT
-                    acct_id,
-                    emp_id,
-                    account_type,
-                    role,
-                    is_privileged,
-                    created_ts_utc,
-                    FALSE AS is_exception
-                FROM audit_db.iam_accounts
-                WHERE is_privileged = TRUE
-                  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                  AND created_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
+    acct_id,
+    emp_id,
+    account_type,
+    role,
+    is_privileged,
+    created_ts_utc,
+    FALSE AS is_exception
+FROM audit_db.iam_accounts
+WHERE is_privileged = TRUE
+  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+  AND created_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
 ```
 
 ## 4. IPE Completeness & Accuracy Tie-Out Table

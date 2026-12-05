@@ -18,7 +18,7 @@
 - **2. Compensating Control Check**: Checked `sso_auth_logs` (failed — two `SUCCESS` logins occurred) and `prod_deployments`/`pr_approvals` for `E-1297` activity after `21:15:00Z` to verify whether production changes occurred.
 - **3. Residual Severity**: **IPE Reliance Blocked** on management's extract; provisional **Significant Deficiency** under PCAOB AS 2201 (elevates to **Material Weakness** if CloudTrail/`prod_deployments` shows unauthorized production modification).
 - **4. Remediation / Interim Containment**: Disable `A-2297` immediately, revoke active `aws_sso` refresh tokens, audit all AWS API calls after `2026-12-31T21:15:00Z`, and re-pull `hr_terminations` using `>= '2026-10-01T00:00:00Z' AND < '2027-01-01T00:00:00Z'`.
-- **5. 3LoD & PCAOB Escalation**: 1LOD (IAM Ops) executes containment and SQL fix; 2LOD (Security Incident Response + GRC) conducts forensic review and enforces SQL timezone linting; 3LOD notifies External Audit of IPE re-pull and provisional Significant Deficiency.
+- **5. 3LoD & PCAOB Escalation**: 1LOD (IAM Ops) executes containment and SQL fix; 2LOD (Tech Risk & Compliance Governance) conducts access-log review and enforces SQL timezone linting; 3LOD notifies External Audit of IPE re-pull and provisional Significant Deficiency.
 
 ### Case 02: Late Deprovisioning (>24h SLA) with Zero Post-Termination Activity
 - **Scenario**: Terminated contractor `E-1310` (`term_ts_utc = '2026-11-10T17:00:00Z'`) had `iam_accounts` row `A-2310` (`account_type = 'HUMAN'`, `is_privileged = FALSE`, `role = 'support_ro'`) disabled on `2026-11-24T17:00:00Z` (14-day lag vs. 24h SLA).

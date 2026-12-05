@@ -24,7 +24,7 @@ Under **PCAOB AS 1105** and **GAO Yellow Book (GAGAS)**, an **IPE Extraction Def
 
 ### Condition
 
-During 2026-Q4 ITGC testing for ITGC-AC-02 (`trap_utc_cutoff`), management-supplied IPE reported 405 record(s) against an authoritative source count of 411 (variance: -6), with SHA-256 `checksum_match=False` and source type `IMMUTABLE_SYSTEM_LOG` (Management SQL truncates period end via naive date cast (<= 2026-12-30), silently dropping late-day UTC termination breaches on 2026-12-31T19:00Z..23:59Z.). A total of 6 record(s) were dropped or omitted from the submitted population (sample IDs: EMP-TRAP-TZ-01, EMP-TRAP-TZ-02, EMP-TRAP-TZ-03, EMP-TRAP-TZ-04, EMP-TRAP-TZ-05, EMP-TRAP-TZ-06).
+During 2026-Q4 ITGC testing for ITGC-AC-02 (`trap_utc_cutoff`), management-supplied IPE reported 405 record(s) against an authoritative source count of 411 (variance: -6), with SHA-256 `checksum_match=False` and source type `IMMUTABLE_SYSTEM_LOG`. Details: Management SQL truncates period end via naive date cast (<= 2026-12-30), silently dropping late-day UTC termination breaches on 2026-12-31T19:00Z..23:59Z. A total of 6 record(s) were dropped or omitted from the submitted population (sample IDs: EMP-TRAP-TZ-01, EMP-TRAP-TZ-02, EMP-TRAP-TZ-03, EMP-TRAP-TZ-04, EMP-TRAP-TZ-05, EMP-TRAP-TZ-06).
 
 ### Criteria
 
@@ -36,7 +36,7 @@ During 2026-Q4 ITGC testing for ITGC-AC-02 (`trap_utc_cutoff`), management-suppl
 
 ### Cause
 
-Root cause code `UTC_BOUNDARY_TRUNCATION`: Management's extraction procedure diverged from authoritative query/provenance standards (non-UTC cutoff truncation, INNER JOIN dropping orphaned service/contractor accounts, stale admin role predicates, or reliance on unverified manual CSV/screenshot exports instead of immutable system logs) without automated row-count and SHA-256 parity checks.
+Root cause code `UTC_BOUNDARY_TRUNCATION`: Management's extraction query sliced local dates (`CAST(h.term_ts_utc AS DATE) <= DATE '2026-12-30'`), truncating late-day UTC termination records between `2026-12-31T19:00:00Z` and `23:59:59Z` without automated UTC-boundary or row-count parity checks.
 
 ### Effect / Potential Effect
 

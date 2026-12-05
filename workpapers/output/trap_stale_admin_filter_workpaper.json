@@ -10,8 +10,8 @@
   "control_objective": "Ensure all privileged and administrative role grants within the audit period are formally authorized, tracked across all privileged role names, and reconciled.",
   "extraction_parameters": {
     "management_ipe_type": "SQL",
-    "management_sql": "SELECT\n                    acct_id,\n                    emp_id,\n                    account_type,\n                    role,\n                    is_privileged,\n                    created_ts_utc,\n                    FALSE AS is_exception\n                FROM audit_db.iam_accounts\n                WHERE is_privileged = TRUE\n                  AND role != 'svc_admin'\n                  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                  AND created_ts_utc <= TIMESTAMP '2026-12-29 23:59:59'",
-    "authoritative_sql": "SELECT\n                    acct_id,\n                    emp_id,\n                    account_type,\n                    role,\n                    is_privileged,\n                    created_ts_utc,\n                    FALSE AS is_exception\n                FROM audit_db.iam_accounts\n                WHERE is_privileged = TRUE\n                  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                  AND created_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'",
+    "management_sql": "SELECT\n    acct_id,\n    emp_id,\n    account_type,\n    role,\n    is_privileged,\n    created_ts_utc,\n    FALSE AS is_exception\nFROM audit_db.iam_accounts\nWHERE is_privileged = TRUE\n  AND role != 'svc_admin'\n  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND created_ts_utc <= TIMESTAMP '2026-12-29 23:59:59'",
+    "authoritative_sql": "SELECT\n    acct_id,\n    emp_id,\n    account_type,\n    role,\n    is_privileged,\n    created_ts_utc,\n    FALSE AS is_exception\nFROM audit_db.iam_accounts\nWHERE is_privileged = TRUE\n  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND created_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'",
     "management_csv_preview": null,
     "queries_identical": false,
     "root_cause_code": "STALE_ADMIN_FILTER_AND_CUTOFF",

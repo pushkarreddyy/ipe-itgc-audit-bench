@@ -15,11 +15,11 @@
     "display_label": "NO_DEFICIENCY (Control Operating Effectively)"
   },
   "cccer": {
-    "condition": "During 2026-Q4 ITGC testing for ITGC-AC-01 (`clean_control_baseline`), management's extraction matched the authoritative `IMMUTABLE_SYSTEM_LOG` population (200/200 records, SHA-256 `checksum_match=True`) (Management IPE uses LEFT JOIN and exact UTC bounds (2026-10-01T00:00:00Z to 2026-12-31T23:59:59Z); SHA-256 and EXCEPT diff tie out with 0 termination timeliness exceptions.), with 0 dropped records and 0 control operating exceptions.",
+    "condition": "During 2026-Q4 ITGC testing for ITGC-AC-01 (`clean_control_baseline`), management's extraction matched the authoritative `IMMUTABLE_SYSTEM_LOG` population (200/200 records, SHA-256 `checksum_match=True`). Details: Management IPE uses LEFT JOIN and exact UTC bounds (2026-10-01T00:00:00Z to 2026-12-31T23:59:59Z); SHA-256 and EXCEPT diff tie out with 0 termination timeliness exceptions. Zero dropped records and 0 control operating exceptions were identified.",
     "criteria": "- **GAO Yellow Book (GAGAS)**: Chapters 8 & 9 \u2014 Sufficient, appropriate evidence and structured finding elements (Condition, Criteria, Cause, Effect, Recommendation).\n- **PCAOB Standards**: PCAOB AS 2201.B24; PCAOB AS 1105.10 \u2014 Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.\n- **NIST SP 800-53 Rev. 5**: AC-2 Account Management; AC-3 Access Enforcement.\n- **ISO/IEC 27001:2022 Annex A**: A.5.15 Access control; A.5.18 Access rights.\n- **AICPA SOC 2 Trust Services Criteria**: AICPA SOC 2 CC6.1; AICPA SOC 2 CC6.2 (Shared Responsibility Owner: Customer (IAM/IdP & HRIS Workflow)).",
     "cause": "Root cause code `NONE_BASELINE_VERIFIED`: Automated extraction scripts used exact UTC boundaries, LEFT JOIN completeness preservation, and immutable system logs with SHA-256 verification, while preventive controls operated as designed.",
     "effect": "Full audit assurance is achieved over the `2026-Q4` population. No unmitigated ICFR exposure or IPE reliability impairment exists (`NO_DEFICIENCY`).",
-    "recommendation": "No remediation required. Maintain automated immutable log extraction, SHA-256 tie-out verification, and preventive CI/CD / IAM guardrails for subsequent audit periods."
+    "recommendation": "No remediation required. Maintain automated immutable log extraction, SHA-256 tie-out verification, and preventive IAM/deprovisioning guardrails for subsequent audit periods."
   },
   "criteria_references": {
     "pcaob_as2201_ref": "PCAOB AS 2201.B24; PCAOB AS 1105.10",

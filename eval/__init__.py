@@ -28,7 +28,13 @@ PCAOB_RATINGS: tuple[str, ...] = (
     "MATERIAL_WEAKNESS",
 )
 
-from .score import score_predictions  # noqa: E402
+def __getattr__(name: str):
+    if name == "score_predictions":
+        from .score import score_predictions
+
+        return score_predictions
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "ARCHETYPES",

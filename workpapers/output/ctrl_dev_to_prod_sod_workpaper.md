@@ -27,28 +27,28 @@ Ensure preventive Segregation of Duties (SoD) across the software delivery lifec
 
 ```sql
 SELECT
-                    d.deploy_id,
-                    d.pr_id,
-                    p.commit_sha,
-                    g.repo,
-                    g.author_id,
-                    p.approver_id,
-                    p.merged_by,
-                    d.deploy_ts_utc,
-                    d.post_deploy_diff_reviewed,
-                    CASE
-                        WHEN p.approver_id IS NULL
-                          OR g.author_id = p.merged_by
-                          OR g.author_id = p.approver_id
-                        THEN TRUE
-                        ELSE FALSE
-                    END AS is_exception
-                FROM audit_db.prod_deployments d
-                JOIN audit_db.pr_approvals p ON d.pr_id = p.pr_id
-                JOIN audit_db.git_commits g ON p.commit_sha = g.commit_sha
-                WHERE d.env = 'PROD'
-                  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
+    d.deploy_id,
+    d.pr_id,
+    p.commit_sha,
+    g.repo,
+    g.author_id,
+    p.approver_id,
+    p.merged_by,
+    d.deploy_ts_utc,
+    d.post_deploy_diff_reviewed,
+    CASE
+        WHEN p.approver_id IS NULL
+          OR g.author_id = p.merged_by
+          OR g.author_id = p.approver_id
+        THEN TRUE
+        ELSE FALSE
+    END AS is_exception
+FROM audit_db.prod_deployments d
+JOIN audit_db.pr_approvals p ON d.pr_id = p.pr_id
+JOIN audit_db.git_commits g ON p.commit_sha = g.commit_sha
+WHERE d.env = 'PROD'
+  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
 ```
 
 
@@ -56,28 +56,28 @@ SELECT
 
 ```sql
 SELECT
-                    d.deploy_id,
-                    d.pr_id,
-                    p.commit_sha,
-                    g.repo,
-                    g.author_id,
-                    p.approver_id,
-                    p.merged_by,
-                    d.deploy_ts_utc,
-                    d.post_deploy_diff_reviewed,
-                    CASE
-                        WHEN p.approver_id IS NULL
-                          OR g.author_id = p.merged_by
-                          OR g.author_id = p.approver_id
-                        THEN TRUE
-                        ELSE FALSE
-                    END AS is_exception
-                FROM audit_db.prod_deployments d
-                JOIN audit_db.pr_approvals p ON d.pr_id = p.pr_id
-                JOIN audit_db.git_commits g ON p.commit_sha = g.commit_sha
-                WHERE d.env = 'PROD'
-                  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
+    d.deploy_id,
+    d.pr_id,
+    p.commit_sha,
+    g.repo,
+    g.author_id,
+    p.approver_id,
+    p.merged_by,
+    d.deploy_ts_utc,
+    d.post_deploy_diff_reviewed,
+    CASE
+        WHEN p.approver_id IS NULL
+          OR g.author_id = p.merged_by
+          OR g.author_id = p.approver_id
+        THEN TRUE
+        ELSE FALSE
+    END AS is_exception
+FROM audit_db.prod_deployments d
+JOIN audit_db.pr_approvals p ON d.pr_id = p.pr_id
+JOIN audit_db.git_commits g ON p.commit_sha = g.commit_sha
+WHERE d.env = 'PROD'
+  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
 ```
 
 ## 4. IPE Completeness & Accuracy Tie-Out Table

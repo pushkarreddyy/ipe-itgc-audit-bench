@@ -1,6 +1,7 @@
 # Manual SQL Reconciliation Traces: Cases 01 to 05
 
 - **Audit Period**: `2026-Q4` (`2026-10-01T00:00:00Z` to `2026-12-31T23:59:59Z`, canonical half-open interval `>= '2026-10-01T00:00:00Z' AND < '2027-01-01T00:00:00Z'`)
+- **Scope Note**: Standalone small hand-traced dataset (`N=4..7` rows per case, IDs `E-1041`..`DEP-4418`) authored manually before running the scaled 600–900 row DuckDB tables in `db/` & `traps/`.
 - **Methodology**: Set-difference reconciliation (`source_table EXCEPT management_ipe_extract`) paired with reverse-difference (`management_ipe_extract EXCEPT source_table`) against canonical production tables under PCAOB AS 2201 IPE Completeness and Accuracy testing.
 - **Canonical Schema**:
   - `hr_terminations(emp_id, full_name, dept, local_tz_offset, term_ts_utc, status)`

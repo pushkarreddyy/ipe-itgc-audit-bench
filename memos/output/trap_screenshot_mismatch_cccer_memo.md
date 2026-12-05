@@ -24,7 +24,7 @@ Under **PCAOB AS 1105** and **GAO Yellow Book (GAGAS)**, an **IPE Extraction Def
 
 ### Condition
 
-During 2026-Q4 ITGC testing for ITGC-OPS-01 (`trap_screenshot_mismatch`), management-supplied IPE reported 50 record(s) against an authoritative source count of 620 (variance: -570), with SHA-256 `checksum_match=False` and source type `MANUAL_SCREENSHOT_CSV` (Management provided a partial/cropped manual CSV extract showing 0 failed restores, whereas raw backup_jobs contains failed/unverified restore jobs and fails SHA-256 reconciliation.). A total of 570 record(s) were dropped or omitted from the submitted population (sample IDs: JOB-2026Q4-0051, JOB-2026Q4-0052, JOB-2026Q4-0053, JOB-2026Q4-0054, JOB-2026Q4-0055, JOB-2026Q4-0056, JOB-2026Q4-0057, JOB-2026Q4-0058, JOB-2026Q4-0059, JOB-2026Q4-0060 ...).
+During 2026-Q4 ITGC testing for ITGC-OPS-01 (`trap_screenshot_mismatch`), management-supplied IPE reported 50 record(s) against an authoritative source count of 620 (variance: -570), with SHA-256 `checksum_match=False` and source type `MANUAL_SCREENSHOT_CSV`. Details: Management provided a partial/cropped manual CSV extract showing 0 failed restores, whereas raw backup_jobs contains failed/unverified restore jobs and fails SHA-256 reconciliation. A total of 570 record(s) were dropped or omitted from the submitted population (sample IDs: JOB-2026Q4-0051, JOB-2026Q4-0052, JOB-2026Q4-0053, JOB-2026Q4-0054, JOB-2026Q4-0055, JOB-2026Q4-0056, JOB-2026Q4-0057, JOB-2026Q4-0058, JOB-2026Q4-0059, JOB-2026Q4-0060 ...).
 
 ### Criteria
 
@@ -36,7 +36,7 @@ During 2026-Q4 ITGC testing for ITGC-OPS-01 (`trap_screenshot_mismatch`), manage
 
 ### Cause
 
-Root cause code `MANUAL_SCREENSHOT_CSV_UNVERIFIED`: Management's extraction procedure diverged from authoritative query/provenance standards (non-UTC cutoff truncation, INNER JOIN dropping orphaned service/contractor accounts, stale admin role predicates, or reliance on unverified manual CSV/screenshot exports instead of immutable system logs) without automated row-count and SHA-256 parity checks.
+Root cause code `MANUAL_SCREENSHOT_CSV_UNVERIFIED`: Evidence was supplied as a cropped manual CSV/screenshot (`MANUAL_SCREENSHOT_CSV`) rather than a read-only immutable `backup_jobs` query extract, omitting failed/unverified restores without SHA-256 tie-out validation.
 
 ### Effect / Potential Effect
 

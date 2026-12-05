@@ -1,6 +1,7 @@
 # IPE Tie-Out Proofs: Row Counts, Distinct Keys, Boundary Inequalities, and SHA-256 Digest Verification
 
 - **Audit Period**: `2026-Q4` (`2026-10-01T00:00:00Z` to `2026-12-31T23:59:59Z`)
+- **Scope Note**: Standalone small hand-verified workbook (`N=5..6` canonical rows) written prior to building the automated 600–900 row DuckDB seed in `db/`.
 - **Primary Scope**: `ITGC-OPS-01` (`backup_jobs`) and `ITGC-AC-02` (`sso_auth_logs`)
 - **Objective**: Demonstrate why manual CSV screenshots and row-count-only checks fail PCAOB AS 2201 IPE Completeness and Accuracy criteria, and establish deterministic tie-out proofs from immutable system logs to auditor working copies.
 
@@ -130,7 +131,7 @@ AUTH-5005|A-2297|2026-12-31T23:50:12Z|SUCCESS|aws_sso
 
 | Artifact | Row Count | Distinct `auth_id` | SHA-256 Digest | Tie-Out Verdict |
 | :--- | :---: | :---: | :--- | :--- |
-| `SSO_SOURCE` (Immutable IdP/SIEM log) | 5 | 5 | `a6ee0e310b341fce1c10da93be9ff704f5026b77bc3f837420c8628901fe1555` | Reference baseline |
+| `SSO_SOURCE` (Immutable IdP/SSO authentication log) | 5 | 5 | `a6ee0e310b341fce1c10da93be9ff704f5026b77bc3f837420c8628901fe1555` | Reference baseline |
 | `SSO_CSV_CLIPPED` (Mgmt manual CSV) | 3 | 3 | `b0d9d6f7e64e2a5e7053281e90346676fac5baac80e028496f9ea4c3943bd099` | **REJECT** (`AUTH-5003`, `AUTH-5005` clipped) |
 
 ### Practitioner Verification Rule

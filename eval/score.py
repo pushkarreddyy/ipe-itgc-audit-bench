@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from pathlib import Path
 from typing import Any
@@ -226,6 +227,26 @@ def load_predictions_jsonl(path: Path) -> list[dict[str, Any]]:
     return records
 
 
+def load_predictions_csv(path: Path) -> list[dict[str, Any]]:
+    """Load predictions from eval/human_baseline.csv, skipping PENDING_HUMAN_REVIEW rows."""
+    records: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        for row in reader:
+            g1 = str(row.get("gate1_ipe_verdict", "")).strip()
+            if not g1 or g1 == "PENDING_HUMAN_REVIEW":
+                continue
+            records.append(dict(row))
+    return records
+
+
+def load_predictions_file(path: Path) -> list[dict[str, Any]]:
+    """Load predictions from either JSONL (.jsonl) or CSV (.csv)."""
+    if path.suffix.lower() == ".csv":
+        return load_predictions_csv(path)
+    return load_predictions_jsonl(path)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Score ITGC / IPE audit predictions deterministically.")
     parser.add_argument(
@@ -238,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
         "--predictions",
         type=Path,
         required=True,
-        help="Path to predictions JSONL file",
+        help="Path to predictions (.jsonl) or reviewed human baseline (.csv)",
     )
     parser.add_argument(
         "--output",
@@ -249,8 +270,31 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     manifest = load_manifest(args.manifest)
-    preds = load_predictions_jsonl(args.predictions)
-    metrics = score_predictions(manifest, preds)
+    preds = load_predictions_file(args.predictions)
+    if args.predictions.suffix.lower() == ".csv" and not preds:
+        print(
+            json.dumps(
+                {
+                    "status": "NO_COMPLETED_HUMAN_REVIEWS",
+                    "message": (
+                        f"All rows in {args.predictions} are marked PENDING_HUMAN_REVIEW. "
+                        "Complete blind reviews before scoring."
+                    ),
+                },
+                indent=2,
+            )
+        )
+        return 0
+    if args.predictions.suffix.lower() == ".csv":
+        reviewed_ids = {str(rec["packet_id"]) for rec in preds}
+        gt_subset = [
+            rec
+            for rec in (manifest.get("packets", manifest) if isinstance(manifest, dict) else manifest)
+            if str(rec.get("packet_id")) in reviewed_ids
+        ]
+        metrics = score_predictions(gt_subset, preds)
+    else:
+        metrics = score_predictions(manifest, preds)
     rendered = json.dumps(metrics, indent=2)
     print(rendered)
 

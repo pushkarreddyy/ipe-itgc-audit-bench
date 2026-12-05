@@ -27,18 +27,18 @@ Ensure all active privileged accounts (including service and contractor accounts
 
 ```sql
 SELECT
-                    a.acct_id,
-                    a.emp_id,
-                    a.account_type,
-                    a.role,
-                    a.is_privileged,
-                    a.created_ts_utc,
-                    h.status AS hr_status,
-                    TRUE AS is_exception
-                FROM audit_db.iam_accounts a
-                INNER JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id
-                WHERE a.is_privileged = TRUE
-                  AND a.disabled_ts_utc IS NULL
+    a.acct_id,
+    a.emp_id,
+    a.account_type,
+    a.role,
+    a.is_privileged,
+    a.created_ts_utc,
+    h.status AS hr_status,
+    TRUE AS is_exception
+FROM audit_db.iam_accounts a
+INNER JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id
+WHERE a.is_privileged = TRUE
+  AND a.disabled_ts_utc IS NULL
 ```
 
 
@@ -46,19 +46,19 @@ SELECT
 
 ```sql
 SELECT
-                    a.acct_id,
-                    a.emp_id,
-                    a.account_type,
-                    a.role,
-                    a.is_privileged,
-                    a.created_ts_utc,
-                    h.status AS hr_status,
-                    TRUE AS is_exception
-                FROM audit_db.iam_accounts a
-                LEFT JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id
-                WHERE a.is_privileged = TRUE
-                  AND a.disabled_ts_utc IS NULL
-                  AND (a.emp_id IS NULL OR h.emp_id IS NOT NULL)
+    a.acct_id,
+    a.emp_id,
+    a.account_type,
+    a.role,
+    a.is_privileged,
+    a.created_ts_utc,
+    h.status AS hr_status,
+    TRUE AS is_exception
+FROM audit_db.iam_accounts a
+LEFT JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id
+WHERE a.is_privileged = TRUE
+  AND a.disabled_ts_utc IS NULL
+  AND (a.emp_id IS NULL OR h.emp_id IS NOT NULL)
 ```
 
 ## 4. IPE Completeness & Accuracy Tie-Out Table

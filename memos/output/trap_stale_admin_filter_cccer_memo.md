@@ -24,7 +24,7 @@ Under **PCAOB AS 1105** and **GAO Yellow Book (GAGAS)**, an **IPE Extraction Def
 
 ### Condition
 
-During 2026-Q4 ITGC testing for ITGC-AC-04 (`trap_stale_admin_filter`), management-supplied IPE reported 40 record(s) against an authoritative source count of 51 (variance: -11), with SHA-256 `checksum_match=False` and source type `IMMUTABLE_SYSTEM_LOG` (Management SQL excludes role = 'svc_admin' and applies a stale cut-off (<= 2026-12-29T23:59:59Z), omitting in-scope privileged grants.). A total of 11 record(s) were dropped or omitted from the submitted population (sample IDs: ACCT-TRAP-LATE-01, ACCT-TRAP-LATE-02, ACCT-TRAP-LATE-03, ACCT-TRAP-LATE-04, ACCT-TRAP-LATE-05, ACCT-TRAP-SVC-01, ACCT-TRAP-SVC-02, ACCT-TRAP-SVC-03, ACCT-TRAP-SVC-04, ACCT-TRAP-SVC-05 ...).
+During 2026-Q4 ITGC testing for ITGC-AC-04 (`trap_stale_admin_filter`), management-supplied IPE reported 40 record(s) against an authoritative source count of 51 (variance: -11), with SHA-256 `checksum_match=False` and source type `IMMUTABLE_SYSTEM_LOG`. Details: Management SQL excludes role = 'svc_admin' and applies a stale cut-off (<= 2026-12-29T23:59:59Z), omitting in-scope privileged grants. A total of 11 record(s) were dropped or omitted from the submitted population (sample IDs: ACCT-TRAP-LATE-01, ACCT-TRAP-LATE-02, ACCT-TRAP-LATE-03, ACCT-TRAP-LATE-04, ACCT-TRAP-LATE-05, ACCT-TRAP-SVC-01, ACCT-TRAP-SVC-02, ACCT-TRAP-SVC-03, ACCT-TRAP-SVC-04, ACCT-TRAP-SVC-05 ...).
 
 ### Criteria
 
@@ -36,7 +36,7 @@ During 2026-Q4 ITGC testing for ITGC-AC-04 (`trap_stale_admin_filter`), manageme
 
 ### Cause
 
-Root cause code `STALE_ADMIN_FILTER_AND_CUTOFF`: Management's extraction procedure diverged from authoritative query/provenance standards (non-UTC cutoff truncation, INNER JOIN dropping orphaned service/contractor accounts, stale admin role predicates, or reliance on unverified manual CSV/screenshot exports instead of immutable system logs) without automated row-count and SHA-256 parity checks.
+Root cause code `STALE_ADMIN_FILTER_AND_CUTOFF`: Management's extraction excluded `role != 'svc_admin'` and executed against a stale `2026-12-29T23:59:59Z` cut-off without change-controlled SQL review or post-quarter delta reconciliation.
 
 ### Effect / Potential Effect
 

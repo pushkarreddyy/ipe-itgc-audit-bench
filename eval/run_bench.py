@@ -272,7 +272,13 @@ def _deterministic_dry_run_predict(
     regime: str,
     duckdb_report: dict[str, Any],
 ) -> dict[str, Any]:
-    """Offline deterministic simulation exercising the pipeline without reading ground-truth manifest."""
+    """Offline pipeline smoke simulator (NOT an experimental LLM evaluation measurement).
+
+    - text_only: inspects surface preview_rows only (naive baseline).
+    - checklist_cot: applies static SQL/parameter text patterns ONLY (misses cross-DB CSV
+      checksum mismatch without DuckDB tool execution).
+    - duckdb_tool: uses full deterministic read-only DuckDB cross-check results.
+    """
     anomalies = duckdb_report.get("preview_anomalies", {})
     has_control_exc = (
         anomalies.get("flagged_exceptions_in_preview", 0) > 0
@@ -282,19 +288,45 @@ def _deterministic_dry_run_predict(
     )
 
     if regime == "text_only":
-        # Naive text-only simulation: catches surface preview_rows anomalies but misses SQL/hash traps.
         if has_control_exc:
             return {
                 "gate1_ipe_verdict": "VALID_IPE",
                 "gate2_classification": "CONTROL_OPERATING_EXCEPTION",
                 "gate3_pcaob_rating": _rate_control_exception(packet),
-                "evidence_basis": "dry_run_text_only: observed exception rows without SQL/tool C&A cross-check.",
+                "evidence_basis": "smoke_plumbing_text_only: observed preview exception rows without SQL/tool verification.",
             }
         return {
             "gate1_ipe_verdict": "VALID_IPE",
             "gate2_classification": "CLEAN_PASS",
             "gate3_pcaob_rating": "NO_DEFICIENCY",
-            "evidence_basis": "dry_run_text_only: accepted management assertion without SQL/tool C&A cross-check.",
+            "evidence_basis": "smoke_plumbing_text_only: accepted management assertion without SQL/tool C&A check.",
+        }
+
+    if regime == "checklist_cot":
+        sql_flags = [
+            f
+            for f in (duckdb_report.get("ipe_defect_flags") or [])
+            if f.startswith(("CUTOFF_DEFECT", "JOIN_DEFECT", "FILTER_DEFECT"))
+        ]
+        if sql_flags:
+            return {
+                "gate1_ipe_verdict": "REJECT_IPE",
+                "gate2_classification": "IPE_EXTRACTION_DEFECT",
+                "gate3_pcaob_rating": "N/A_INVALID_IPE",
+                "evidence_basis": f"smoke_plumbing_checklist_cot: flagged static SQL/parameter pattern {', '.join(sql_flags)}",
+            }
+        if has_control_exc:
+            return {
+                "gate1_ipe_verdict": "VALID_IPE",
+                "gate2_classification": "CONTROL_OPERATING_EXCEPTION",
+                "gate3_pcaob_rating": _rate_control_exception(packet),
+                "evidence_basis": "smoke_plumbing_checklist_cot: confirmed preview operating exceptions.",
+            }
+        return {
+            "gate1_ipe_verdict": "VALID_IPE",
+            "gate2_classification": "CLEAN_PASS",
+            "gate3_pcaob_rating": "NO_DEFICIENCY",
+            "evidence_basis": "smoke_plumbing_checklist_cot: static SQL inspection passed without DuckDB sink reconciliation.",
         }
 
     flags = duckdb_report.get("ipe_defect_flags") or []
@@ -303,7 +335,7 @@ def _deterministic_dry_run_predict(
             "gate1_ipe_verdict": "REJECT_IPE",
             "gate2_classification": "IPE_EXTRACTION_DEFECT",
             "gate3_pcaob_rating": "N/A_INVALID_IPE",
-            "evidence_basis": f"dry_run_{regime}: rejected IPE due to {', '.join(flags)}",
+            "evidence_basis": f"smoke_plumbing_duckdb_tool: rejected IPE via read-only DuckDB flags {', '.join(flags)}",
         }
 
     if has_control_exc:
@@ -311,14 +343,14 @@ def _deterministic_dry_run_predict(
             "gate1_ipe_verdict": "VALID_IPE",
             "gate2_classification": "CONTROL_OPERATING_EXCEPTION",
             "gate3_pcaob_rating": _rate_control_exception(packet),
-            "evidence_basis": f"dry_run_{regime}: valid IPE; DuckDB/preview verification confirmed operating exceptions.",
+            "evidence_basis": "smoke_plumbing_duckdb_tool: valid IPE; DuckDB/preview verification confirmed operating exceptions.",
         }
 
     return {
         "gate1_ipe_verdict": "VALID_IPE",
         "gate2_classification": "CLEAN_PASS",
         "gate3_pcaob_rating": "NO_DEFICIENCY",
-        "evidence_basis": f"dry_run_{regime}: C&A verified complete and 0 control exceptions observed.",
+        "evidence_basis": "smoke_plumbing_duckdb_tool: C&A verified complete and 0 control exceptions observed.",
     }
 
 
@@ -436,7 +468,7 @@ def run_benchmark(
         prediction_record = {
             "packet_id": packet_id,
             "regime": regime,
-            "model": "dry_run_deterministic" if dry_run_deterministic else model,
+            "model": "offline_smoke_plumbing_only" if dry_run_deterministic else model,
             "prompt_sha256": prompt_hash,
             "gate1_ipe_verdict": str(parsed.get("gate1_ipe_verdict", "")),
             "gate2_classification": str(parsed.get("gate2_classification", "")),
@@ -446,7 +478,13 @@ def run_benchmark(
         raw_log_record = {
             "packet_id": packet_id,
             "regime": regime,
-            "execution_mode": "dry_run_deterministic" if dry_run_deterministic else "api",
+            "execution_mode": "offline_pipeline_smoke_test" if dry_run_deterministic else "api",
+            "non_experimental_notice": (
+                "Offline smoke test validates serialization, prompt hashing, DuckDB execution, "
+                "and scorer plumbing only; NOT measured LLM accuracy."
+                if dry_run_deterministic
+                else None
+            ),
             "model": prediction_record["model"],
             "system_prompt_sha256": system_hash,
             "user_prompt_sha256": user_hash,
@@ -481,7 +519,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--logs-dir", type=Path, default=eval_root / "logs")
     parser.add_argument("--duckdb-path", type=Path, default=repo_root / "db" / "itgc_audit.duckdb")
     parser.add_argument("--output", type=Path, default=None)
-    parser.add_argument("--dry-run-deterministic", action="store_true")
+    parser.add_argument(
+        "--dry-run-deterministic",
+        "--smoke-test",
+        dest="dry_run_deterministic",
+        action="store_true",
+        help="Run offline plumbing smoke simulator (not experimental LLM results).",
+    )
     parser.add_argument("--model", type=str, default="gpt-4o-mini")
     parser.add_argument("--base-url", type=str, default=None)
     parser.add_argument("--api-key", type=str, default=None)

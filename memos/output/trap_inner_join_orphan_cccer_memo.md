@@ -24,7 +24,7 @@ Under **PCAOB AS 1105** and **GAO Yellow Book (GAGAS)**, an **IPE Extraction Def
 
 ### Condition
 
-During 2026-Q4 ITGC testing for ITGC-AC-03 (`trap_inner_join_orphan`), management-supplied IPE reported 5 record(s) against an authoritative source count of 13 (variance: -8), with SHA-256 `checksum_match=False` and source type `IMMUTABLE_SYSTEM_LOG` (Management SQL uses INNER JOIN on emp_id against hr_terminations, silently dropping active privileged service/contractor accounts where emp_id IS NULL.). A total of 8 record(s) were dropped or omitted from the submitted population (sample IDs: ACCT-ORPHAN-01, ACCT-ORPHAN-02, ACCT-ORPHAN-03, ACCT-ORPHAN-04, ACCT-ORPHAN-05, ACCT-ORPHAN-06, ACCT-ORPHAN-07, ACCT-ORPHAN-08).
+During 2026-Q4 ITGC testing for ITGC-AC-03 (`trap_inner_join_orphan`), management-supplied IPE reported 5 record(s) against an authoritative source count of 13 (variance: -8), with SHA-256 `checksum_match=False` and source type `IMMUTABLE_SYSTEM_LOG`. Details: Management SQL uses INNER JOIN on emp_id against hr_terminations, silently dropping active privileged service/contractor accounts where emp_id IS NULL. A total of 8 record(s) were dropped or omitted from the submitted population (sample IDs: ACCT-ORPHAN-01, ACCT-ORPHAN-02, ACCT-ORPHAN-03, ACCT-ORPHAN-04, ACCT-ORPHAN-05, ACCT-ORPHAN-06, ACCT-ORPHAN-07, ACCT-ORPHAN-08).
 
 ### Criteria
 
@@ -36,7 +36,7 @@ During 2026-Q4 ITGC testing for ITGC-AC-03 (`trap_inner_join_orphan`), managemen
 
 ### Cause
 
-Root cause code `INNER_JOIN_ORPHAN_EXCLUSION`: Management's extraction procedure diverged from authoritative query/provenance standards (non-UTC cutoff truncation, INNER JOIN dropping orphaned service/contractor accounts, stale admin role predicates, or reliance on unverified manual CSV/screenshot exports instead of immutable system logs) without automated row-count and SHA-256 parity checks.
+Root cause code `INNER_JOIN_ORPHAN_EXCLUSION`: Management's extraction used an `INNER JOIN` on nullable foreign key `iam_accounts.emp_id`, silently excluding active privileged service and contractor accounts (`emp_id IS NULL`) before population review.
 
 ### Effect / Potential Effect
 

@@ -24,7 +24,7 @@ Under **PCAOB AS 1105** and **GAO Yellow Book (GAGAS)**, an **IPE Extraction Def
 
 ### Condition
 
-During 2026-Q4 ITGC testing for ITGC-AC-01 (`clean_control_baseline`), management's extraction matched the authoritative `IMMUTABLE_SYSTEM_LOG` population (200/200 records, SHA-256 `checksum_match=True`) (Management IPE uses LEFT JOIN and exact UTC bounds (2026-10-01T00:00:00Z to 2026-12-31T23:59:59Z); SHA-256 and EXCEPT diff tie out with 0 termination timeliness exceptions.), with 0 dropped records and 0 control operating exceptions.
+During 2026-Q4 ITGC testing for ITGC-AC-01 (`clean_control_baseline`), management's extraction matched the authoritative `IMMUTABLE_SYSTEM_LOG` population (200/200 records, SHA-256 `checksum_match=True`). Details: Management IPE uses LEFT JOIN and exact UTC bounds (2026-10-01T00:00:00Z to 2026-12-31T23:59:59Z); SHA-256 and EXCEPT diff tie out with 0 termination timeliness exceptions. Zero dropped records and 0 control operating exceptions were identified.
 
 ### Criteria
 
@@ -44,7 +44,7 @@ Full audit assurance is achieved over the `2026-Q4` population. No unmitigated I
 
 ### Recommendation
 
-No remediation required. Maintain automated immutable log extraction, SHA-256 tie-out verification, and preventive CI/CD / IAM guardrails for subsequent audit periods.
+No remediation required. Maintain automated immutable log extraction, SHA-256 tie-out verification, and preventive IAM/deprovisioning guardrails for subsequent audit periods.
 
 ## PCAOB AS 2201 Classification
 

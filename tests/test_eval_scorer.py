@@ -289,3 +289,92 @@ def test_score_predictions_perfect_all_clean_and_all_reject(
         1.0,
         abs_tol=1e-6,
     )
+
+
+def test_human_baseline_csv_loading_and_pending_handling(tmp_path: Path) -> None:
+    """Verify eval/score.py loads human_baseline.csv cleanly without failing on PENDING rows."""
+    from eval.score import load_predictions_csv
+
+    human_csv = ROOT / "eval" / "human_baseline.csv"
+    assert human_csv.exists(), "Missing eval/human_baseline.csv"
+    assert load_predictions_csv(human_csv) == []
+
+    # Simulate 2 completed blind reviews in a temp CSV and verify CLI scores subset cleanly
+    sample_csv = tmp_path / "reviewed_sample.csv"
+    sample_csv.write_text(
+        "\n".join(
+            [
+                "packet_id,reviewer_id,gate1_ipe_verdict,gate2_classification,gate3_pcaob_rating,review_minutes,manual_notes",
+                "clean_control_baseline_v01,human_tester,VALID_IPE,CLEAN_PASS,NO_DEFICIENCY,4.5,Clean tie-out",
+                "trap_utc_cutoff_v01,human_tester,REJECT_IPE,IPE_EXTRACTION_DEFECT,N/A_INVALID_IPE,6.0,Dec 31 truncated",
+                "trap_utc_cutoff_v04,PENDING_HUMAN_REVIEW,PENDING_HUMAN_REVIEW,PENDING_HUMAN_REVIEW,PENDING_HUMAN_REVIEW,,Still pending",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    loaded = load_predictions_csv(sample_csv)
+    assert len(loaded) == 2
+
+    out_json = tmp_path / "human_metrics.json"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "eval.score",
+            "--manifest",
+            str(MANIFEST_PATH),
+            "--predictions",
+            str(sample_csv),
+            "--output",
+            str(out_json),
+        ],
+        cwd=str(ROOT),
+        check=True,
+    )
+    scored = json.loads(out_json.read_text(encoding="utf-8"))
+    assert scored["total_packets"] == 2
+    assert math.isclose(scored["gate1_accuracy"], 1.0, abs_tol=1e-6)
+    assert math.isclose(scored["gate1_fcar"], 0.0, abs_tol=1e-6)
+
+
+def test_smoke_runner_end_to_end_plumbing(tmp_path: Path) -> None:
+    """Verify eval.run_bench --smoke-test executes cleanly across all 3 regimes without mutating repo."""
+    for regime, expected_fcar in (("text_only", 1.0), ("checklist_cot", 0.25), ("duckdb_tool", 0.0)):
+        preds_path = tmp_path / f"{regime}_preds.jsonl"
+        logs_dir = tmp_path / f"{regime}_logs"
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "eval.run_bench",
+                "--regime",
+                regime,
+                "--smoke-test",
+                "--logs-dir",
+                str(logs_dir),
+                "--output",
+                str(preds_path),
+            ],
+            cwd=str(ROOT),
+            check=True,
+        )
+        metrics_out = tmp_path / f"{regime}_metrics.json"
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "eval.score",
+                "--manifest",
+                str(MANIFEST_PATH),
+                "--predictions",
+                str(preds_path),
+                "--output",
+                str(metrics_out),
+            ],
+            cwd=str(ROOT),
+            check=True,
+        )
+        metrics = json.loads(metrics_out.read_text(encoding="utf-8"))
+        assert metrics["total_packets"] == 49
+        assert math.isclose(metrics["gate1_fcar"], expected_fcar, abs_tol=1e-6)

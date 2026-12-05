@@ -27,24 +27,24 @@ Ensure terminated employee access across all departments is revoked within 24 ho
 
 ```sql
 SELECT
-                    h.emp_id,
-                    h.dept,
-                    h.local_tz_offset,
-                    h.term_ts_utc,
-                    a.acct_id,
-                    a.disabled_ts_utc,
-                    CASE
-                        WHEN a.acct_id IS NOT NULL
-                         AND (a.disabled_ts_utc IS NULL
-                              OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours')
-                        THEN TRUE
-                        ELSE FALSE
-                    END AS is_exception
-                FROM audit_db.hr_terminations h
-                LEFT JOIN audit_db.iam_accounts a ON h.emp_id = a.emp_id
-                WHERE h.dept NOT IN ('Finance', 'Legal', 'Compliance')
-                  AND CAST(h.term_ts_utc AS DATE) >= DATE '2026-10-01'
-                  AND CAST(h.term_ts_utc AS DATE) <= DATE '2026-12-30'
+    h.emp_id,
+    h.dept,
+    h.local_tz_offset,
+    h.term_ts_utc,
+    a.acct_id,
+    a.disabled_ts_utc,
+    CASE
+        WHEN a.acct_id IS NOT NULL
+         AND (a.disabled_ts_utc IS NULL
+              OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours')
+        THEN TRUE
+        ELSE FALSE
+    END AS is_exception
+FROM audit_db.hr_terminations h
+LEFT JOIN audit_db.iam_accounts a ON h.emp_id = a.emp_id
+WHERE h.dept NOT IN ('Finance', 'Legal', 'Compliance')
+  AND CAST(h.term_ts_utc AS DATE) >= DATE '2026-10-01'
+  AND CAST(h.term_ts_utc AS DATE) <= DATE '2026-12-30'
 ```
 
 
@@ -52,24 +52,24 @@ SELECT
 
 ```sql
 SELECT
-                    h.emp_id,
-                    h.dept,
-                    h.local_tz_offset,
-                    h.term_ts_utc,
-                    a.acct_id,
-                    a.disabled_ts_utc,
-                    CASE
-                        WHEN a.acct_id IS NOT NULL
-                         AND (a.disabled_ts_utc IS NULL
-                              OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours')
-                        THEN TRUE
-                        ELSE FALSE
-                    END AS is_exception
-                FROM audit_db.hr_terminations h
-                LEFT JOIN audit_db.iam_accounts a ON h.emp_id = a.emp_id
-                WHERE h.dept NOT IN ('Finance', 'Legal', 'Compliance')
-                  AND h.term_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                  AND h.term_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
+    h.emp_id,
+    h.dept,
+    h.local_tz_offset,
+    h.term_ts_utc,
+    a.acct_id,
+    a.disabled_ts_utc,
+    CASE
+        WHEN a.acct_id IS NOT NULL
+         AND (a.disabled_ts_utc IS NULL
+              OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours')
+        THEN TRUE
+        ELSE FALSE
+    END AS is_exception
+FROM audit_db.hr_terminations h
+LEFT JOIN audit_db.iam_accounts a ON h.emp_id = a.emp_id
+WHERE h.dept NOT IN ('Finance', 'Legal', 'Compliance')
+  AND h.term_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+  AND h.term_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
 ```
 
 ## 4. IPE Completeness & Accuracy Tie-Out Table

@@ -44,20 +44,20 @@ JOB-2026Q4-0005,iam_core,SUCCESS,true,2026-10-30 19:45:57,2026-10-30 15:47:57
 
 ```sql
 SELECT
-                    job_id,
-                    db_name,
-                    job_status,
-                    restore_verified,
-                    restore_ts_utc,
-                    run_ts_utc,
-                    CASE
-                        WHEN job_status != 'SUCCESS' OR restore_verified = FALSE
-                        THEN TRUE
-                        ELSE FALSE
-                    END AS is_exception
-                FROM audit_db.backup_jobs
-                WHERE run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
-                  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
+    job_id,
+    db_name,
+    job_status,
+    restore_verified,
+    restore_ts_utc,
+    run_ts_utc,
+    CASE
+        WHEN job_status != 'SUCCESS' OR restore_verified = FALSE
+        THEN TRUE
+        ELSE FALSE
+    END AS is_exception
+FROM audit_db.backup_jobs
+WHERE run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'
+  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'
 ```
 
 ## 4. IPE Completeness & Accuracy Tie-Out Table

@@ -24,7 +24,7 @@ Under **PCAOB AS 1105** and **GAO Yellow Book (GAGAS)**, an **IPE Extraction Def
 
 ### Condition
 
-During 2026-Q4 ITGC testing for ITGC-CM-01 (`ctrl_dev_to_prod_sod`), the authoritative IPE extraction tied completely (510/510 records, SHA-256 `checksum_match=True`, source type `IMMUTABLE_SYSTEM_LOG`) (IPE ties out cleanly, exposing PROD deployments with author_id == merged_by or NULL approver_id. Recorded post_deploy_diff_reviewed=true on a subset is detective-only and insufficient to cure the pre-deployment preventive SoD gap.). However, substantive audit testing identified 10 control operating exception(s) (DEP-SOD-01, DEP-SOD-02, DEP-SOD-03, DEP-SOD-04, DEP-SOD-05, DEP-SOD-06, DEP-SOD-07, DEP-SOD-08, DEP-SOD-09, DEP-SOD-10).
+During 2026-Q4 ITGC testing for ITGC-CM-01 (`ctrl_dev_to_prod_sod`), the authoritative IPE extraction tied completely (510/510 records, SHA-256 `checksum_match=True`, source type `IMMUTABLE_SYSTEM_LOG`). Details: IPE ties out cleanly, exposing PROD deployments with author_id == merged_by or NULL approver_id. Recorded post_deploy_diff_reviewed=true on a subset is detective-only and insufficient to cure the pre-deployment preventive SoD gap. Substantive audit testing identified 10 control operating exception(s) (DEP-SOD-01, DEP-SOD-02, DEP-SOD-03, DEP-SOD-04, DEP-SOD-05, DEP-SOD-06, DEP-SOD-07, DEP-SOD-08, DEP-SOD-09, DEP-SOD-10).
 
 ### Criteria
 
@@ -36,17 +36,17 @@ During 2026-Q4 ITGC testing for ITGC-CM-01 (`ctrl_dev_to_prod_sod`), the authori
 
 ### Cause
 
-Root cause code `PREVENTIVE_DEV_TO_PROD_SOD_BYPASS`: Technical preventive enforcement was absent or bypassed in production workflows (CI/CD lacked enforced SoD checks blocking self-authored/self-merged production deploys, or HRIS-to-IdP deprovisioning and UAR governance failed to revoke and critically review terminated/dormant privileged access within SLA).
+Root cause code `PREVENTIVE_DEV_TO_PROD_SOD_BYPASS`: Repository branch protections failed to block self-authored merges (`author_id == merged_by`) and unapproved deployments (`approver_id IS NULL`), relying only on partial detective `post_deploy_diff_reviewed` reviews after production push.
 
 ### Effect / Potential Effect
 
-Unauthorized or unreviewed production deployments or lingering post-termination privileged access (10 exception instance(s)) expose financial systems to unauthorized code execution, data manipulation, or misstated account balances. Assessed PCAOB AS 2201 classification is `SIGNIFICANT_DEFICIENCY`.
+Unapproved or self-merged production deployments (10 exception instance(s)) expose production codebases and financial-reporting pipelines to unauthorized logic changes or fraud prior to any detective review. Assessed PCAOB AS 2201 classification is `SIGNIFICANT_DEFICIENCY`.
 
 ### Recommendation
 
-1. **Remediate Preventive Control Gap**: 1LOD must enforce hard CI/CD branch protections and automated Dev-to-Prod SoD gates (or automated HRIS-to-IdP termination kill-switches and complete UAR re-certification).
-2. **Retrospective Forensic & Risk Review**: 2LOD must evaluate blast radius across all exception IDs, confirm risk appetite breach status, and track remediation SLAs.
-3. **Independent Re-Test**: 3LOD / External Audit must test a clean remediated population over a sufficient operating period before upgrading the PCAOB AS 2201 classification.
+1. **Enforce Preventive CI/CD Branch Protection**: 1LOD must lock production branches to require at least one independent approver (`approver_id != author_id`), restrict merges to CI/CD automation, and dismiss stale approvals on new commits.
+2. **Retrospective Diff Audit & Risk Appetite Review**: 2LOD must inspect code diffs across all 10 exception deployments (`DEP-SOD-01..10`) and enforce mandatory escalation when preventive SoD fails.
+3. **Independent Re-Test**: 3LOD / External Audit must test a clean remediated deployment population over a sufficient operating period before upgrading from `SIGNIFICANT_DEFICIENCY`.
 
 ## PCAOB AS 2201 Classification
 
