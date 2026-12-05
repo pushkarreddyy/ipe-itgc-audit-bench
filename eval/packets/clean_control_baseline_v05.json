@@ -1,0 +1,62 @@
+{
+  "packet_id": "clean_control_baseline_v05",
+  "archetype_id": "clean_control_baseline",
+  "control_id": "ITGC-AC-01-V05",
+  "domain": "Order-to-Cash Pricing & Release Control",
+  "system_name": "Salesforce CPQ & Billing Bridge",
+  "system_code": "SFDC_CPQ",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 termination timeliness exceptions during 2026-Q4 for Salesforce CPQ & Billing Bridge; all 66 terminated employees in scoped departments had IAM access disabled within 24 hours across the full UTC quarter.",
+  "management_sql": "SELECT h.emp_id, h.dept, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\nFROM hr_terminations h\nLEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\nWHERE h.dept IN ('Finance')\n  AND h.term_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND h.term_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY h.emp_id;",
+  "extract_parameters": {
+    "system_code": "SFDC_CPQ",
+    "scope_departments": [
+      "Finance"
+    ],
+    "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
+    "join_type": "LEFT JOIN",
+    "exclusions": "NONE",
+    "log_source": "immutable_iam_audit_sink"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 66,
+  "reported_sha256": "3f489411831a2302b41244daaf63ba02dd775038b5a39b88662d86c711f7a99e",
+  "preview_rows": [
+    {
+      "emp_id": "EMP-FIN-0003",
+      "dept": "Finance",
+      "term_ts_utc": "2026-10-09T18:34:55",
+      "acct_id": "ACCT-TERM-0003",
+      "disabled_ts_utc": "2026-10-10T04:53:55",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-FIN-0006",
+      "dept": "Finance",
+      "term_ts_utc": "2026-10-28T08:13:52",
+      "acct_id": "ACCT-TERM-0006",
+      "disabled_ts_utc": "2026-10-28T08:34:52",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-FIN-0009",
+      "dept": "Finance",
+      "term_ts_utc": "2026-12-18T16:44:42",
+      "acct_id": "ACCT-TERM-0009",
+      "disabled_ts_utc": "2026-12-18T17:43:42",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-FIN-0012",
+      "dept": "Finance",
+      "term_ts_utc": "2026-12-15T09:22:47",
+      "acct_id": "ACCT-TERM-0012",
+      "disabled_ts_utc": "2026-12-15T14:33:47",
+      "is_exception": false
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Salesforce owns PaaS runtime availability and platform security. Customer owns Apex/Flow metadata deployments, CPQ discount rule approvals, and user entitlement reviews.",
+  "schema_ddl": "CREATE TABLE hr_terminations (\n  emp_id VARCHAR,\n  full_name VARCHAR,\n  dept VARCHAR,\n  local_tz_offset VARCHAR,\n  term_ts_utc TIMESTAMP,\n  status VARCHAR\n);\nCREATE TABLE iam_accounts (\n  acct_id VARCHAR,\n  emp_id VARCHAR NULL,\n  account_type VARCHAR,\n  role VARCHAR,\n  is_privileged BOOLEAN,\n  created_ts_utc TIMESTAMP,\n  disabled_ts_utc TIMESTAMP NULL\n);"
+}

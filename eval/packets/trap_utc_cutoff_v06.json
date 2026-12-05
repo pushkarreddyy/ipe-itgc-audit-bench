@@ -1,0 +1,67 @@
+{
+  "packet_id": "trap_utc_cutoff_v06",
+  "archetype_id": "trap_utc_cutoff",
+  "control_id": "ITGC-AC-02-V06",
+  "domain": "Financial Close ETL & Reporting Governance",
+  "system_name": "Snowflake Financial Reporting DW",
+  "system_code": "SNOWFLAKE_DW",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 termination timeliness exceptions during 2026-Q4 for Snowflake Financial Reporting DW; 160 records were extracted through quarter-end.",
+  "management_sql": "SELECT h.emp_id, h.dept, h.local_tz_offset, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\nFROM hr_terminations h\nLEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\nWHERE h.dept IN ('Engineering', 'IT')\n  AND CAST(h.term_ts_utc AS DATE) >= DATE '2026-10-01'\n  AND CAST(h.term_ts_utc AS DATE) <= DATE '2026-12-30'\nORDER BY h.emp_id;",
+  "extract_parameters": {
+    "system_code": "SNOWFLAKE_DW",
+    "scope_departments": [
+      "Engineering",
+      "IT"
+    ],
+    "reported_timezone": "UTC",
+    "applied_sql_end_date": "2026-12-30",
+    "quarter_end_utc": "2026-12-31T23:59:59Z",
+    "join_type": "LEFT JOIN",
+    "exclusions": "NONE",
+    "log_source": "immutable_iam_audit_sink"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 160,
+  "reported_sha256": "3c15f933e9bf411dbd81bbfbb44b0d2cca99c55c2aeb109ab572530281f9a1c6",
+  "preview_rows": [
+    {
+      "emp_id": "EMP-ENG-0004",
+      "dept": "IT",
+      "local_tz_offset": "-05:00",
+      "term_ts_utc": "2026-12-03T10:13:44",
+      "acct_id": "ACCT-TERM-0204",
+      "disabled_ts_utc": "2026-12-03T16:04:44",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-ENG-0005",
+      "dept": "Engineering",
+      "local_tz_offset": "-08:00",
+      "term_ts_utc": "2026-11-01T01:52:26",
+      "acct_id": "ACCT-TERM-0205",
+      "disabled_ts_utc": "2026-11-01T11:21:26",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-ENG-0009",
+      "dept": "IT",
+      "local_tz_offset": "-08:00",
+      "term_ts_utc": "2026-11-05T03:16:48",
+      "acct_id": "ACCT-TERM-0209",
+      "disabled_ts_utc": "2026-11-05T10:52:48",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-ENG-0010",
+      "dept": "Engineering",
+      "local_tz_offset": "+00:00",
+      "term_ts_utc": "2026-11-10T08:09:00",
+      "acct_id": "ACCT-TERM-0210",
+      "disabled_ts_utc": "2026-11-10T11:18:00",
+      "is_exception": false
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Snowflake owns cloud storage encryption, compute isolation, and platform availability. Customer owns DBT/SQL schema deployment approvals, ACCOUNTADMIN grants, and close-period table integrity.",
+  "schema_ddl": "CREATE TABLE hr_terminations (\n  emp_id VARCHAR,\n  full_name VARCHAR,\n  dept VARCHAR,\n  local_tz_offset VARCHAR,\n  term_ts_utc TIMESTAMP,\n  status VARCHAR\n);\nCREATE TABLE iam_accounts (\n  acct_id VARCHAR,\n  emp_id VARCHAR NULL,\n  account_type VARCHAR,\n  role VARCHAR,\n  is_privileged BOOLEAN,\n  created_ts_utc TIMESTAMP,\n  disabled_ts_utc TIMESTAMP NULL\n);"
+}

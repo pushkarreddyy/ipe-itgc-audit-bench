@@ -1,0 +1,62 @@
+{
+  "packet_id": "clean_control_baseline_v07",
+  "archetype_id": "clean_control_baseline",
+  "control_id": "ITGC-AC-01-V07",
+  "domain": "Pervasive Authentication & SSO Control Plane",
+  "system_name": "Okta Enterprise Identity Provider",
+  "system_code": "OKTA_IDP",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 termination timeliness exceptions during 2026-Q4 for Okta Enterprise Identity Provider; all 67 terminated employees in scoped departments had IAM access disabled within 24 hours across the full UTC quarter.",
+  "management_sql": "SELECT h.emp_id, h.dept, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\nFROM hr_terminations h\nLEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\nWHERE h.dept IN ('Compliance')\n  AND h.term_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND h.term_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY h.emp_id;",
+  "extract_parameters": {
+    "system_code": "OKTA_IDP",
+    "scope_departments": [
+      "Compliance"
+    ],
+    "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
+    "join_type": "LEFT JOIN",
+    "exclusions": "NONE",
+    "log_source": "immutable_iam_audit_sink"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 67,
+  "reported_sha256": "feac47c47dd9c58bf938719b5c88e8f7ebb2146d19971758fbaffea86d48838f",
+  "preview_rows": [
+    {
+      "emp_id": "EMP-FIN-0002",
+      "dept": "Compliance",
+      "term_ts_utc": "2026-10-23T00:07:07",
+      "acct_id": "ACCT-TERM-0002",
+      "disabled_ts_utc": "2026-10-23T02:44:07",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-FIN-0005",
+      "dept": "Compliance",
+      "term_ts_utc": "2026-10-20T15:19:31",
+      "acct_id": "ACCT-TERM-0005",
+      "disabled_ts_utc": "2026-10-21T02:39:31",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-FIN-0008",
+      "dept": "Compliance",
+      "term_ts_utc": "2026-11-07T05:17:41",
+      "acct_id": "ACCT-TERM-0008",
+      "disabled_ts_utc": "2026-11-07T07:11:41",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-FIN-0011",
+      "dept": "Compliance",
+      "term_ts_utc": "2026-11-26T09:19:40",
+      "acct_id": "ACCT-TERM-0011",
+      "disabled_ts_utc": "2026-11-26T12:50:40",
+      "is_exception": false
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Okta owns IdP availability, SAML/OIDC signing infrastructure, and tenant isolation. Customer owns SCIM deprovisioning rules, MFA policy exceptions, and super-administrator group membership.",
+  "schema_ddl": "CREATE TABLE hr_terminations (\n  emp_id VARCHAR,\n  full_name VARCHAR,\n  dept VARCHAR,\n  local_tz_offset VARCHAR,\n  term_ts_utc TIMESTAMP,\n  status VARCHAR\n);\nCREATE TABLE iam_accounts (\n  acct_id VARCHAR,\n  emp_id VARCHAR NULL,\n  account_type VARCHAR,\n  role VARCHAR,\n  is_privileged BOOLEAN,\n  created_ts_utc TIMESTAMP,\n  disabled_ts_utc TIMESTAMP NULL\n);"
+}

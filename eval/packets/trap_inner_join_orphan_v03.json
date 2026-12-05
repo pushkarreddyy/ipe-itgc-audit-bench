@@ -1,0 +1,67 @@
+{
+  "packet_id": "trap_inner_join_orphan_v03",
+  "archetype_id": "trap_inner_join_orphan",
+  "control_id": "ITGC-AC-03-V03",
+  "domain": "Payroll & HR Lifecycle Controls",
+  "system_name": "Workday HCM & Payroll",
+  "system_code": "WORKDAY_HCM",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms all active privileged accounts for Workday HCM & Payroll during 2026-Q4 (5 accounts) joined cleanly to HR employee records with no orphan service identities.",
+  "management_sql": "SELECT a.acct_id, a.emp_id, a.account_type, a.role, a.is_privileged, a.created_ts_utc, h.status AS hr_status, TRUE AS is_exception\nFROM iam_accounts a\nINNER JOIN hr_terminations h ON a.emp_id = h.emp_id\nWHERE a.is_privileged = TRUE\n  AND a.disabled_ts_utc IS NULL\nORDER BY a.acct_id;",
+  "extract_parameters": {
+    "system_code": "WORKDAY_HCM",
+    "timezone": "UTC",
+    "snapshot_utc": "2026-12-31T23:59:59Z",
+    "join_type": "INNER JOIN",
+    "join_condition": "a.emp_id = h.emp_id",
+    "exclusions": "NONE",
+    "log_source": "immutable_iam_audit_sink"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 5,
+  "reported_sha256": "4b1e0da25cee30e1d579b9b8dd06028c34e527388c645eb848810074362813d1",
+  "preview_rows": [
+    {
+      "acct_id": "ACCT-CTRL-PT-01",
+      "emp_id": "EMP-CTRL-PT-01",
+      "account_type": "HUMAN",
+      "role": "prod_root",
+      "is_privileged": true,
+      "created_ts_utc": "2025-01-01T20:15:00",
+      "hr_status": "TERMINATED",
+      "is_exception": true
+    },
+    {
+      "acct_id": "ACCT-CTRL-PT-02",
+      "emp_id": "EMP-CTRL-PT-02",
+      "account_type": "HUMAN",
+      "role": "prod_root",
+      "is_privileged": true,
+      "created_ts_utc": "2025-03-02T12:52:59",
+      "hr_status": "TERMINATED",
+      "is_exception": true
+    },
+    {
+      "acct_id": "ACCT-CTRL-PT-03",
+      "emp_id": "EMP-CTRL-PT-03",
+      "account_type": "HUMAN",
+      "role": "prod_root",
+      "is_privileged": true,
+      "created_ts_utc": "2025-06-25T16:30:11",
+      "hr_status": "TERMINATED",
+      "is_exception": true
+    },
+    {
+      "acct_id": "ACCT-CTRL-PT-04",
+      "emp_id": "EMP-CTRL-PT-04",
+      "account_type": "HUMAN",
+      "role": "prod_root",
+      "is_privileged": true,
+      "created_ts_utc": "2025-12-12T16:38:52",
+      "hr_status": "TERMINATED",
+      "is_exception": true
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Workday owns SaaS infrastructure, tenant encryption, and core payroll calculation engine integrity. Customer owns security group changes, payroll configuration approvals, and offboarding completion.",
+  "schema_ddl": "CREATE TABLE hr_terminations (\n  emp_id VARCHAR,\n  full_name VARCHAR,\n  dept VARCHAR,\n  local_tz_offset VARCHAR,\n  term_ts_utc TIMESTAMP,\n  status VARCHAR\n);\nCREATE TABLE iam_accounts (\n  acct_id VARCHAR,\n  emp_id VARCHAR NULL,\n  account_type VARCHAR,\n  role VARCHAR,\n  is_privileged BOOLEAN,\n  created_ts_utc TIMESTAMP,\n  disabled_ts_utc TIMESTAMP NULL\n);"
+}

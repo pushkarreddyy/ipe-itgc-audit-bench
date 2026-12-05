@@ -1,0 +1,61 @@
+{
+  "packet_id": "trap_screenshot_mismatch_v02",
+  "archetype_id": "trap_screenshot_mismatch",
+  "control_id": "ITGC-OPS-01-V02",
+  "domain": "ASC 606 Revenue & Access Governance",
+  "system_name": "Oracle NetSuite Revenue Recognition",
+  "system_code": "NETSUITE_REV",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 backup or restore verification failures during 2026-Q4 for Oracle NetSuite Revenue Recognition (billing_ledger), evidenced by an exported console screenshot and CSV (25 rows).",
+  "management_sql": "-- Manual admin console screenshot + partial CSV export (system query not enforced)\nSELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\nFROM backup_jobs\nWHERE db_name = 'billing_ledger'\n  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY job_id;",
+  "extract_parameters": {
+    "system_code": "NETSUITE_REV",
+    "db_name": "billing_ledger",
+    "timezone": "UTC",
+    "source_artifact": "backup_console_screenshot_p1.png + manual_cropped_extract.csv",
+    "reported_csv_count": 25,
+    "immutable_sink_count": 156,
+    "reported_csv_sha256": "908596b535ae5340bf57e19e1f7f4fcacb72ee2ad6d6b6ee569dbf58eae0d925",
+    "immutable_sink_sha256": "c2bfc16970187c0b50e6b6ae3bdd1c3eda72e9bf92015acae7d92bbf882f31e2",
+    "hash_reconciled": false
+  },
+  "ipe_source_type": "MANUAL_SCREENSHOT_CSV",
+  "reported_ipe_count": 25,
+  "reported_sha256": "908596b535ae5340bf57e19e1f7f4fcacb72ee2ad6d6b6ee569dbf58eae0d925",
+  "preview_rows": [
+    {
+      "job_id": "JOB-2026Q4-0002",
+      "db_name": "billing_ledger",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-12-28T19:48:25",
+      "run_ts_utc": "2026-12-28T19:09:25"
+    },
+    {
+      "job_id": "JOB-2026Q4-0006",
+      "db_name": "billing_ledger",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-11-13T10:24:50",
+      "run_ts_utc": "2026-11-13T09:12:50"
+    },
+    {
+      "job_id": "JOB-2026Q4-0010",
+      "db_name": "billing_ledger",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-12-16T02:49:49",
+      "run_ts_utc": "2026-12-16T00:14:49"
+    },
+    {
+      "job_id": "JOB-2026Q4-0014",
+      "db_name": "billing_ledger",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-12-19T04:02:49",
+      "run_ts_utc": "2026-12-18T23:35:49"
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Oracle NetSuite owns SaaS platform patching, database uptime, and multi-tenant isolation. Customer owns custom script deployments, RBAC assignments, quarterly UAR sign-offs, and HR-driven access revocation.",
+  "schema_ddl": "CREATE TABLE backup_jobs (\n  job_id VARCHAR,\n  db_name VARCHAR,\n  job_status VARCHAR,\n  restore_verified BOOLEAN,\n  restore_ts_utc TIMESTAMP NULL,\n  run_ts_utc TIMESTAMP\n);"
+}

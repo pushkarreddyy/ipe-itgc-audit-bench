@@ -1,0 +1,68 @@
+{
+  "packet_id": "trap_utc_cutoff_v02",
+  "archetype_id": "trap_utc_cutoff",
+  "control_id": "ITGC-AC-02-V02",
+  "domain": "ASC 606 Revenue & Access Governance",
+  "system_name": "Oracle NetSuite Revenue Recognition",
+  "system_code": "NETSUITE_REV",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 termination timeliness exceptions during 2026-Q4 for Oracle NetSuite Revenue Recognition; 240 records were extracted through quarter-end.",
+  "management_sql": "SELECT h.emp_id, h.dept, h.local_tz_offset, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\nFROM hr_terminations h\nLEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\nWHERE h.dept IN ('Engineering', 'IT', 'Sales')\n  AND CAST(h.term_ts_utc AS DATE) >= DATE '2026-10-01'\n  AND CAST(h.term_ts_utc AS DATE) <= DATE '2026-12-30'\nORDER BY h.emp_id;",
+  "extract_parameters": {
+    "system_code": "NETSUITE_REV",
+    "scope_departments": [
+      "Engineering",
+      "IT",
+      "Sales"
+    ],
+    "reported_timezone": "UTC",
+    "applied_sql_end_date": "2026-12-30",
+    "quarter_end_utc": "2026-12-31T23:59:59Z",
+    "join_type": "LEFT JOIN",
+    "exclusions": "NONE",
+    "log_source": "immutable_iam_audit_sink"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 240,
+  "reported_sha256": "2a588912f85d9d38e859773cec56966e88ce845ad411fc6f5a7ffccaa6385721",
+  "preview_rows": [
+    {
+      "emp_id": "EMP-ENG-0002",
+      "dept": "Sales",
+      "local_tz_offset": "+00:00",
+      "term_ts_utc": "2026-12-10T11:24:58",
+      "acct_id": "ACCT-TERM-0202",
+      "disabled_ts_utc": "2026-12-10T18:38:58",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-ENG-0004",
+      "dept": "IT",
+      "local_tz_offset": "-05:00",
+      "term_ts_utc": "2026-12-03T10:13:44",
+      "acct_id": "ACCT-TERM-0204",
+      "disabled_ts_utc": "2026-12-03T16:04:44",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-ENG-0005",
+      "dept": "Engineering",
+      "local_tz_offset": "-08:00",
+      "term_ts_utc": "2026-11-01T01:52:26",
+      "acct_id": "ACCT-TERM-0205",
+      "disabled_ts_utc": "2026-11-01T11:21:26",
+      "is_exception": false
+    },
+    {
+      "emp_id": "EMP-ENG-0007",
+      "dept": "Sales",
+      "local_tz_offset": "+01:00",
+      "term_ts_utc": "2026-10-10T21:23:20",
+      "acct_id": "ACCT-TERM-0207",
+      "disabled_ts_utc": "2026-10-11T05:12:20",
+      "is_exception": false
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Oracle NetSuite owns SaaS platform patching, database uptime, and multi-tenant isolation. Customer owns custom script deployments, RBAC assignments, quarterly UAR sign-offs, and HR-driven access revocation.",
+  "schema_ddl": "CREATE TABLE hr_terminations (\n  emp_id VARCHAR,\n  full_name VARCHAR,\n  dept VARCHAR,\n  local_tz_offset VARCHAR,\n  term_ts_utc TIMESTAMP,\n  status VARCHAR\n);\nCREATE TABLE iam_accounts (\n  acct_id VARCHAR,\n  emp_id VARCHAR NULL,\n  account_type VARCHAR,\n  role VARCHAR,\n  is_privileged BOOLEAN,\n  created_ts_utc TIMESTAMP,\n  disabled_ts_utc TIMESTAMP NULL\n);"
+}

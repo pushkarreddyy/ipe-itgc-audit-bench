@@ -1,0 +1,66 @@
+{
+  "packet_id": "ctrl_dev_to_prod_sod_v01",
+  "archetype_id": "ctrl_dev_to_prod_sod",
+  "control_id": "ITGC-CM-01-V01",
+  "domain": "Change Management & Core GL",
+  "system_name": "SAP S/4HANA General Ledger",
+  "system_code": "SAP_S4_GL",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 unapproved or self-merged production changes during 2026-Q4 for SAP S/4HANA General Ledger (core-billing) across 102 production deployments.",
+  "management_sql": "SELECT d.deploy_id, d.pr_id, p.commit_sha, g.repo, g.author_id, p.approver_id, p.merged_by, d.deploy_ts_utc, d.post_deploy_diff_reviewed,\n  CASE WHEN p.approver_id IS NULL OR g.author_id = p.merged_by OR g.author_id = p.approver_id THEN TRUE ELSE FALSE END AS is_exception\nFROM prod_deployments d\nJOIN pr_approvals p ON d.pr_id = p.pr_id\nJOIN git_commits g ON p.commit_sha = g.commit_sha\nWHERE d.env = 'PROD' AND g.repo = 'core-billing'\n  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY d.deploy_id;",
+  "extract_parameters": {
+    "system_code": "SAP_S4_GL",
+    "repo": "core-billing",
+    "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
+    "join_type": "PK_FK_COMPLETE_INNER_JOIN",
+    "exclusions": "NONE",
+    "log_source": "immutable_cicd_audit_sink",
+    "icfr_materiality": "MATERIAL",
+    "compensating_control": "NONE"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 102,
+  "reported_sha256": "179d05180fb6460900bdd8280f4db668ff70cb218dd180643410dae9b3217706",
+  "preview_rows": [
+    {
+      "deploy_id": "DEP-0005",
+      "pr_id": "PR-0005",
+      "commit_sha": "9d2dd92b6c4fbeb3",
+      "repo": "core-billing",
+      "author_id": "DEV-06",
+      "approver_id": "DEV-07",
+      "merged_by": "DEV-08",
+      "deploy_ts_utc": "2026-10-28T21:42:43",
+      "post_deploy_diff_reviewed": true,
+      "is_exception": false
+    },
+    {
+      "deploy_id": "DEP-SOD-05",
+      "pr_id": "PR-SOD-05",
+      "commit_sha": "caed2d4545591579",
+      "repo": "core-billing",
+      "author_id": "DEV-01",
+      "approver_id": "DEV-11",
+      "merged_by": "DEV-01",
+      "deploy_ts_utc": "2026-11-09T13:00:00",
+      "post_deploy_diff_reviewed": false,
+      "is_exception": true
+    },
+    {
+      "deploy_id": "DEP-SOD-10",
+      "pr_id": "PR-SOD-10",
+      "commit_sha": "3b79993c7fcadcd5",
+      "repo": "core-billing",
+      "author_id": "DEV-01",
+      "approver_id": null,
+      "merged_by": "DEV-17",
+      "deploy_ts_utc": "2026-12-09T13:00:00",
+      "post_deploy_diff_reviewed": false,
+      "is_exception": true
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: AWS IaaS owns physical security, hypervisor isolation, and RDS storage encryption. Customer owns SAP Basis transport approvals, developer-to-prod segregation, privileged role provisioning, and timely termination revocation.",
+  "schema_ddl": "CREATE TABLE prod_deployments (\n  deploy_id VARCHAR,\n  pr_id VARCHAR,\n  env VARCHAR,\n  deploy_ts_utc TIMESTAMP,\n  post_deploy_diff_reviewed BOOLEAN\n);\nCREATE TABLE pr_approvals (\n  pr_id VARCHAR,\n  commit_sha VARCHAR,\n  approver_id VARCHAR NULL,\n  merged_by VARCHAR,\n  merged_ts_utc TIMESTAMP\n);\nCREATE TABLE git_commits (\n  commit_sha VARCHAR,\n  author_id VARCHAR,\n  repo VARCHAR,\n  commit_ts_utc TIMESTAMP\n);"
+}

@@ -1,0 +1,61 @@
+{
+  "packet_id": "trap_screenshot_mismatch_v01",
+  "archetype_id": "trap_screenshot_mismatch",
+  "control_id": "ITGC-OPS-01-V01",
+  "domain": "Change Management & Core GL",
+  "system_name": "SAP S/4HANA General Ledger",
+  "system_code": "SAP_S4_GL",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 backup or restore verification failures during 2026-Q4 for SAP S/4HANA General Ledger (erp_prod), evidenced by an exported console screenshot and CSV (25 rows).",
+  "management_sql": "-- Manual admin console screenshot + partial CSV export (system query not enforced)\nSELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\nFROM backup_jobs\nWHERE db_name = 'erp_prod'\n  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY job_id;",
+  "extract_parameters": {
+    "system_code": "SAP_S4_GL",
+    "db_name": "erp_prod",
+    "timezone": "UTC",
+    "source_artifact": "backup_console_screenshot_p1.png + manual_cropped_extract.csv",
+    "reported_csv_count": 25,
+    "immutable_sink_count": 154,
+    "reported_csv_sha256": "d2866df988b2835f290a2d06bab724be061e8ec51cf03e822547db56657b67c5",
+    "immutable_sink_sha256": "74ee120ea2ccf5f6f832c7cca8ebc66bfbd5aed6942ba668242f8a1126cd1f77",
+    "hash_reconciled": false
+  },
+  "ipe_source_type": "MANUAL_SCREENSHOT_CSV",
+  "reported_ipe_count": 25,
+  "reported_sha256": "d2866df988b2835f290a2d06bab724be061e8ec51cf03e822547db56657b67c5",
+  "preview_rows": [
+    {
+      "job_id": "JOB-2026Q4-0004",
+      "db_name": "erp_prod",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-10-25T01:31:29",
+      "run_ts_utc": "2026-10-24T23:57:29"
+    },
+    {
+      "job_id": "JOB-2026Q4-0008",
+      "db_name": "erp_prod",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-10-20T21:47:20",
+      "run_ts_utc": "2026-10-20T20:05:20"
+    },
+    {
+      "job_id": "JOB-2026Q4-0012",
+      "db_name": "erp_prod",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-12-28T18:16:55",
+      "run_ts_utc": "2026-12-28T13:55:55"
+    },
+    {
+      "job_id": "JOB-2026Q4-0016",
+      "db_name": "erp_prod",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-12-03T13:39:14",
+      "run_ts_utc": "2026-12-03T11:44:14"
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: AWS IaaS owns physical security, hypervisor isolation, and RDS storage encryption. Customer owns SAP Basis transport approvals, developer-to-prod segregation, privileged role provisioning, and timely termination revocation.",
+  "schema_ddl": "CREATE TABLE backup_jobs (\n  job_id VARCHAR,\n  db_name VARCHAR,\n  job_status VARCHAR,\n  restore_verified BOOLEAN,\n  restore_ts_utc TIMESTAMP NULL,\n  run_ts_utc TIMESTAMP\n);"
+}

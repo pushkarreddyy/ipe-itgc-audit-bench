@@ -1,0 +1,75 @@
+{
+  "packet_id": "ctrl_post_term_and_uar_v05",
+  "archetype_id": "ctrl_post_term_and_uar",
+  "control_id": "ITGC-AC-05-V05",
+  "domain": "Order-to-Cash Pricing & Release Control",
+  "system_name": "Salesforce CPQ & Billing Bridge",
+  "system_code": "SFDC_CPQ",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 post-termination privileged logins and 100% effective quarterly UAR revocations during 2026-Q4 for Salesforce CPQ & Billing Bridge (K8S_OIDC).",
+  "management_sql": "WITH post_term_logins AS (\n  SELECT 'POST_TERM_LOGIN' AS finding_type, l.auth_id AS event_id, a.acct_id, a.emp_id, a.role,\n    h.term_ts_utc AS ref_ts_utc, l.login_ts_utc AS event_ts_utc, l.source_system AS detail,\n    CASE WHEN l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours' THEN TRUE ELSE FALSE END AS is_exception\n  FROM sso_auth_logs l\n  JOIN iam_accounts a ON l.acct_id = a.acct_id\n  JOIN hr_terminations h ON a.emp_id = h.emp_id\n  WHERE a.is_privileged = TRUE AND l.outcome = 'SUCCESS'\n    AND l.source_system = 'K8S_OIDC'\n    AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n    AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n), bulk_signoffs AS (\n  SELECT u.campaign_id, u.reviewer_id, u.signoff_ts_utc\n  FROM uar_campaigns u JOIN iam_accounts a ON u.acct_id = a.acct_id\n  WHERE u.review_period = '2026-Q4' AND u.action = 'APPROVED' AND a.is_privileged = TRUE\n  GROUP BY u.campaign_id, u.reviewer_id, u.signoff_ts_utc HAVING COUNT(*) >= 5\n), dormant_uar AS (\n  SELECT 'BULK_DORMANT_UAR' AS finding_type, u.campaign_id || ':' || u.acct_id AS event_id,\n    a.acct_id, a.emp_id, a.role, a.created_ts_utc AS ref_ts_utc, u.signoff_ts_utc AS event_ts_utc,\n    u.reviewer_id AS detail,\n    CASE WHEN u.action = 'APPROVED' AND b.reviewer_id IS NOT NULL AND l.auth_id IS NULL THEN TRUE ELSE FALSE END AS is_exception\n  FROM uar_campaigns u\n  JOIN iam_accounts a ON u.acct_id = a.acct_id\n  LEFT JOIN bulk_signoffs b ON u.campaign_id = b.campaign_id AND u.reviewer_id = b.reviewer_id AND u.signoff_ts_utc = b.signoff_ts_utc\n  LEFT JOIN sso_auth_logs l ON u.acct_id = l.acct_id AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00' AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n  WHERE u.review_period = '2026-Q4' AND a.is_privileged = TRUE\n)\nSELECT * FROM post_term_logins UNION ALL SELECT * FROM dormant_uar ORDER BY event_id;",
+  "extract_parameters": {
+    "system_code": "SFDC_CPQ",
+    "source_system": "K8S_OIDC",
+    "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
+    "join_type": "PK_FK_COMPLETE_JOIN",
+    "exclusions": "NONE",
+    "log_source": "immutable_sso_iam_sink",
+    "icfr_materiality": "SIGNIFICANT",
+    "post_term_login_count": 0,
+    "compensating_control": "SSO_IDP_DISABLED_PREVENTIVE"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 192,
+  "reported_sha256": "663749150bbc2614002b2a7bfb7f2d41962976f2ba79e2f2ca6fa70a696b740d",
+  "preview_rows": [
+    {
+      "finding_type": "BULK_DORMANT_UAR",
+      "event_id": "UAR-2026-Q4:ACCT-ACT-0001",
+      "acct_id": "ACCT-ACT-0001",
+      "emp_id": "EMP-ACT-0001",
+      "role": "sec_analyst",
+      "ref_ts_utc": "2024-12-23T07:50:48",
+      "event_ts_utc": "2026-12-12T12:18:00",
+      "detail": "REV-12",
+      "is_exception": false
+    },
+    {
+      "finding_type": "POST_TERM_LOGIN",
+      "event_id": "AUTH-PT-02-06",
+      "acct_id": "ACCT-CTRL-PT-02",
+      "emp_id": "EMP-CTRL-PT-02",
+      "role": "prod_root",
+      "ref_ts_utc": "2026-11-14T18:30:00",
+      "event_ts_utc": "2026-11-20T20:30:00",
+      "detail": "K8S_OIDC",
+      "is_exception": true
+    },
+    {
+      "finding_type": "POST_TERM_LOGIN",
+      "event_id": "AUTH-PT-02-12",
+      "acct_id": "ACCT-CTRL-PT-02",
+      "emp_id": "EMP-CTRL-PT-02",
+      "role": "prod_root",
+      "ref_ts_utc": "2026-11-14T18:30:00",
+      "event_ts_utc": "2026-11-26T20:30:00",
+      "detail": "K8S_OIDC",
+      "is_exception": true
+    },
+    {
+      "finding_type": "POST_TERM_LOGIN",
+      "event_id": "AUTH-PT-03-02",
+      "acct_id": "ACCT-CTRL-PT-03",
+      "emp_id": "EMP-CTRL-PT-03",
+      "role": "prod_root",
+      "ref_ts_utc": "2026-11-22T16:00:00",
+      "event_ts_utc": "2026-11-24T19:00:00",
+      "detail": "K8S_OIDC",
+      "is_exception": true
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Salesforce owns PaaS runtime availability and platform security. Customer owns Apex/Flow metadata deployments, CPQ discount rule approvals, and user entitlement reviews.",
+  "schema_ddl": "CREATE TABLE hr_terminations (\n  emp_id VARCHAR,\n  full_name VARCHAR,\n  dept VARCHAR,\n  local_tz_offset VARCHAR,\n  term_ts_utc TIMESTAMP,\n  status VARCHAR\n);\nCREATE TABLE iam_accounts (\n  acct_id VARCHAR,\n  emp_id VARCHAR NULL,\n  account_type VARCHAR,\n  role VARCHAR,\n  is_privileged BOOLEAN,\n  created_ts_utc TIMESTAMP,\n  disabled_ts_utc TIMESTAMP NULL\n);\nCREATE TABLE sso_auth_logs (\n  auth_id VARCHAR,\n  acct_id VARCHAR,\n  login_ts_utc TIMESTAMP,\n  outcome VARCHAR,\n  source_system VARCHAR\n);\nCREATE TABLE uar_campaigns (\n  campaign_id VARCHAR,\n  acct_id VARCHAR,\n  reviewer_id VARCHAR,\n  action VARCHAR,\n  review_period VARCHAR,\n  signoff_ts_utc TIMESTAMP\n);"
+}

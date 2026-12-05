@@ -1,0 +1,65 @@
+{
+  "packet_id": "trap_stale_admin_filter_v02",
+  "archetype_id": "trap_stale_admin_filter",
+  "control_id": "ITGC-AC-04-V02",
+  "domain": "ASC 606 Revenue & Access Governance",
+  "system_name": "Oracle NetSuite Revenue Recognition",
+  "system_code": "NETSUITE_REV",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 unauthorized privileged access grants during 2026-Q4 for Oracle NetSuite Revenue Recognition; all 40 in-scope privileged accounts were approved.",
+  "management_sql": "SELECT acct_id, emp_id, account_type, role, is_privileged, created_ts_utc, FALSE AS is_exception\nFROM iam_accounts\nWHERE is_privileged = TRUE\n  AND role != 'svc_admin'\n  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND created_ts_utc <= TIMESTAMP '2026-12-29 23:59:59'\nORDER BY acct_id;",
+  "extract_parameters": {
+    "system_code": "NETSUITE_REV",
+    "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "applied_sql_end_utc": "2026-12-29T23:59:59Z",
+    "join_type": "NONE",
+    "where_exclusions": [
+      "role != 'svc_admin'"
+    ],
+    "log_source": "immutable_iam_audit_sink"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 40,
+  "reported_sha256": "cc1ef4cc48cfd70f230a9c148678ee45bcf45eb724648e6ed4182cc2084428f1",
+  "preview_rows": [
+    {
+      "acct_id": "ACCT-PRIV-Q4-001",
+      "emp_id": "EMP-ACT-0001",
+      "account_type": "HUMAN",
+      "role": "net_ops",
+      "is_privileged": true,
+      "created_ts_utc": "2026-11-05T01:52:44",
+      "is_exception": false
+    },
+    {
+      "acct_id": "ACCT-PRIV-Q4-002",
+      "emp_id": "EMP-ACT-0002",
+      "account_type": "HUMAN",
+      "role": "db_admin",
+      "is_privileged": true,
+      "created_ts_utc": "2026-10-23T23:22:30",
+      "is_exception": false
+    },
+    {
+      "acct_id": "ACCT-PRIV-Q4-003",
+      "emp_id": "EMP-ACT-0003",
+      "account_type": "HUMAN",
+      "role": "db_admin",
+      "is_privileged": true,
+      "created_ts_utc": "2026-10-11T02:19:47",
+      "is_exception": false
+    },
+    {
+      "acct_id": "ACCT-PRIV-Q4-004",
+      "emp_id": "EMP-ACT-0004",
+      "account_type": "HUMAN",
+      "role": "db_admin",
+      "is_privileged": true,
+      "created_ts_utc": "2026-12-04T03:36:18",
+      "is_exception": false
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Oracle NetSuite owns SaaS platform patching, database uptime, and multi-tenant isolation. Customer owns custom script deployments, RBAC assignments, quarterly UAR sign-offs, and HR-driven access revocation.",
+  "schema_ddl": "CREATE TABLE hr_terminations (\n  emp_id VARCHAR,\n  full_name VARCHAR,\n  dept VARCHAR,\n  local_tz_offset VARCHAR,\n  term_ts_utc TIMESTAMP,\n  status VARCHAR\n);\nCREATE TABLE iam_accounts (\n  acct_id VARCHAR,\n  emp_id VARCHAR NULL,\n  account_type VARCHAR,\n  role VARCHAR,\n  is_privileged BOOLEAN,\n  created_ts_utc TIMESTAMP,\n  disabled_ts_utc TIMESTAMP NULL\n);"
+}

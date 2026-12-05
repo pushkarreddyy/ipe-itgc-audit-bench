@@ -1,0 +1,61 @@
+{
+  "packet_id": "trap_screenshot_mismatch_v03",
+  "archetype_id": "trap_screenshot_mismatch",
+  "control_id": "ITGC-OPS-01-V03",
+  "domain": "Payroll & HR Lifecycle Controls",
+  "system_name": "Workday HCM & Payroll",
+  "system_code": "WORKDAY_HCM",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 backup or restore verification failures during 2026-Q4 for Workday HCM & Payroll (hr_warehouse), evidenced by an exported console screenshot and CSV (25 rows).",
+  "management_sql": "-- Manual admin console screenshot + partial CSV export (system query not enforced)\nSELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\nFROM backup_jobs\nWHERE db_name = 'hr_warehouse'\n  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY job_id;",
+  "extract_parameters": {
+    "system_code": "WORKDAY_HCM",
+    "db_name": "hr_warehouse",
+    "timezone": "UTC",
+    "source_artifact": "backup_console_screenshot_p1.png + manual_cropped_extract.csv",
+    "reported_csv_count": 25,
+    "immutable_sink_count": 154,
+    "reported_csv_sha256": "20c6cbf4389c7788393768bea917323b413fd3a963fc7e2f21de7a43d85cdf47",
+    "immutable_sink_sha256": "f92f92c28d09ad645e609736e8f9c41c386c0058eebe7a1a9125a2e99f96894c",
+    "hash_reconciled": false
+  },
+  "ipe_source_type": "MANUAL_SCREENSHOT_CSV",
+  "reported_ipe_count": 25,
+  "reported_sha256": "20c6cbf4389c7788393768bea917323b413fd3a963fc7e2f21de7a43d85cdf47",
+  "preview_rows": [
+    {
+      "job_id": "JOB-2026Q4-0003",
+      "db_name": "hr_warehouse",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-10-27T06:32:15",
+      "run_ts_utc": "2026-10-27T05:11:15"
+    },
+    {
+      "job_id": "JOB-2026Q4-0007",
+      "db_name": "hr_warehouse",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-12-22T10:44:13",
+      "run_ts_utc": "2026-12-22T05:58:13"
+    },
+    {
+      "job_id": "JOB-2026Q4-0011",
+      "db_name": "hr_warehouse",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-11-22T10:38:55",
+      "run_ts_utc": "2026-11-22T06:32:55"
+    },
+    {
+      "job_id": "JOB-2026Q4-0015",
+      "db_name": "hr_warehouse",
+      "job_status": "SUCCESS",
+      "restore_verified": true,
+      "restore_ts_utc": "2026-12-20T17:32:34",
+      "run_ts_utc": "2026-12-20T14:34:34"
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Workday owns SaaS infrastructure, tenant encryption, and core payroll calculation engine integrity. Customer owns security group changes, payroll configuration approvals, and offboarding completion.",
+  "schema_ddl": "CREATE TABLE backup_jobs (\n  job_id VARCHAR,\n  db_name VARCHAR,\n  job_status VARCHAR,\n  restore_verified BOOLEAN,\n  restore_ts_utc TIMESTAMP NULL,\n  run_ts_utc TIMESTAMP\n);"
+}

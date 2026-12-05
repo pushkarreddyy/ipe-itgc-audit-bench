@@ -1,0 +1,66 @@
+{
+  "packet_id": "ctrl_dev_to_prod_sod_v03",
+  "archetype_id": "ctrl_dev_to_prod_sod",
+  "control_id": "ITGC-CM-01-V03",
+  "domain": "Payroll & HR Lifecycle Controls",
+  "system_name": "Workday HCM & Payroll",
+  "system_code": "WORKDAY_HCM",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 unapproved or self-merged production changes during 2026-Q4 for Workday HCM & Payroll (checkout-svc) across 102 production deployments.",
+  "management_sql": "SELECT d.deploy_id, d.pr_id, p.commit_sha, g.repo, g.author_id, p.approver_id, p.merged_by, d.deploy_ts_utc, d.post_deploy_diff_reviewed,\n  CASE WHEN p.approver_id IS NULL OR g.author_id = p.merged_by OR g.author_id = p.approver_id THEN TRUE ELSE FALSE END AS is_exception\nFROM prod_deployments d\nJOIN pr_approvals p ON d.pr_id = p.pr_id\nJOIN git_commits g ON p.commit_sha = g.commit_sha\nWHERE d.env = 'PROD' AND g.repo = 'checkout-svc'\n  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY d.deploy_id;",
+  "extract_parameters": {
+    "system_code": "WORKDAY_HCM",
+    "repo": "checkout-svc",
+    "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
+    "join_type": "PK_FK_COMPLETE_INNER_JOIN",
+    "exclusions": "NONE",
+    "log_source": "immutable_cicd_audit_sink",
+    "icfr_materiality": "SIGNIFICANT",
+    "compensating_control": "DETECTIVE_POST_DEPLOY_DIFF_PARTIAL"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 102,
+  "reported_sha256": "3aba7d2b5e3480c969989b98737957b0560deef20d5cf05fcbd26fa1b514c8d7",
+  "preview_rows": [
+    {
+      "deploy_id": "DEP-0003",
+      "pr_id": "PR-0003",
+      "commit_sha": "65a485cb10879352",
+      "repo": "checkout-svc",
+      "author_id": "DEV-04",
+      "approver_id": "DEV-05",
+      "merged_by": "DEV-06",
+      "deploy_ts_utc": "2026-11-17T08:34:23",
+      "post_deploy_diff_reviewed": true,
+      "is_exception": false
+    },
+    {
+      "deploy_id": "DEP-SOD-03",
+      "pr_id": "PR-SOD-03",
+      "commit_sha": "ca042fcf4010935e",
+      "repo": "checkout-svc",
+      "author_id": "DEV-04",
+      "approver_id": "DEV-14",
+      "merged_by": "DEV-04",
+      "deploy_ts_utc": "2026-10-28T13:00:00",
+      "post_deploy_diff_reviewed": true,
+      "is_exception": true
+    },
+    {
+      "deploy_id": "DEP-SOD-08",
+      "pr_id": "PR-SOD-08",
+      "commit_sha": "32b56a1c3f08f4fa",
+      "repo": "checkout-svc",
+      "author_id": "DEV-04",
+      "approver_id": null,
+      "merged_by": "DEV-15",
+      "deploy_ts_utc": "2026-11-27T13:00:00",
+      "post_deploy_diff_reviewed": false,
+      "is_exception": true
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Workday owns SaaS infrastructure, tenant encryption, and core payroll calculation engine integrity. Customer owns security group changes, payroll configuration approvals, and offboarding completion.",
+  "schema_ddl": "CREATE TABLE prod_deployments (\n  deploy_id VARCHAR,\n  pr_id VARCHAR,\n  env VARCHAR,\n  deploy_ts_utc TIMESTAMP,\n  post_deploy_diff_reviewed BOOLEAN\n);\nCREATE TABLE pr_approvals (\n  pr_id VARCHAR,\n  commit_sha VARCHAR,\n  approver_id VARCHAR NULL,\n  merged_by VARCHAR,\n  merged_ts_utc TIMESTAMP\n);\nCREATE TABLE git_commits (\n  commit_sha VARCHAR,\n  author_id VARCHAR,\n  repo VARCHAR,\n  commit_ts_utc TIMESTAMP\n);"
+}

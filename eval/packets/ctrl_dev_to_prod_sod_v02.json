@@ -1,0 +1,66 @@
+{
+  "packet_id": "ctrl_dev_to_prod_sod_v02",
+  "archetype_id": "ctrl_dev_to_prod_sod",
+  "control_id": "ITGC-CM-01-V02",
+  "domain": "ASC 606 Revenue & Access Governance",
+  "system_name": "Oracle NetSuite Revenue Recognition",
+  "system_code": "NETSUITE_REV",
+  "scope_period": "2026-Q4",
+  "management_assertion": "Management confirms 0 unapproved or self-merged production changes during 2026-Q4 for Oracle NetSuite Revenue Recognition (ledger-api) across 102 production deployments.",
+  "management_sql": "SELECT d.deploy_id, d.pr_id, p.commit_sha, g.repo, g.author_id, p.approver_id, p.merged_by, d.deploy_ts_utc, d.post_deploy_diff_reviewed,\n  CASE WHEN p.approver_id IS NULL OR g.author_id = p.merged_by OR g.author_id = p.approver_id THEN TRUE ELSE FALSE END AS is_exception\nFROM prod_deployments d\nJOIN pr_approvals p ON d.pr_id = p.pr_id\nJOIN git_commits g ON p.commit_sha = g.commit_sha\nWHERE d.env = 'PROD' AND g.repo = 'ledger-api'\n  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY d.deploy_id;",
+  "extract_parameters": {
+    "system_code": "NETSUITE_REV",
+    "repo": "ledger-api",
+    "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
+    "join_type": "PK_FK_COMPLETE_INNER_JOIN",
+    "exclusions": "NONE",
+    "log_source": "immutable_cicd_audit_sink",
+    "icfr_materiality": "MATERIAL",
+    "compensating_control": "DETECTIVE_POST_DEPLOY_DIFF_PARTIAL"
+  },
+  "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+  "reported_ipe_count": 102,
+  "reported_sha256": "b8085b350200321cba95431d59df4dcb078126de2c9480469f65a7a9d188c056",
+  "preview_rows": [
+    {
+      "deploy_id": "DEP-0002",
+      "pr_id": "PR-0002",
+      "commit_sha": "b8ffd3265c75635b",
+      "repo": "ledger-api",
+      "author_id": "DEV-03",
+      "approver_id": "DEV-04",
+      "merged_by": "DEV-05",
+      "deploy_ts_utc": "2026-10-30T18:50:03",
+      "post_deploy_diff_reviewed": true,
+      "is_exception": false
+    },
+    {
+      "deploy_id": "DEP-SOD-02",
+      "pr_id": "PR-SOD-02",
+      "commit_sha": "9ab95d897d48db45",
+      "repo": "ledger-api",
+      "author_id": "DEV-03",
+      "approver_id": "DEV-13",
+      "merged_by": "DEV-03",
+      "deploy_ts_utc": "2026-10-22T13:00:00",
+      "post_deploy_diff_reviewed": true,
+      "is_exception": true
+    },
+    {
+      "deploy_id": "DEP-SOD-07",
+      "pr_id": "PR-SOD-07",
+      "commit_sha": "28090bcca9e7bf80",
+      "repo": "ledger-api",
+      "author_id": "DEV-03",
+      "approver_id": null,
+      "merged_by": "DEV-19",
+      "deploy_ts_utc": "2026-11-21T13:00:00",
+      "post_deploy_diff_reviewed": true,
+      "is_exception": true
+    }
+  ],
+  "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Oracle NetSuite owns SaaS platform patching, database uptime, and multi-tenant isolation. Customer owns custom script deployments, RBAC assignments, quarterly UAR sign-offs, and HR-driven access revocation.",
+  "schema_ddl": "CREATE TABLE prod_deployments (\n  deploy_id VARCHAR,\n  pr_id VARCHAR,\n  env VARCHAR,\n  deploy_ts_utc TIMESTAMP,\n  post_deploy_diff_reviewed BOOLEAN\n);\nCREATE TABLE pr_approvals (\n  pr_id VARCHAR,\n  commit_sha VARCHAR,\n  approver_id VARCHAR NULL,\n  merged_by VARCHAR,\n  merged_ts_utc TIMESTAMP\n);\nCREATE TABLE git_commits (\n  commit_sha VARCHAR,\n  author_id VARCHAR,\n  repo VARCHAR,\n  commit_ts_utc TIMESTAMP\n);"
+}
