@@ -47,8 +47,8 @@ pytest
 ### Layer 1: Audit Workpapers, Memos & Crosswalks
 
 - [manual_baseline/](manual_baseline/) — Human-written reference workpapers and CCCER deficiency memos
-- [workpapers/output/](workpapers/output/) — Generated tie-out workpapers with population, checksum, and verdict headers
-- [memos/output/](memos/output/) — Generated CCCER (`Condition`, `Criteria`, `Cause`, `Effect`, `Recommendation`) deficiency memos with PCAOB AS 2201 and 3LoD classifications
+- [workpapers/output/](workpapers/output/) — Generated tie-out workpapers (sample: [trap_utc_cutoff_workpaper.md](workpapers/output/trap_utc_cutoff_workpaper.md))
+- [memos/output/](memos/output/) — Generated CCCER (`Condition`, `Criteria`, `Cause`, `Effect`, `Recommendation`) deficiency memos (sample: [ctrl_dev_to_prod_sod_cccer_memo.md](memos/output/ctrl_dev_to_prod_sod_cccer_memo.md))
 - [crosswalks/cloud_shared_responsibility.md](crosswalks/cloud_shared_responsibility.md) — Cloud shared-responsibility matrix across IaaS, PaaS, and SaaS boundaries
 - [crosswalks/itgc_crosswalk.csv](crosswalks/itgc_crosswalk.csv) — Control mapping across PCAOB AS 2201, **AICPA SOC 2**, ISO/IEC 27001, and NIST SP 800-53 Rev. 5
 

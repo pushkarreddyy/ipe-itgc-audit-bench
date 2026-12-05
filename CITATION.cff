@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this repository or its IPE/ITGC evaluation harness, please cite it as below."
+title: "IPE & ITGC Audit Evidence Verification Workbench: Deterministic Completeness Tie-Outs, Workpapers & PCAOB Deficiency Triage"
+type: software
+authors:
+  - alias: pushkarreddyy
+repository-code: "https://github.com/pushkarreddyy/ipe-itgc-audit-bench"
+license: MIT
+version: "1.0.1"
+date-released: "2026-12-05"
+keywords:
+  - itgc
+  - pcaob
+  - sox-404
+  - audit-evidence
+  - duckdb
+  - grc
+  - benchmark
