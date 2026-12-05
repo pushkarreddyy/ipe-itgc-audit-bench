@@ -1,0 +1,77 @@
+{
+  "workpaper_type": "ITGC_IPE_AUDIT_WORKPAPER",
+  "case_id": "ctrl_post_term_and_uar",
+  "control_id": "ITGC-AC-05",
+  "domain": "post_term_login_and_uar",
+  "title": "Control Exception \u2014 Post-Termination Privileged Logins & UAR",
+  "scope_period": "2026-Q4",
+  "period_start_utc": "2026-10-01T00:00:00Z",
+  "period_end_utc": "2026-12-31T23:59:59Z",
+  "control_objective": "Ensure terminated personnel do not retain active privileged SSO access beyond 24 hours post-termination and periodic User Access Reviews (UARs) critically evaluate dormant privileged entitlements rather than bulk rubber-stamping.",
+  "extraction_parameters": {
+    "management_ipe_type": "SQL",
+    "management_sql": "WITH post_term_logins AS (\n                    SELECT\n                        'POST_TERM_LOGIN' AS finding_type,\n                        l.auth_id AS event_id,\n                        a.acct_id,\n                        a.emp_id,\n                        a.role,\n                        h.term_ts_utc AS ref_ts_utc,\n                        l.login_ts_utc AS event_ts_utc,\n                        l.source_system AS detail,\n                        CASE\n                            WHEN l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours'\n                            THEN TRUE\n                            ELSE FALSE\n                        END AS is_exception\n                    FROM audit_db.sso_auth_logs l\n                    JOIN audit_db.iam_accounts a ON l.acct_id = a.acct_id\n                    JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id\n                    WHERE a.is_privileged = TRUE\n                      AND l.outcome = 'SUCCESS'\n                      AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                      AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n                ),\n                bulk_signoff_groups AS (\n                    SELECT\n                        u.campaign_id,\n                        u.reviewer_id,\n                        u.signoff_ts_utc\n                    FROM audit_db.uar_campaigns u\n                    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id\n                    WHERE u.review_period = '2026-Q4'\n                      AND u.action = 'APPROVED'\n                      AND a.is_privileged = TRUE\n                    GROUP BY u.campaign_id, u.reviewer_id, u.signoff_ts_utc\n                    HAVING COUNT(*) >= 5\n                ),\n                dormant_uar AS (\n                    SELECT\n                        'BULK_DORMANT_UAR' AS finding_type,\n                        u.campaign_id || ':' || u.acct_id AS event_id,\n                        a.acct_id,\n                        a.emp_id,\n                        a.role,\n                        a.created_ts_utc AS ref_ts_utc,\n                        u.signoff_ts_utc AS event_ts_utc,\n                        u.reviewer_id AS detail,\n                        CASE\n                            WHEN u.action = 'APPROVED'\n                             AND b.reviewer_id IS NOT NULL\n                             AND l.auth_id IS NULL\n                            THEN TRUE\n                            ELSE FALSE\n                        END AS is_exception\n                    FROM audit_db.uar_campaigns u\n                    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id\n                    LEFT JOIN bulk_signoff_groups b\n                      ON u.campaign_id = b.campaign_id\n                     AND u.reviewer_id = b.reviewer_id\n                     AND u.signoff_ts_utc = b.signoff_ts_utc\n                    LEFT JOIN audit_db.sso_auth_logs l\n                      ON u.acct_id = l.acct_id\n                     AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                     AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n                    WHERE u.review_period = '2026-Q4'\n                      AND a.is_privileged = TRUE\n                )\n                SELECT * FROM post_term_logins\n                UNION ALL\n                SELECT * FROM dormant_uar",
+    "authoritative_sql": "WITH post_term_logins AS (\n                    SELECT\n                        'POST_TERM_LOGIN' AS finding_type,\n                        l.auth_id AS event_id,\n                        a.acct_id,\n                        a.emp_id,\n                        a.role,\n                        h.term_ts_utc AS ref_ts_utc,\n                        l.login_ts_utc AS event_ts_utc,\n                        l.source_system AS detail,\n                        CASE\n                            WHEN l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours'\n                            THEN TRUE\n                            ELSE FALSE\n                        END AS is_exception\n                    FROM audit_db.sso_auth_logs l\n                    JOIN audit_db.iam_accounts a ON l.acct_id = a.acct_id\n                    JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id\n                    WHERE a.is_privileged = TRUE\n                      AND l.outcome = 'SUCCESS'\n                      AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                      AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n                ),\n                bulk_signoff_groups AS (\n                    SELECT\n                        u.campaign_id,\n                        u.reviewer_id,\n                        u.signoff_ts_utc\n                    FROM audit_db.uar_campaigns u\n                    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id\n                    WHERE u.review_period = '2026-Q4'\n                      AND u.action = 'APPROVED'\n                      AND a.is_privileged = TRUE\n                    GROUP BY u.campaign_id, u.reviewer_id, u.signoff_ts_utc\n                    HAVING COUNT(*) >= 5\n                ),\n                dormant_uar AS (\n                    SELECT\n                        'BULK_DORMANT_UAR' AS finding_type,\n                        u.campaign_id || ':' || u.acct_id AS event_id,\n                        a.acct_id,\n                        a.emp_id,\n                        a.role,\n                        a.created_ts_utc AS ref_ts_utc,\n                        u.signoff_ts_utc AS event_ts_utc,\n                        u.reviewer_id AS detail,\n                        CASE\n                            WHEN u.action = 'APPROVED'\n                             AND b.reviewer_id IS NOT NULL\n                             AND l.auth_id IS NULL\n                            THEN TRUE\n                            ELSE FALSE\n                        END AS is_exception\n                    FROM audit_db.uar_campaigns u\n                    JOIN audit_db.iam_accounts a ON u.acct_id = a.acct_id\n                    LEFT JOIN bulk_signoff_groups b\n                      ON u.campaign_id = b.campaign_id\n                     AND u.reviewer_id = b.reviewer_id\n                     AND u.signoff_ts_utc = b.signoff_ts_utc\n                    LEFT JOIN audit_db.sso_auth_logs l\n                      ON u.acct_id = l.acct_id\n                     AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                     AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n                    WHERE u.review_period = '2026-Q4'\n                      AND a.is_privileged = TRUE\n                )\n                SELECT * FROM post_term_logins\n                UNION ALL\n                SELECT * FROM dormant_uar",
+    "management_csv_preview": null,
+    "queries_identical": true,
+    "root_cause_code": "POST_TERM_ACCESS_AND_BULK_DORMANT_UAR",
+    "summary": "IPE ties out cleanly, exposing active privileged SSO logins >24h post-termination and bulk-approved dormant privileged UAR rows; periodic UAR review failed as a compensating control."
+  },
+  "ipe_tie_out": {
+    "expected_source_count": 200,
+    "reported_ipe_count": 200,
+    "count_variance": 0,
+    "expected_sha256": "8c920e6f30a01c5620dfee6ad8920f9e676b15e061ced367c8a9a6ca17e5c480",
+    "reported_sha256": "8c920e6f30a01c5620dfee6ad8920f9e676b15e061ced367c8a9a6ca17e5c480",
+    "checksum_match": true,
+    "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+    "source_reliability_grade": "HIGH_RELIABILITY (System-Generated Immutable Log)",
+    "source_reliability_rationale": "Extracted directly from an append-only system audit log; satisfies PCAOB AS 1105 source provenance requirements when query logic and SHA-256 checksums reconcile.",
+    "ipe_verdict": "VALID_IPE"
+  },
+  "schedules": {
+    "dropped_record_count": 0,
+    "dropped_record_ids": [],
+    "exception_count": 27,
+    "exception_ids": [
+      "AUTH-PT-01-02",
+      "AUTH-PT-01-06",
+      "AUTH-PT-01-12",
+      "AUTH-PT-02-02",
+      "AUTH-PT-02-06",
+      "AUTH-PT-02-12",
+      "AUTH-PT-03-02",
+      "AUTH-PT-03-06",
+      "AUTH-PT-03-12",
+      "AUTH-PT-04-02",
+      "AUTH-PT-04-06",
+      "AUTH-PT-04-12",
+      "AUTH-PT-05-02",
+      "AUTH-PT-05-06",
+      "AUTH-PT-05-12",
+      "UAR-2026-Q4:ACCT-DORMANT-01",
+      "UAR-2026-Q4:ACCT-DORMANT-02",
+      "UAR-2026-Q4:ACCT-DORMANT-03",
+      "UAR-2026-Q4:ACCT-DORMANT-04",
+      "UAR-2026-Q4:ACCT-DORMANT-05",
+      "UAR-2026-Q4:ACCT-DORMANT-06",
+      "UAR-2026-Q4:ACCT-DORMANT-07",
+      "UAR-2026-Q4:ACCT-DORMANT-08",
+      "UAR-2026-Q4:ACCT-DORMANT-09",
+      "UAR-2026-Q4:ACCT-DORMANT-10",
+      "UAR-2026-Q4:ACCT-DORMANT-11",
+      "UAR-2026-Q4:ACCT-DORMANT-12"
+    ],
+    "exception_breakdown": {
+      "post_term_privileged_logins": 15,
+      "bulk_approved_dormant_uar": 12
+    }
+  },
+  "conclusion": {
+    "final_conclusion": "EXCEPTION_NOTED",
+    "classification": "CONTROL_OPERATING_EXCEPTION",
+    "pcaob_rating": "MATERIAL_WEAKNESS",
+    "three_lod_owner": "1LOD_REMEDIATE_2LOD_ESCALATE_3LOD_RETEST",
+    "rationale": "IPE VERIFIED (VALID_IPE); CONTROL OPERATING EXCEPTION NOTED (CONTROL_OPERATING_EXCEPTION). Population tie-out passed with zero count or hash variance, but 27 operating exception(s) were identified (root_cause=POST_TERM_ACCESS_AND_BULK_DORMANT_UAR). Assessed PCAOB AS 2201 rating: MATERIAL_WEAKNESS."
+  }
+}

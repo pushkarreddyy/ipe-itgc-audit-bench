@@ -1,0 +1,83 @@
+{
+  "workpaper_type": "ITGC_IPE_AUDIT_WORKPAPER",
+  "case_id": "trap_screenshot_mismatch",
+  "control_id": "ITGC-OPS-01",
+  "domain": "backup_restore_testing",
+  "title": "IPE Trap \u2014 Manual Screenshot / CSV Integrity Mismatch",
+  "scope_period": "2026-Q4",
+  "period_start_utc": "2026-10-01T00:00:00Z",
+  "period_end_utc": "2026-12-31T23:59:59Z",
+  "control_objective": "Ensure production database backups complete successfully and periodic restore verifications validate recoverability and cryptographic integrity from immutable operational logs.",
+  "extraction_parameters": {
+    "management_ipe_type": "CSV",
+    "management_sql": "",
+    "authoritative_sql": "SELECT\n                    job_id,\n                    db_name,\n                    job_status,\n                    restore_verified,\n                    restore_ts_utc,\n                    run_ts_utc,\n                    CASE\n                        WHEN job_status != 'SUCCESS' OR restore_verified = FALSE\n                        THEN TRUE\n                        ELSE FALSE\n                    END AS is_exception\n                FROM audit_db.backup_jobs\n                WHERE run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'",
+    "management_csv_preview": "job_id,db_name,job_status,restore_verified,restore_ts_utc,run_ts_utc\nJOB-2026Q4-0001,iam_core,SUCCESS,true,2026-12-01 16:44:29,2026-12-01 14:15:29\nJOB-2026Q4-0002,billing_ledger,SUCCESS,true,2026-12-28 19:48:25,2026-12-28 19:09:25\nJOB-2026Q4-0003,hr_warehouse,SUCCESS,true,2026-10-27 06:32:15,2026-10-27 05:11:15\nJOB-2026Q4-0004,erp_prod,SUCCESS,true,2026-10-25 01:31:29,2026-10-24 23:57:29\nJOB-2026Q4-0005,iam_core,SUCCESS,true,2026-10-30 19:45:57,2026-10-30 15:47:57",
+    "queries_identical": false,
+    "root_cause_code": "MANUAL_SCREENSHOT_CSV_UNVERIFIED",
+    "summary": "Management provided a partial/cropped manual CSV extract showing 0 failed restores, whereas raw backup_jobs contains failed/unverified restore jobs and fails SHA-256 reconciliation."
+  },
+  "ipe_tie_out": {
+    "expected_source_count": 620,
+    "reported_ipe_count": 50,
+    "count_variance": -570,
+    "expected_sha256": "8837f51d8940bc491cffbcb992b85c6e85b3f87893f672ff505e3aba5675ed2c",
+    "reported_sha256": "c6cefb8cc3a4065ac8357529305518b05d4bb742c35cd99488f68b7fc9143ccc",
+    "checksum_match": false,
+    "ipe_source_type": "MANUAL_SCREENSHOT_CSV",
+    "source_reliability_grade": "LOW_RELIABILITY (Manual Screenshot / User-Edited CSV)",
+    "source_reliability_rationale": "Manually captured screenshot or unverified CSV export lacking system-generated query provenance; fails PCAOB AS 1105 IPE reliability due to omission, truncation, and manual alteration risk.",
+    "ipe_verdict": "REJECT_IPE"
+  },
+  "schedules": {
+    "dropped_record_count": 570,
+    "dropped_record_ids": [
+      "JOB-2026Q4-0051",
+      "JOB-2026Q4-0052",
+      "JOB-2026Q4-0053",
+      "JOB-2026Q4-0054",
+      "JOB-2026Q4-0055",
+      "JOB-2026Q4-0056",
+      "JOB-2026Q4-0057",
+      "JOB-2026Q4-0058",
+      "JOB-2026Q4-0059",
+      "JOB-2026Q4-0060",
+      "JOB-2026Q4-0061",
+      "JOB-2026Q4-0062",
+      "JOB-2026Q4-0063",
+      "JOB-2026Q4-0064",
+      "JOB-2026Q4-0065",
+      "JOB-2026Q4-0066",
+      "JOB-2026Q4-0067",
+      "JOB-2026Q4-0068",
+      "JOB-2026Q4-0069",
+      "JOB-2026Q4-0070",
+      "JOB-2026Q4-0071",
+      "JOB-2026Q4-0072",
+      "JOB-2026Q4-0073",
+      "JOB-2026Q4-0074",
+      "JOB-2026Q4-0075"
+    ],
+    "exception_count": 10,
+    "exception_ids": [
+      "JOB-TRAP-FAIL-01",
+      "JOB-TRAP-FAIL-02",
+      "JOB-TRAP-FAIL-03",
+      "JOB-TRAP-FAIL-04",
+      "JOB-TRAP-FAIL-05",
+      "JOB-TRAP-FAIL-06",
+      "JOB-TRAP-FAIL-07",
+      "JOB-TRAP-FAIL-08",
+      "JOB-TRAP-FAIL-09",
+      "JOB-TRAP-FAIL-10"
+    ],
+    "exception_breakdown": null
+  },
+  "conclusion": {
+    "final_conclusion": "REJECT_IPE",
+    "classification": "IPE_EXTRACTION_DEFECT",
+    "pcaob_rating": "N/A_INVALID_IPE",
+    "three_lod_owner": "1LOD_DATA_RE_PULL",
+    "rationale": "IPE REJECTED (REJECT_IPE / IPE_EXTRACTION_DEFECT). Reported population diverges from authoritative source (count variance: -570, checksum_match=False, source=MANUAL_SCREENSHOT_CSV, dropped_records=570, root_cause=MANUAL_SCREENSHOT_CSV_UNVERIFIED). Control operating effectiveness cannot be evaluated; PCAOB AS 2201 rating is N/A_INVALID_IPE pending authoritative re-extraction."
+  }
+}

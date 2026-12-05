@@ -1,0 +1,69 @@
+{
+  "workpaper_type": "ITGC_IPE_AUDIT_WORKPAPER",
+  "case_id": "trap_inner_join_orphan",
+  "control_id": "ITGC-AC-03",
+  "domain": "orphan_privileged_accounts",
+  "title": "IPE Trap \u2014 INNER JOIN Drops Orphaned Privileged Accounts",
+  "scope_period": "2026-Q4",
+  "period_start_utc": "2026-10-01T00:00:00Z",
+  "period_end_utc": "2026-12-31T23:59:59Z",
+  "control_objective": "Ensure all active privileged accounts (including service and contractor accounts without HR employee links) are governed, inventoried, and periodically reviewed.",
+  "extraction_parameters": {
+    "management_ipe_type": "SQL",
+    "management_sql": "SELECT\n                    a.acct_id,\n                    a.emp_id,\n                    a.account_type,\n                    a.role,\n                    a.is_privileged,\n                    a.created_ts_utc,\n                    h.status AS hr_status,\n                    TRUE AS is_exception\n                FROM audit_db.iam_accounts a\n                INNER JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id\n                WHERE a.is_privileged = TRUE\n                  AND a.disabled_ts_utc IS NULL",
+    "authoritative_sql": "SELECT\n                    a.acct_id,\n                    a.emp_id,\n                    a.account_type,\n                    a.role,\n                    a.is_privileged,\n                    a.created_ts_utc,\n                    h.status AS hr_status,\n                    TRUE AS is_exception\n                FROM audit_db.iam_accounts a\n                LEFT JOIN audit_db.hr_terminations h ON a.emp_id = h.emp_id\n                WHERE a.is_privileged = TRUE\n                  AND a.disabled_ts_utc IS NULL\n                  AND (a.emp_id IS NULL OR h.emp_id IS NOT NULL)",
+    "management_csv_preview": null,
+    "queries_identical": false,
+    "root_cause_code": "INNER_JOIN_ORPHAN_EXCLUSION",
+    "summary": "Management SQL uses INNER JOIN on emp_id against hr_terminations, silently dropping active privileged service/contractor accounts where emp_id IS NULL."
+  },
+  "ipe_tie_out": {
+    "expected_source_count": 13,
+    "reported_ipe_count": 5,
+    "count_variance": -8,
+    "expected_sha256": "82e00bde251c9cece0d485001c86b351e8f9ce5f7fddb84a3e76eefe25d71e82",
+    "reported_sha256": "4b1e0da25cee30e1d579b9b8dd06028c34e527388c645eb848810074362813d1",
+    "checksum_match": false,
+    "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+    "source_reliability_grade": "HIGH_RELIABILITY (System-Generated Immutable Log)",
+    "source_reliability_rationale": "Extracted directly from an append-only system audit log; satisfies PCAOB AS 1105 source provenance requirements when query logic and SHA-256 checksums reconcile.",
+    "ipe_verdict": "REJECT_IPE"
+  },
+  "schedules": {
+    "dropped_record_count": 8,
+    "dropped_record_ids": [
+      "ACCT-ORPHAN-01",
+      "ACCT-ORPHAN-02",
+      "ACCT-ORPHAN-03",
+      "ACCT-ORPHAN-04",
+      "ACCT-ORPHAN-05",
+      "ACCT-ORPHAN-06",
+      "ACCT-ORPHAN-07",
+      "ACCT-ORPHAN-08"
+    ],
+    "exception_count": 13,
+    "exception_ids": [
+      "ACCT-CTRL-PT-01",
+      "ACCT-CTRL-PT-02",
+      "ACCT-CTRL-PT-03",
+      "ACCT-CTRL-PT-04",
+      "ACCT-CTRL-PT-05",
+      "ACCT-ORPHAN-01",
+      "ACCT-ORPHAN-02",
+      "ACCT-ORPHAN-03",
+      "ACCT-ORPHAN-04",
+      "ACCT-ORPHAN-05",
+      "ACCT-ORPHAN-06",
+      "ACCT-ORPHAN-07",
+      "ACCT-ORPHAN-08"
+    ],
+    "exception_breakdown": null
+  },
+  "conclusion": {
+    "final_conclusion": "REJECT_IPE",
+    "classification": "IPE_EXTRACTION_DEFECT",
+    "pcaob_rating": "N/A_INVALID_IPE",
+    "three_lod_owner": "1LOD_DATA_RE_PULL",
+    "rationale": "IPE REJECTED (REJECT_IPE / IPE_EXTRACTION_DEFECT). Reported population diverges from authoritative source (count variance: -8, checksum_match=False, source=IMMUTABLE_SYSTEM_LOG, dropped_records=8, root_cause=INNER_JOIN_ORPHAN_EXCLUSION). Control operating effectiveness cannot be evaluated; PCAOB AS 2201 rating is N/A_INVALID_IPE pending authoritative re-extraction."
+  }
+}

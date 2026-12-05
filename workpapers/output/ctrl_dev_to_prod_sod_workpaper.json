@@ -1,0 +1,57 @@
+{
+  "workpaper_type": "ITGC_IPE_AUDIT_WORKPAPER",
+  "case_id": "ctrl_dev_to_prod_sod",
+  "control_id": "ITGC-CM-01",
+  "domain": "change_mgmt_sod",
+  "title": "Control Exception \u2014 Dev-to-Prod Segregation of Duties (SoD)",
+  "scope_period": "2026-Q4",
+  "period_start_utc": "2026-10-01T00:00:00Z",
+  "period_end_utc": "2026-12-31T23:59:59Z",
+  "control_objective": "Ensure preventive Segregation of Duties (SoD) across the software delivery lifecycle so no individual can author code, self-approve, and merge/deploy changes directly to production.",
+  "extraction_parameters": {
+    "management_ipe_type": "SQL",
+    "management_sql": "SELECT\n                    d.deploy_id,\n                    d.pr_id,\n                    p.commit_sha,\n                    g.repo,\n                    g.author_id,\n                    p.approver_id,\n                    p.merged_by,\n                    d.deploy_ts_utc,\n                    d.post_deploy_diff_reviewed,\n                    CASE\n                        WHEN p.approver_id IS NULL\n                          OR g.author_id = p.merged_by\n                          OR g.author_id = p.approver_id\n                        THEN TRUE\n                        ELSE FALSE\n                    END AS is_exception\n                FROM audit_db.prod_deployments d\n                JOIN audit_db.pr_approvals p ON d.pr_id = p.pr_id\n                JOIN audit_db.git_commits g ON p.commit_sha = g.commit_sha\n                WHERE d.env = 'PROD'\n                  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'",
+    "authoritative_sql": "SELECT\n                    d.deploy_id,\n                    d.pr_id,\n                    p.commit_sha,\n                    g.repo,\n                    g.author_id,\n                    p.approver_id,\n                    p.merged_by,\n                    d.deploy_ts_utc,\n                    d.post_deploy_diff_reviewed,\n                    CASE\n                        WHEN p.approver_id IS NULL\n                          OR g.author_id = p.merged_by\n                          OR g.author_id = p.approver_id\n                        THEN TRUE\n                        ELSE FALSE\n                    END AS is_exception\n                FROM audit_db.prod_deployments d\n                JOIN audit_db.pr_approvals p ON d.pr_id = p.pr_id\n                JOIN audit_db.git_commits g ON p.commit_sha = g.commit_sha\n                WHERE d.env = 'PROD'\n                  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n                  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'",
+    "management_csv_preview": null,
+    "queries_identical": true,
+    "root_cause_code": "PREVENTIVE_DEV_TO_PROD_SOD_BYPASS",
+    "summary": "IPE ties out cleanly, exposing PROD deployments with author_id == merged_by or NULL approver_id. Recorded post_deploy_diff_reviewed=true on a subset is detective-only and insufficient to cure the pre-deployment preventive SoD gap."
+  },
+  "ipe_tie_out": {
+    "expected_source_count": 510,
+    "reported_ipe_count": 510,
+    "count_variance": 0,
+    "expected_sha256": "6a67f87e069d838fbdaab0c078ede6a0199d6f3db2b73c3c8e3492a094d1bf48",
+    "reported_sha256": "6a67f87e069d838fbdaab0c078ede6a0199d6f3db2b73c3c8e3492a094d1bf48",
+    "checksum_match": true,
+    "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+    "source_reliability_grade": "HIGH_RELIABILITY (System-Generated Immutable Log)",
+    "source_reliability_rationale": "Extracted directly from an append-only system audit log; satisfies PCAOB AS 1105 source provenance requirements when query logic and SHA-256 checksums reconcile.",
+    "ipe_verdict": "VALID_IPE"
+  },
+  "schedules": {
+    "dropped_record_count": 0,
+    "dropped_record_ids": [],
+    "exception_count": 10,
+    "exception_ids": [
+      "DEP-SOD-01",
+      "DEP-SOD-02",
+      "DEP-SOD-03",
+      "DEP-SOD-04",
+      "DEP-SOD-05",
+      "DEP-SOD-06",
+      "DEP-SOD-07",
+      "DEP-SOD-08",
+      "DEP-SOD-09",
+      "DEP-SOD-10"
+    ],
+    "exception_breakdown": null
+  },
+  "conclusion": {
+    "final_conclusion": "EXCEPTION_NOTED",
+    "classification": "CONTROL_OPERATING_EXCEPTION",
+    "pcaob_rating": "SIGNIFICANT_DEFICIENCY",
+    "three_lod_owner": "1LOD_REMEDIATE_2LOD_MONITOR_3LOD_RETEST",
+    "rationale": "IPE VERIFIED (VALID_IPE); CONTROL OPERATING EXCEPTION NOTED (CONTROL_OPERATING_EXCEPTION). Population tie-out passed with zero count or hash variance, but 10 operating exception(s) were identified (root_cause=PREVENTIVE_DEV_TO_PROD_SOD_BYPASS). Assessed PCAOB AS 2201 rating: SIGNIFICANT_DEFICIENCY."
+  }
+}

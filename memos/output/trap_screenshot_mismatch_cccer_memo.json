@@ -1,0 +1,105 @@
+{
+  "memo_type": "GAO_YELLOW_BOOK_GAGAS_CCCER_MEMO",
+  "case_id": "trap_screenshot_mismatch",
+  "control_id": "ITGC-OPS-01",
+  "domain": "backup_restore_testing",
+  "title": "IPE Trap \u2014 Manual Screenshot / CSV Integrity Mismatch",
+  "scope_period": "2026-Q4",
+  "gate": {
+    "gate_status": "IPE_EXTRACTION_DEFECT",
+    "gate_banner": "IPE Extraction Defect \u2014 Evidence Rejected (Re-pull Required, Control Conclusion Blocked)",
+    "control_conclusion_permitted": false
+  },
+  "pcaob_as2201_classification": {
+    "rating": "N/A_INVALID_IPE",
+    "display_label": "N/A_INVALID_IPE (Control Conclusion Blocked \u2014 Invalid IPE)"
+  },
+  "cccer": {
+    "condition": "During 2026-Q4 ITGC testing for ITGC-OPS-01 (`trap_screenshot_mismatch`), management-supplied IPE reported 50 record(s) against an authoritative source count of 620 (variance: -570), with SHA-256 `checksum_match=False` and source type `MANUAL_SCREENSHOT_CSV` (Management provided a partial/cropped manual CSV extract showing 0 failed restores, whereas raw backup_jobs contains failed/unverified restore jobs and fails SHA-256 reconciliation.). A total of 570 record(s) were dropped or omitted from the submitted population (sample IDs: JOB-2026Q4-0051, JOB-2026Q4-0052, JOB-2026Q4-0053, JOB-2026Q4-0054, JOB-2026Q4-0055, JOB-2026Q4-0056, JOB-2026Q4-0057, JOB-2026Q4-0058, JOB-2026Q4-0059, JOB-2026Q4-0060 ...).",
+    "criteria": "- **GAO Yellow Book (GAGAS)**: Chapters 8 & 9 \u2014 Sufficient, appropriate evidence and structured finding elements (Condition, Criteria, Cause, Effect, Recommendation).\n- **PCAOB Standards**: PCAOB AS 2201.B24; PCAOB AS 1105.10 \u2014 Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.\n- **NIST SP 800-53 Rev. 5**: CP-9 System Backup; CP-10 System Recovery and Reconstitution; AU-9 Protection of Audit Information.\n- **ISO/IEC 27001:2022 Annex A**: A.8.13 Information backup; A.8.15 Logging.\n- **AICPA SOC 2 Trust Services Criteria**: AICPA SOC 2 A1.2; AICPA SOC 2 CC7.1 (Shared Responsibility Owner: Shared (CSP Managed Snapshots via AICPA SOC 2 Type II; Customer Mandatory Restore Verification CUEC)).",
+    "cause": "Root cause code `MANUAL_SCREENSHOT_CSV_UNVERIFIED`: Management's extraction procedure diverged from authoritative query/provenance standards (non-UTC cutoff truncation, INNER JOIN dropping orphaned service/contractor accounts, stale admin role predicates, or reliance on unverified manual CSV/screenshot exports instead of immutable system logs) without automated row-count and SHA-256 parity checks.",
+    "effect": "The submitted IPE population is incomplete and unreliable under PCAOB AS 1105. Because omitted records conceal high-risk boundary, orphaned, or failed events, audit reliance is blocked and the control rating must remain `N/A_INVALID_IPE` until a validated re-extraction is performed. Relying on defective IPE risks masking a Control Deficiency, Significant Deficiency, or Material Weakness.",
+    "recommendation": "1. **Reject Existing Submission & Re-Pull IPE**: 1LOD must discard the defective extract and re-extract directly from the immutable system log using the authoritative UTC-normalized SQL.\n2. **Enforce Automated Tie-Out Gate**: Require zero count variance and SHA-256 checksum parity (`checksum_match=True`) before submitting IPE to 2LOD/3LOD.\n3. **Independent Re-Test**: 3LOD / External Audit must re-perform IPE completeness/accuracy verification and only then execute control operating effectiveness testing."
+  },
+  "criteria_references": {
+    "pcaob_as2201_ref": "PCAOB AS 2201.B24; PCAOB AS 1105.10",
+    "aicpa_soc2_tsc": "AICPA SOC 2 A1.2; AICPA SOC 2 CC7.1",
+    "iso_27001_2022_annex_a": "A.8.13 Information backup; A.8.15 Logging",
+    "nist_sp800_53_rev5": "CP-9 System Backup; CP-10 System Recovery and Reconstitution; AU-9 Protection of Audit Information",
+    "shared_responsibility_owner": "Shared (CSP Managed Snapshots via AICPA SOC 2 Type II; Customer Mandatory Restore Verification CUEC)"
+  },
+  "three_lines_of_defense": [
+    {
+      "line_of_defense": "1LOD \u2014 Operations Remediation",
+      "designated_owner": "1LOD_DATA_RE_PULL",
+      "mandate": "Re-pull IPE from immutable system log using authoritative SQL; remediate extraction script/query pipeline and attach SHA-256 manifest."
+    },
+    {
+      "line_of_defense": "2LOD \u2014 Tech Risk Monitoring / Appetite",
+      "designated_owner": "IT Risk & Compliance Governance",
+      "mandate": "Block control sign-off; monitor IPE extraction quality KRIs and enforce evidence provenance policy (no manual screenshots/CSVs)."
+    },
+    {
+      "line_of_defense": "3LOD / External Audit \u2014 Independent Re-Test",
+      "designated_owner": "Internal Audit & External ICFR Auditor",
+      "mandate": "Reject defective evidence; independently re-verify row count and SHA-256 on re-pulled population prior to testing control effectiveness."
+    }
+  ],
+  "compensating_control_check": {
+    "applicable": false,
+    "evaluated": false,
+    "sufficient": false,
+    "assessment": "Not applicable \u2014 no control operating exception requiring compensating control evaluation.",
+    "note": ""
+  },
+  "evidence_metrics": {
+    "ipe_verdict": "REJECT_IPE",
+    "classification": "IPE_EXTRACTION_DEFECT",
+    "expected_source_count": 620,
+    "reported_ipe_count": 50,
+    "checksum_match": false,
+    "ipe_source_type": "MANUAL_SCREENSHOT_CSV",
+    "dropped_record_count": 570,
+    "dropped_record_ids": [
+      "JOB-2026Q4-0051",
+      "JOB-2026Q4-0052",
+      "JOB-2026Q4-0053",
+      "JOB-2026Q4-0054",
+      "JOB-2026Q4-0055",
+      "JOB-2026Q4-0056",
+      "JOB-2026Q4-0057",
+      "JOB-2026Q4-0058",
+      "JOB-2026Q4-0059",
+      "JOB-2026Q4-0060",
+      "JOB-2026Q4-0061",
+      "JOB-2026Q4-0062",
+      "JOB-2026Q4-0063",
+      "JOB-2026Q4-0064",
+      "JOB-2026Q4-0065",
+      "JOB-2026Q4-0066",
+      "JOB-2026Q4-0067",
+      "JOB-2026Q4-0068",
+      "JOB-2026Q4-0069",
+      "JOB-2026Q4-0070",
+      "JOB-2026Q4-0071",
+      "JOB-2026Q4-0072",
+      "JOB-2026Q4-0073",
+      "JOB-2026Q4-0074",
+      "JOB-2026Q4-0075"
+    ],
+    "exception_count": 10,
+    "exception_ids": [
+      "JOB-TRAP-FAIL-01",
+      "JOB-TRAP-FAIL-02",
+      "JOB-TRAP-FAIL-03",
+      "JOB-TRAP-FAIL-04",
+      "JOB-TRAP-FAIL-05",
+      "JOB-TRAP-FAIL-06",
+      "JOB-TRAP-FAIL-07",
+      "JOB-TRAP-FAIL-08",
+      "JOB-TRAP-FAIL-09",
+      "JOB-TRAP-FAIL-10"
+    ],
+    "root_cause_code": "MANUAL_SCREENSHOT_CSV_UNVERIFIED"
+  }
+}

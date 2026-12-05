@@ -1,0 +1,97 @@
+{
+  "memo_type": "GAO_YELLOW_BOOK_GAGAS_CCCER_MEMO",
+  "case_id": "ctrl_post_term_and_uar",
+  "control_id": "ITGC-AC-05",
+  "domain": "post_term_login_and_uar",
+  "title": "Control Exception \u2014 Post-Termination Privileged Logins & UAR",
+  "scope_period": "2026-Q4",
+  "gate": {
+    "gate_status": "CONTROL_OPERATING_EXCEPTION",
+    "gate_banner": "Control Operating Exception \u2014 IPE Verified, Preventive/Detective Control Failure Identified",
+    "control_conclusion_permitted": true
+  },
+  "pcaob_as2201_classification": {
+    "rating": "MATERIAL_WEAKNESS",
+    "display_label": "MATERIAL_WEAKNESS (MW)"
+  },
+  "cccer": {
+    "condition": "During 2026-Q4 ITGC testing for ITGC-AC-05 (`ctrl_post_term_and_uar`), the authoritative IPE extraction tied completely (200/200 records, SHA-256 `checksum_match=True`, source type `IMMUTABLE_SYSTEM_LOG`) (IPE ties out cleanly, exposing active privileged SSO logins >24h post-termination and bulk-approved dormant privileged UAR rows; periodic UAR review failed as a compensating control.). However, substantive audit testing identified 27 control operating exception(s) (AUTH-PT-01-02, AUTH-PT-01-06, AUTH-PT-01-12, AUTH-PT-02-02, AUTH-PT-02-06, AUTH-PT-02-12, AUTH-PT-03-02, AUTH-PT-03-06, AUTH-PT-03-12, AUTH-PT-04-02 ...). Breakdown: post_term_privileged_logins=15, bulk_approved_dormant_uar=12.",
+    "criteria": "- **GAO Yellow Book (GAGAS)**: Chapters 8 & 9 \u2014 Sufficient, appropriate evidence and structured finding elements (Condition, Criteria, Cause, Effect, Recommendation).\n- **PCAOB Standards**: PCAOB AS 2201.42; PCAOB AS 2201.62 \u2014 Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.\n- **NIST SP 800-53 Rev. 5**: AC-2(3) Disable Accounts; AC-2(j) Account Review; PS-4 Personnel Termination.\n- **ISO/IEC 27001:2022 Annex A**: A.5.18 Access rights; A.6.5 Responsibilities after termination; A.8.15 Logging.\n- **AICPA SOC 2 Trust Services Criteria**: AICPA SOC 2 CC6.2; AICPA SOC 2 CC6.3 (Shared Responsibility Owner: Customer (HRIS-to-IdP Deprovisioning, SSO Logs & UAR Owners)).",
+    "cause": "Root cause code `POST_TERM_ACCESS_AND_BULK_DORMANT_UAR`: Technical preventive enforcement was absent or bypassed in production workflows (CI/CD lacked enforced SoD checks blocking self-authored/self-merged production deploys, or HRIS-to-IdP deprovisioning and UAR governance failed to revoke and critically review terminated/dormant privileged access within SLA).",
+    "effect": "Unauthorized or unreviewed production deployments or lingering post-termination privileged access (27 exception instance(s)) expose financial systems to unauthorized code execution, data manipulation, or misstated account balances. Assessed PCAOB AS 2201 classification is `MATERIAL_WEAKNESS`.",
+    "recommendation": "1. **Remediate Preventive Control Gap**: 1LOD must enforce hard CI/CD branch protections and automated Dev-to-Prod SoD gates (or automated HRIS-to-IdP termination kill-switches and complete UAR re-certification).\n2. **Retrospective Forensic & Risk Review**: 2LOD must evaluate blast radius across all exception IDs, confirm risk appetite breach status, and track remediation SLAs.\n3. **Independent Re-Test**: 3LOD / External Audit must test a clean remediated population over a sufficient operating period before upgrading the PCAOB AS 2201 classification."
+  },
+  "criteria_references": {
+    "pcaob_as2201_ref": "PCAOB AS 2201.42; PCAOB AS 2201.62",
+    "aicpa_soc2_tsc": "AICPA SOC 2 CC6.2; AICPA SOC 2 CC6.3",
+    "iso_27001_2022_annex_a": "A.5.18 Access rights; A.6.5 Responsibilities after termination; A.8.15 Logging",
+    "nist_sp800_53_rev5": "AC-2(3) Disable Accounts; AC-2(j) Account Review; PS-4 Personnel Termination",
+    "shared_responsibility_owner": "Customer (HRIS-to-IdP Deprovisioning, SSO Logs & UAR Owners)"
+  },
+  "three_lines_of_defense": [
+    {
+      "line_of_defense": "1LOD \u2014 Operations Remediation",
+      "designated_owner": "1LOD_REMEDIATE_2LOD_ESCALATE_3LOD_RETEST",
+      "mandate": "Remediate preventive control failure (enforce CI/CD SoD / HRIS-to-IdP revocation and complete UAR remediation for all flagged exception IDs)."
+    },
+    {
+      "line_of_defense": "2LOD \u2014 Tech Risk Monitoring / Appetite",
+      "designated_owner": "IT Risk & Compliance Governance",
+      "mandate": "Assess PCAOB AS 2201 severity & risk appetite breach; validate design of any claimed compensating controls; govern remediation SLA."
+    },
+    {
+      "line_of_defense": "3LOD / External Audit \u2014 Independent Re-Test",
+      "designated_owner": "Internal Audit & External ICFR Auditor",
+      "mandate": "Document Control/Significant Deficiency or Material Weakness; perform independent re-test on post-remediation operating population."
+    }
+  ],
+  "compensating_control_check": {
+    "applicable": true,
+    "evaluated": true,
+    "sufficient": false,
+    "verdict": "INSUFFICIENT_FAILS_PREVENTIVE_RIGOR",
+    "assessment": "Periodic User Access Reviews (UARs) and retrospective log reviews fail as compensating controls for active post-termination privileged logins: they do not prevent unauthorized authentication during the post-termination window, and bulk rubber-stamped approvals on dormant privileged accounts demonstrate the UAR itself failed to operate with sufficient precision.",
+    "note": ""
+  },
+  "evidence_metrics": {
+    "ipe_verdict": "VALID_IPE",
+    "classification": "CONTROL_OPERATING_EXCEPTION",
+    "expected_source_count": 200,
+    "reported_ipe_count": 200,
+    "checksum_match": true,
+    "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
+    "dropped_record_count": 0,
+    "dropped_record_ids": [],
+    "exception_count": 27,
+    "exception_ids": [
+      "AUTH-PT-01-02",
+      "AUTH-PT-01-06",
+      "AUTH-PT-01-12",
+      "AUTH-PT-02-02",
+      "AUTH-PT-02-06",
+      "AUTH-PT-02-12",
+      "AUTH-PT-03-02",
+      "AUTH-PT-03-06",
+      "AUTH-PT-03-12",
+      "AUTH-PT-04-02",
+      "AUTH-PT-04-06",
+      "AUTH-PT-04-12",
+      "AUTH-PT-05-02",
+      "AUTH-PT-05-06",
+      "AUTH-PT-05-12",
+      "UAR-2026-Q4:ACCT-DORMANT-01",
+      "UAR-2026-Q4:ACCT-DORMANT-02",
+      "UAR-2026-Q4:ACCT-DORMANT-03",
+      "UAR-2026-Q4:ACCT-DORMANT-04",
+      "UAR-2026-Q4:ACCT-DORMANT-05",
+      "UAR-2026-Q4:ACCT-DORMANT-06",
+      "UAR-2026-Q4:ACCT-DORMANT-07",
+      "UAR-2026-Q4:ACCT-DORMANT-08",
+      "UAR-2026-Q4:ACCT-DORMANT-09",
+      "UAR-2026-Q4:ACCT-DORMANT-10",
+      "UAR-2026-Q4:ACCT-DORMANT-11",
+      "UAR-2026-Q4:ACCT-DORMANT-12"
+    ],
+    "root_cause_code": "POST_TERM_ACCESS_AND_BULK_DORMANT_UAR"
+  }
+}
