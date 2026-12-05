@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
 import time
 from collections.abc import Callable
@@ -53,10 +54,14 @@ def _prompt_choice(
 
 
 def _save_csv(csv_path: Path, fieldnames: list[str], rows: list[dict[str, str]]) -> None:
-    with csv_path.open("w", encoding="utf-8", newline="") as handle:
+    tmp_path = csv_path.with_suffix(".csv.tmp")
+    with tmp_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp_path, csv_path)
 
 
 def run_interactive_review(

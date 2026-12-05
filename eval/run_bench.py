@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -390,7 +391,15 @@ def _call_openai_compatible(
         try:
             with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            return str(data["choices"][0]["message"]["content"])
+            if isinstance(data, dict) and data.get("error"):
+                raise RuntimeError(f"LLM API returned error payload: {data['error']}")
+            choices = data.get("choices") if isinstance(data, dict) else None
+            if not choices or not isinstance(choices, list):
+                raise RuntimeError(f"LLM API response missing choices: {data!r}")
+            content = choices[0].get("message", {}).get("content")
+            if content is None:
+                raise RuntimeError("LLM API returned null message content")
+            return str(content)
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
             if exc.code in {429, 502, 503, 504} and attempt < max_attempts - 1:
@@ -404,7 +413,14 @@ def _call_openai_compatible(
                 time.sleep(delay)
                 continue
             raise RuntimeError(f"LLM API HTTP {exc.code}: {detail}") from exc
-        except (TimeoutError, urllib.error.URLError, json.JSONDecodeError) as exc:
+        except (
+            TimeoutError,
+            urllib.error.URLError,
+            json.JSONDecodeError,
+            http.client.HTTPException,
+            OSError,
+            RuntimeError,
+        ) as exc:
             if attempt < max_attempts - 1:
                 time.sleep(2 ** (attempt + 1))
                 continue
@@ -425,6 +441,7 @@ def run_benchmark(
     base_url: str | None = None,
     api_key: str | None = None,
     limit: int | None = None,
+    resume_from: Path | None = None,
 ) -> dict[str, Any]:
     """Execute benchmark across packets in packets_dir and write logs + predictions JSONL."""
     if regime not in REGIMES:
@@ -437,13 +454,31 @@ def run_benchmark(
         raise FileNotFoundError(f"No packet JSON files found in {packets_dir}")
 
     logs_dir.mkdir(parents=True, exist_ok=True)
-    run_stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    mode_tag = "dryrun" if dry_run_deterministic else re.sub(r"[^a-zA-Z0-9_-]", "_", model)
-    run_id = f"{regime}_{mode_tag}_{run_stamp}"
-
-    raw_log_path = logs_dir / f"{run_id}_raw.jsonl"
-    pred_path = output_predictions or (logs_dir / f"{run_id}_predictions.jsonl")
-    pred_path.parent.mkdir(parents=True, exist_ok=True)
+    completed_ids: set[str] = set()
+    if resume_from is not None:
+        if not resume_from.exists():
+            raise FileNotFoundError(f"Resume predictions file not found: {resume_from}")
+        pred_path = resume_from
+        if pred_path.name.endswith("_predictions.jsonl"):
+            run_id = pred_path.name[: -len("_predictions.jsonl")]
+        else:
+            run_id = pred_path.stem
+        raw_log_path = pred_path.parent / f"{run_id}_raw.jsonl"
+        for line in pred_path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped:
+                rec = json.loads(stripped)
+                if rec.get("packet_id"):
+                    completed_ids.add(str(rec["packet_id"]))
+    else:
+        run_stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        mode_tag = "dryrun" if dry_run_deterministic else re.sub(r"[^a-zA-Z0-9_-]", "_", model)
+        run_id = f"{regime}_{mode_tag}_{run_stamp}"
+        raw_log_path = logs_dir / f"{run_id}_raw.jsonl"
+        pred_path = output_predictions or (logs_dir / f"{run_id}_predictions.jsonl")
+        pred_path.parent.mkdir(parents=True, exist_ok=True)
+        pred_path.write_text("", encoding="utf-8")
+        raw_log_path.write_text("", encoding="utf-8")
 
     resolved_base_url = base_url or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
     resolved_api_key = api_key or os.environ.get("OPENAI_API_KEY", "")
@@ -453,9 +488,7 @@ def run_benchmark(
             "OPENAI_API_KEY (or --api-key) is required unless --dry-run-deterministic is passed."
         )
 
-    pred_path.write_text("", encoding="utf-8")
-    raw_log_path.write_text("", encoding="utf-8")
-
+    evaluated_now = 0
     with (
         pred_path.open("a", encoding="utf-8") as pred_fh,
         raw_log_path.open("a", encoding="utf-8") as raw_fh,
@@ -463,7 +496,14 @@ def run_benchmark(
         for pfile in packet_files:
             packet = json.loads(pfile.read_text(encoding="utf-8"))
             packet_id = str(packet["packet_id"])
-            duckdb_report = run_duckdb_crosscheck(packet, duckdb_path)
+            if packet_id in completed_ids:
+                continue
+
+            duckdb_report = (
+                run_duckdb_crosscheck(packet, duckdb_path)
+                if (regime == "duckdb_tool" or dry_run_deterministic)
+                else {}
+            )
 
             system_prompt, user_prompt = build_prompt_for_packet(
                 packet,
@@ -478,14 +518,22 @@ def run_benchmark(
                 parsed = _deterministic_dry_run_predict(packet, regime, duckdb_report)
                 raw_output = json.dumps(parsed)
             else:
-                raw_output = _call_openai_compatible(
-                    base_url=resolved_base_url,
-                    api_key=resolved_api_key,
-                    model=model,
-                    system_prompt=system_prompt,
-                    user_prompt=user_prompt,
-                )
-                parsed = _extract_json_object(raw_output)
+                last_parse_err: Exception | None = None
+                for _parse_try in range(2):
+                    raw_output = _call_openai_compatible(
+                        base_url=resolved_base_url,
+                        api_key=resolved_api_key,
+                        model=model,
+                        system_prompt=system_prompt,
+                        user_prompt=user_prompt,
+                    )
+                    try:
+                        parsed = _extract_json_object(raw_output)
+                        break
+                    except ValueError as exc:
+                        last_parse_err = exc
+                else:
+                    raise ValueError(f"Packet {packet_id}: {last_parse_err}") from last_parse_err
 
             prediction_record = {
                 "packet_id": packet_id,
@@ -520,11 +568,13 @@ def run_benchmark(
             pred_fh.flush()
             raw_fh.write(json.dumps(raw_log_record) + "\n")
             raw_fh.flush()
+            evaluated_now += 1
 
     return {
         "run_id": run_id,
         "regime": regime,
-        "packets_evaluated": len(packet_files),
+        "packets_evaluated": evaluated_now,
+        "total_packets_in_run": len(completed_ids) + evaluated_now,
         "predictions_path": str(pred_path),
         "raw_log_path": str(raw_log_path),
     }
@@ -551,6 +601,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base-url", type=str, default=None)
     parser.add_argument("--api-key", type=str, default=None)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--resume", type=Path, default=None, help="Resume an interrupted *_predictions.jsonl file.")
     args = parser.parse_args(argv)
 
     summary = run_benchmark(
@@ -564,6 +615,7 @@ def main(argv: list[str] | None = None) -> int:
         base_url=args.base_url,
         api_key=args.api_key,
         limit=args.limit,
+        resume_from=args.resume,
     )
     print(json.dumps(summary, indent=2))
     return 0

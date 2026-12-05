@@ -18,6 +18,10 @@ if str(ROOT) not in sys.path:
 from traps.engine import compute_sorted_sha256  # noqa: E402
 
 
+def _quote_ident(ident: str) -> str:
+    return '"' + ident.replace('"', '""') + '"'
+
+
 def verify_csv_pair(source_csv: Path, extract_csv: Path, key_column: str) -> dict[str, Any]:
     """Run 4-stage IPE tie-out (count, distinct PKs, EXCEPT diff, sorted SHA-256) on two CSV files."""
     if not source_csv.exists():
@@ -25,10 +29,10 @@ def verify_csv_pair(source_csv: Path, extract_csv: Path, key_column: str) -> dic
     if not extract_csv.exists():
         raise FileNotFoundError(f"Extract CSV not found: {extract_csv}")
 
-    with source_csv.open("r", encoding="utf-8", newline="") as handle:
+    with source_csv.open("r", encoding="utf-8-sig", newline="") as handle:
         src_reader = csv.DictReader(handle)
         src_cols = list(src_reader.fieldnames or [])
-    with extract_csv.open("r", encoding="utf-8", newline="") as handle:
+    with extract_csv.open("r", encoding="utf-8-sig", newline="") as handle:
         ext_reader = csv.DictReader(handle)
         ext_cols = list(ext_reader.fieldnames or [])
 
@@ -44,27 +48,28 @@ def verify_csv_pair(source_csv: Path, extract_csv: Path, key_column: str) -> dic
         con.execute(f"CREATE TABLE src AS SELECT * FROM read_csv_auto('{src_esc}', header=true)")
         con.execute(f"CREATE TABLE ext AS SELECT * FROM read_csv_auto('{ext_esc}', header=true)")
 
+        q_key = _quote_ident(key_column)
         src_count = int(con.execute("SELECT COUNT(*) FROM src").fetchone()[0])
         ext_count = int(con.execute("SELECT COUNT(*) FROM ext").fetchone()[0])
-        src_distinct = int(con.execute(f'SELECT COUNT(DISTINCT "{key_column}") FROM src').fetchone()[0])
-        ext_distinct = int(con.execute(f'SELECT COUNT(DISTINCT "{key_column}") FROM ext').fetchone()[0])
+        src_distinct = int(con.execute(f"SELECT COUNT(DISTINCT {q_key}) FROM src").fetchone()[0])
+        ext_distinct = int(con.execute(f"SELECT COUNT(DISTINCT {q_key}) FROM ext").fetchone()[0])
 
         shared_cols = [c for c in src_cols if c in ext_cols]
-        col_list = ", ".join(f'"{c}"' for c in shared_cols)
+        col_list = ", ".join(_quote_ident(c) for c in shared_cols)
 
         missing_keys = [
             str(r[0])
             for r in con.execute(
-                f'SELECT DISTINCT CAST("{key_column}" AS VARCHAR) FROM src '
-                f'EXCEPT SELECT DISTINCT CAST("{key_column}" AS VARCHAR) FROM ext '
+                f"SELECT DISTINCT CAST({q_key} AS VARCHAR) FROM src "
+                f"EXCEPT SELECT DISTINCT CAST({q_key} AS VARCHAR) FROM ext "
                 f"ORDER BY 1"
             ).fetchall()
         ]
         extra_keys = [
             str(r[0])
             for r in con.execute(
-                f'SELECT DISTINCT CAST("{key_column}" AS VARCHAR) FROM ext '
-                f'EXCEPT SELECT DISTINCT CAST("{key_column}" AS VARCHAR) FROM src '
+                f"SELECT DISTINCT CAST({q_key} AS VARCHAR) FROM ext "
+                f"EXCEPT SELECT DISTINCT CAST({q_key} AS VARCHAR) FROM src "
                 f"ORDER BY 1"
             ).fetchall()
         ]

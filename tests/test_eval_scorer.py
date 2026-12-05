@@ -373,3 +373,54 @@ def test_smoke_runner_end_to_end_plumbing(tmp_path: Path) -> None:
         metrics = json.loads(metrics_out.read_text(encoding="utf-8"))
         assert metrics["total_packets"] == 49
         assert math.isclose(metrics["gate1_fcar"], expected_fcar, abs_tol=1e-6)
+
+
+def test_runner_resume_and_control_char_json(tmp_path: Path) -> None:
+    """Verify --resume skips completed packets and _extract_json_object handles unescaped control chars."""
+    from eval.run_bench import _extract_json_object, run_benchmark
+
+    parsed = _extract_json_object('{"gate1_ipe_verdict": "VALID_IPE", "evidence_basis": "line1\nline2"}')
+    assert parsed["gate1_ipe_verdict"] == "VALID_IPE"
+    assert "line2" in parsed["evidence_basis"]
+
+    logs_dir = tmp_path / "logs"
+    first = run_benchmark(
+        regime="duckdb_tool",
+        packets_dir=ROOT / "eval" / "packets",
+        logs_dir=logs_dir,
+        duckdb_path=ROOT / "db" / "itgc_audit.duckdb",
+        dry_run_deterministic=True,
+        limit=2,
+    )
+    assert first["packets_evaluated"] == 2
+    pred_path = Path(first["predictions_path"])
+
+    resumed = run_benchmark(
+        regime="duckdb_tool",
+        packets_dir=ROOT / "eval" / "packets",
+        logs_dir=logs_dir,
+        duckdb_path=ROOT / "db" / "itgc_audit.duckdb",
+        dry_run_deterministic=True,
+        limit=5,
+        resume_from=pred_path,
+    )
+    assert resumed["packets_evaluated"] == 3
+    assert resumed["total_packets_in_run"] == 5
+    rows = [json.loads(line) for line in pred_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(rows) == 5
+    assert len({r["packet_id"] for r in rows}) == 5
+
+
+def test_verify_extract_handles_utf8_bom(tmp_path: Path) -> None:
+    """Verify BYO-CSV tie-out accepts UTF-8 BOM Excel CSVs without key lookup errors."""
+    from traps.verify_extract import verify_csv_pair
+
+    src = tmp_path / "src.csv"
+    ext = tmp_path / "ext.csv"
+    csv_body = "emp_id,status\nE1,DISABLED\nE2,DISABLED\n"
+    src.write_text(csv_body, encoding="utf-8-sig")
+    ext.write_text(csv_body, encoding="utf-8-sig")
+
+    result = verify_csv_pair(src, ext, "emp_id")
+    assert result["ipe_verdict"] == "VALID_IPE"
+    assert result["source_count"] == 2
