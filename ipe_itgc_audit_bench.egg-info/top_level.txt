@@ -1,5 +1,0 @@
-db
-eval
-memos
-traps
-workpapers
