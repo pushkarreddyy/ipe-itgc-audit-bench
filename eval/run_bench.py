@@ -362,27 +362,30 @@ def _call_openai_compatible(
     model: str,
     system_prompt: str,
     user_prompt: str,
+    max_tokens: int | None = None,
     timeout_seconds: int = 120,
 ) -> str:
     """Call an OpenAI-compatible /chat/completions endpoint using Python stdlib."""
     url = base_url.rstrip("/") + "/chat/completions"
-    body = json.dumps(
-        {
-            "model": model,
-            "temperature": 0,
-            "seed": 42,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-        }
-    ).encode("utf-8")
+    payload_dict: dict[str, Any] = {
+        "model": model,
+        "temperature": 0,
+        "seed": 42,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    if max_tokens is not None:
+        payload_dict["max_tokens"] = max_tokens
+    body = json.dumps(payload_dict).encode("utf-8")
     req = urllib.request.Request(
         url,
         data=body,
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
+            "User-Agent": "ipe-itgc-audit-bench/1.0",
         },
         method="POST",
     )
@@ -441,6 +444,7 @@ def run_benchmark(
     base_url: str | None = None,
     api_key: str | None = None,
     limit: int | None = None,
+    max_tokens: int | None = None,
     resume_from: Path | None = None,
 ) -> dict[str, Any]:
     """Execute benchmark across packets in packets_dir and write logs + predictions JSONL."""
@@ -526,6 +530,7 @@ def run_benchmark(
                         model=model,
                         system_prompt=system_prompt,
                         user_prompt=user_prompt,
+                        max_tokens=max_tokens,
                     )
                     try:
                         parsed = _extract_json_object(raw_output)
@@ -601,6 +606,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base-url", type=str, default=None)
     parser.add_argument("--api-key", type=str, default=None)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--max-tokens", type=int, default=None)
     parser.add_argument("--resume", type=Path, default=None, help="Resume an interrupted *_predictions.jsonl file.")
     args = parser.parse_args(argv)
 
@@ -615,6 +621,7 @@ def main(argv: list[str] | None = None) -> int:
         base_url=args.base_url,
         api_key=args.api_key,
         limit=args.limit,
+        max_tokens=args.max_tokens,
         resume_from=args.resume,
     )
     print(json.dumps(summary, indent=2))
