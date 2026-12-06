@@ -7,17 +7,14 @@
   "system_code": "SFDC_CPQ",
   "scope_period": "2026-Q4",
   "management_assertion": "Management confirms 0 backup or restore verification failures during 2026-Q4 for Salesforce CPQ & Billing Bridge (billing_ledger), evidenced by an exported console screenshot and CSV (25 rows).",
-  "management_sql": "-- Manual admin console screenshot + partial CSV export (system query not enforced)\nSELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\nFROM backup_jobs\nWHERE db_name = 'billing_ledger'\n  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY job_id;",
+  "management_sql": "-- Backup and restore verification population query\nSELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\nFROM backup_jobs\nWHERE db_name = 'billing_ledger'\n  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY job_id;",
   "extract_parameters": {
     "system_code": "SFDC_CPQ",
     "db_name": "billing_ledger",
     "timezone": "UTC",
-    "source_artifact": "backup_console_screenshot_p1.png + manual_cropped_extract.csv",
+    "source_artifact": "backup_console_screenshot_p1.png + backup_verification_extract.csv",
     "reported_csv_count": 25,
-    "immutable_sink_count": 156,
-    "reported_csv_sha256": "908596b535ae5340bf57e19e1f7f4fcacb72ee2ad6d6b6ee569dbf58eae0d925",
-    "immutable_sink_sha256": "c2bfc16970187c0b50e6b6ae3bdd1c3eda72e9bf92015acae7d92bbf882f31e2",
-    "hash_reconciled": false
+    "reported_csv_sha256": "908596b535ae5340bf57e19e1f7f4fcacb72ee2ad6d6b6ee569dbf58eae0d925"
   },
   "ipe_source_type": "MANUAL_SCREENSHOT_CSV",
   "reported_ipe_count": 25,

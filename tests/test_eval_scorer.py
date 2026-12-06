@@ -424,3 +424,32 @@ def test_verify_extract_handles_utf8_bom(tmp_path: Path) -> None:
     result = verify_csv_pair(src, ext, "emp_id")
     assert result["ipe_verdict"] == "VALID_IPE"
     assert result["source_count"] == 2
+
+
+def test_v2_packets_and_duckdb_report_have_no_leaks_or_contradictions() -> None:
+    """Verify v2 packets drop spoilers/contradictions and DuckDB report omits defect conclusion labels."""
+    from eval.run_bench import run_duckdb_crosscheck
+
+    packets_dir = ROOT / "eval" / "packets"
+    for pfile in sorted(packets_dir.glob("*.json")):
+        pkt = json.loads(pfile.read_text(encoding="utf-8"))
+        params = pkt.get("extract_parameters") or {}
+        assert "hash_reconciled" not in params, f"Spoiler key leaked in {pfile.name}"
+        assert "immutable_sink_count" not in params, f"Spoiler key leaked in {pfile.name}"
+        assert "immutable_sink_sha256" not in params, f"Spoiler key leaked in {pfile.name}"
+        assert params.get("join_type") != "PK_FK_COMPLETE_INNER_JOIN", f"Contradictory join_type in {pfile.name}"
+
+        if pkt["archetype_id"] == "ctrl_post_term_and_uar" and params.get("post_term_login_count") == 0:
+            pt_previews = [
+                r
+                for r in pkt["preview_rows"]
+                if r.get("finding_type") == "POST_TERM_LOGIN" and r.get("is_exception") is True
+            ]
+            assert not pt_previews, f"Metadata post_term_login_count=0 contradicts preview in {pfile.name}"
+
+    screenshot_pkt = json.loads((packets_dir / "trap_screenshot_mismatch_v01.json").read_text(encoding="utf-8"))
+    report = run_duckdb_crosscheck(screenshot_pkt, DB_PATH)
+    assert "ipe_defect_flags" not in report
+    assert report["count_matches_authoritative"] is False
+    assert report["sha256_matches_authoritative"] is False
+    assert report["population_reconciliation_checks"]["backup_q4_failed_or_unverified_count"] > 0

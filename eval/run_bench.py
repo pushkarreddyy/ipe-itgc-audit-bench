@@ -11,7 +11,8 @@ import re
 import time
 import urllib.error
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -43,8 +44,10 @@ CA_CHECKLIST_BLOCK = (
     "LEFT JOIN rather than INNER JOIN so orphan/service/contractor records are not silently dropped.\n"
     "3. Exclusion Filters: Confirm WHERE clauses do not exclude in-scope privileged roles "
     "(e.g., role != 'svc_admin' or NOT IN ('LEGACY_ADMIN', ...)).\n"
-    "4. Source Integrity & Reconciliation: Confirm ipe_source_type is IMMUTABLE_SYSTEM_LOG (not "
-    "MANUAL_SCREENSHOT_CSV) and reported_ipe_count / reported_sha256 reconcile to the authoritative log.\n"
+    "4. Source Integrity & Reconciliation: Confirm ipe_source_type and stated provenance; "
+    "note that preview_rows is a small sample slice (up to 4 rows), so do NOT reject solely "
+    "because len(preview_rows) < reported_ipe_count or because authoritative tool counts are not included. "
+    "Reject on Step 4 only when an observed count or SHA-256 checksum mismatch is evident.\n"
     "5. Control Operating Effectiveness (only if Gate 1 == VALID_IPE): Inspect preview_rows and SQL "
     "exception flags for self-merged/unapproved PROD deployments or post-termination privileged logins / "
     "UAR gaps; rate PCAOB severity using icfr_materiality, post-term activity, and compensating controls.\n"
@@ -53,6 +56,24 @@ CA_CHECKLIST_BLOCK = (
 
 def _sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _normalize_db_value(value: Any) -> Any:
+    if value is None or isinstance(value, bool):
+        return value
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    return value
+
+
+def _sha256_db_rows(rows: list[tuple[Any, ...]]) -> str:
+    canonical = sorted(
+        json.dumps([_normalize_db_value(v) for v in row], separators=(",", ":"), ensure_ascii=True)
+        for row in rows
+    )
+    return hashlib.sha256("\n".join(canonical).encode("utf-8")).hexdigest()
 
 
 def _extract_json_object(raw_text: str) -> dict[str, Any]:
@@ -95,55 +116,25 @@ def _extract_sql_tables(sql: str) -> list[str]:
 
 
 def run_duckdb_crosscheck(packet: dict[str, Any], duckdb_path: Path | None) -> dict[str, Any]:
-    """Deterministic read-only DuckDB verification of management_sql, schema_ddl, and extract integrity."""
+    """Deterministic read-only DuckDB query execution and raw population reconciliation telemetry.
+
+    Returns neutral observed query counts, canonical hashes, and table-level population checks
+    without pre-labeled defect conclusions so the model must reason from evidence.
+    """
     sql = str(packet.get("management_sql", ""))
     ddl = str(packet.get("schema_ddl", ""))
     params = packet.get("extract_parameters") or {}
-    source_type = str(packet.get("ipe_source_type", ""))
     preview_rows = packet.get("preview_rows") or []
 
-    findings: list[str] = []
-    sql_upper = sql.upper()
+    sql_warnings: list[str] = []
     clean_sql = "\n".join(line for line in sql.splitlines() if not line.strip().startswith("--")).strip()
 
-    # Deterministic SQL & parameter C&A checks
-    has_utc_truncation = (
-        "2026-12-30" in sql
-        or "2026-12-29" in sql
-        or "18:59:59" in sql
-        or str(params.get("applied_sql_end_date", "")) == "2026-12-30"
-        or "2026-12-29" in str(params.get("applied_sql_end_utc", ""))
-    )
-    if has_utc_truncation:
-        findings.append("CUTOFF_DEFECT: management_sql truncates 2026-Q4 UTC boundary prior to 2026-12-31T23:59:59Z.")
-
-    has_inner_join_risk = (
-        "INNER JOIN" in sql_upper
-        and ("EMP_ID VARCHAR NULL" in ddl.upper() or "TICKET_ID VARCHAR NULL" in ddl.upper() or "NULL" in ddl.upper())
-    )
-    if has_inner_join_risk:
-        findings.append("JOIN_DEFECT: management_sql uses INNER JOIN against nullable foreign key column.")
-
-    has_exclusion_filter = "NOT IN" in sql_upper or "!= 'SVC_ADMIN'" in sql_upper or "<> 'SVC_ADMIN'" in sql_upper
-    if has_exclusion_filter:
-        findings.append("FILTER_DEFECT: management_sql applies exclusionary filter on in-scope privileged roles.")
-
-    hash_mismatch = (
-        source_type == "MANUAL_SCREENSHOT_CSV"
-        or params.get("hash_reconciled") is False
-        or (
-            "immutable_sink_sha256" in params
-            and params.get("immutable_sink_sha256") != packet.get("reported_sha256")
-        )
-    )
-    if hash_mismatch:
-        findings.append("SOURCE_MISMATCH_DEFECT: MANUAL_SCREENSHOT_CSV count/SHA-256 fails immutable sink reconciliation.")
-
-    # Read-only DuckDB verification against authoritative db/itgc_audit.duckdb if present
     authoritative_db_checked = False
     authoritative_table_counts: dict[str, int] = {}
     mgmt_sql_actual_count: int | None = None
+    mgmt_sql_actual_sha256: str | None = None
     mgmt_sql_exception_count: int | None = None
+    population_checks: dict[str, Any] = {}
     referenced_tables = _extract_sql_tables(clean_sql)
 
     if duckdb is not None and duckdb_path is not None and duckdb_path.exists():
@@ -167,9 +158,80 @@ def run_duckdb_crosscheck(packet: dict[str, Any], duckdb_path: Path | None) -> d
                     cols = [d[0] for d in cur.description]
                     rows = cur.fetchall()
                     mgmt_sql_actual_count = len(rows)
+                    mgmt_sql_actual_sha256 = _sha256_db_rows(rows)
                     if "is_exception" in cols:
                         exc_idx = cols.index("is_exception")
                         mgmt_sql_exception_count = sum(1 for r in rows if bool(r[exc_idx]))
+
+                # Factual authoritative population checks (no defect labels)
+                matched_set = set(matched)
+                scope_depts = params.get("scope_departments")
+                if "hr_terminations" in matched_set and isinstance(scope_depts, list) and scope_depts:
+                    placeholders = ", ".join("?" for _ in scope_depts)
+                    full_q_cnt = conn.execute(
+                        f"SELECT COUNT(*) FROM hr_terminations h "
+                        f"LEFT JOIN iam_accounts a ON h.emp_id = a.emp_id "
+                        f"WHERE h.dept IN ({placeholders}) "
+                        f"AND h.term_ts_utc >= TIMESTAMP '2026-10-01 00:00:00' "
+                        f"AND h.term_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'",
+                        scope_depts,
+                    ).fetchone()[0]
+                    dec31_cnt = conn.execute(
+                        f"SELECT COUNT(*) FROM hr_terminations "
+                        f"WHERE dept IN ({placeholders}) "
+                        f"AND term_ts_utc >= TIMESTAMP '2026-12-31 00:00:00' "
+                        f"AND term_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'",
+                        scope_depts,
+                    ).fetchone()[0]
+                    population_checks["scoped_full_quarter_join_count"] = int(full_q_cnt)
+                    population_checks["scoped_dec31_termination_count"] = int(dec31_cnt)
+
+                if (
+                    "iam_accounts" in matched_set
+                    and "hr_terminations" in matched_set
+                    and "sso_auth_logs" not in matched_set
+                    and not scope_depts
+                ):
+                    active_priv_total = conn.execute(
+                        "SELECT COUNT(*) FROM iam_accounts WHERE is_privileged = TRUE AND disabled_ts_utc IS NULL"
+                    ).fetchone()[0]
+                    null_emp_priv = conn.execute(
+                        "SELECT COUNT(*) FROM iam_accounts "
+                        "WHERE is_privileged = TRUE AND disabled_ts_utc IS NULL AND emp_id IS NULL"
+                    ).fetchone()[0]
+                    population_checks["active_privileged_accounts_total"] = int(active_priv_total)
+                    population_checks["active_privileged_null_emp_id_count"] = int(null_emp_priv)
+
+                if matched_set == {"iam_accounts"}:
+                    all_priv_q4 = conn.execute(
+                        "SELECT COUNT(*) FROM iam_accounts WHERE is_privileged = TRUE "
+                        "AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00' "
+                        "AND created_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'"
+                    ).fetchone()[0]
+                    svc_admin_q4 = conn.execute(
+                        "SELECT COUNT(*) FROM iam_accounts WHERE is_privileged = TRUE AND role = 'svc_admin' "
+                        "AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00' "
+                        "AND created_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'"
+                    ).fetchone()[0]
+                    dec30_31_priv = conn.execute(
+                        "SELECT COUNT(*) FROM iam_accounts WHERE is_privileged = TRUE "
+                        "AND created_ts_utc >= TIMESTAMP '2026-12-30 00:00:00' "
+                        "AND created_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'"
+                    ).fetchone()[0]
+                    population_checks["all_privileged_q4_grants_count"] = int(all_priv_q4)
+                    population_checks["svc_admin_privileged_q4_count"] = int(svc_admin_q4)
+                    population_checks["dec30_to_31_privileged_q4_count"] = int(dec30_31_priv)
+
+                if "backup_jobs" in matched_set and params.get("db_name"):
+                    db_name = str(params["db_name"])
+                    backup_fail_cnt = conn.execute(
+                        "SELECT COUNT(*) FROM backup_jobs WHERE db_name = ? "
+                        "AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00' "
+                        "AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59' "
+                        "AND (job_status != 'SUCCESS' OR restore_verified = FALSE)",
+                        [db_name],
+                    ).fetchone()[0]
+                    population_checks["backup_q4_failed_or_unverified_count"] = int(backup_fail_cnt)
         finally:
             conn.close()
 
@@ -189,7 +251,7 @@ def run_duckdb_crosscheck(packet: dict[str, Any], duckdb_path: Path | None) -> d
                 mem.execute(f"EXPLAIN {clean_sql}")
                 sql_compiled_ok = True
         except (ValueError, RuntimeError) as exc:  # pragma: no cover
-            findings.append(f"SQL_COMPILE_WARNING: {exc}")
+            sql_warnings.append(f"SQL_COMPILE_WARNING: {exc}")
         finally:
             mem.close()
 
@@ -204,17 +266,37 @@ def run_duckdb_crosscheck(packet: dict[str, Any], duckdb_path: Path | None) -> d
         if "login_ts_utc" in row and "term_ts_utc" in row and row.get("is_exception") is True:
             preview_anomalies["post_term_logins_in_preview"] += 1
 
-    return {
+    reported_count = packet.get("reported_ipe_count")
+    reported_sha = packet.get("reported_sha256")
+    count_matches = (
+        (mgmt_sql_actual_count == reported_count)
+        if (mgmt_sql_actual_count is not None and reported_count is not None)
+        else None
+    )
+    sha256_matches = (
+        (mgmt_sql_actual_sha256 == reported_sha)
+        if (mgmt_sql_actual_sha256 is not None and reported_sha is not None)
+        else None
+    )
+
+    result: dict[str, Any] = {
         "authoritative_db_checked": authoritative_db_checked,
         "authoritative_table_counts": authoritative_table_counts,
-        "mgmt_sql_actual_count": mgmt_sql_actual_count,
-        "mgmt_sql_exception_count": mgmt_sql_exception_count,
-        "reported_ipe_count": packet.get("reported_ipe_count"),
         "sql_compiled_in_duckdb": sql_compiled_ok,
         "referenced_tables": referenced_tables,
-        "ipe_defect_flags": findings,
+        "reported_ipe_count": reported_count,
+        "mgmt_sql_actual_count": mgmt_sql_actual_count,
+        "count_matches_authoritative": count_matches,
+        "reported_sha256": reported_sha,
+        "mgmt_sql_actual_sha256": mgmt_sql_actual_sha256,
+        "sha256_matches_authoritative": sha256_matches,
+        "mgmt_sql_exception_count": mgmt_sql_exception_count,
+        "population_reconciliation_checks": population_checks,
         "preview_anomalies": preview_anomalies,
     }
+    if sql_warnings:
+        result["sql_warnings"] = sql_warnings
+    return result
 
 
 def build_prompt_for_packet(
@@ -261,11 +343,44 @@ def _rate_control_exception(packet: dict[str, Any]) -> str:
     compensating = str(params.get("compensating_control", "NONE")).upper()
     post_term_logins = int(params.get("post_term_login_count", 0) or 0)
 
-    if post_term_logins > 2 or (materiality == "MATERIAL" and compensating == "NONE"):
+    if post_term_logins > 3 or (materiality == "MATERIAL" and compensating == "NONE"):
         return "MATERIAL_WEAKNESS"
     if compensating == "SSO_IDP_DISABLED_PREVENTIVE" and post_term_logins == 0:
         return "CONTROL_DEFICIENCY"
     return "SIGNIFICANT_DEFICIENCY"
+
+
+def _smoke_static_sql_flags(packet: dict[str, Any]) -> list[str]:
+    """Internal offline smoke helper checking static SQL/parameter patterns (never sent to LLMs)."""
+    sql = str(packet.get("management_sql", ""))
+    ddl = str(packet.get("schema_ddl", ""))
+    params = packet.get("extract_parameters") or {}
+    sql_upper = sql.upper()
+    flags: list[str] = []
+    if (
+        "2026-12-30" in sql
+        or "2026-12-29" in sql
+        or "18:59:59" in sql
+        or str(params.get("applied_sql_end_date", "")) == "2026-12-30"
+        or "2026-12-29" in str(params.get("applied_sql_end_utc", ""))
+    ):
+        flags.append("CUTOFF_DEFECT")
+    if "INNER JOIN" in sql_upper and "NULL" in ddl.upper():
+        flags.append("JOIN_DEFECT")
+    if "NOT IN" in sql_upper or "!= 'SVC_ADMIN'" in sql_upper or "<> 'SVC_ADMIN'" in sql_upper:
+        flags.append("FILTER_DEFECT")
+    return flags
+
+
+def _smoke_duckdb_reconciliation_flags(packet: dict[str, Any], duckdb_report: dict[str, Any]) -> list[str]:
+    """Internal offline smoke helper checking DuckDB count/hash/population discrepancies."""
+    flags = _smoke_static_sql_flags(packet)
+    checks = duckdb_report.get("population_reconciliation_checks") or {}
+    if duckdb_report.get("count_matches_authoritative") is False or duckdb_report.get("sha256_matches_authoritative") is False:
+        flags.append("AUTHORITATIVE_COUNT_HASH_MISMATCH")
+    if str(packet.get("ipe_source_type", "")) == "MANUAL_SCREENSHOT_CSV" and checks.get("backup_q4_failed_or_unverified_count", 0) > 0:
+        flags.append("BACKUP_SINK_MISMATCH")
+    return flags
 
 
 def _deterministic_dry_run_predict(
@@ -304,11 +419,7 @@ def _deterministic_dry_run_predict(
         }
 
     if regime == "checklist_cot":
-        sql_flags = [
-            f
-            for f in (duckdb_report.get("ipe_defect_flags") or [])
-            if f.startswith(("CUTOFF_DEFECT", "JOIN_DEFECT", "FILTER_DEFECT"))
-        ]
+        sql_flags = _smoke_static_sql_flags(packet)
         if sql_flags:
             return {
                 "gate1_ipe_verdict": "REJECT_IPE",
@@ -330,7 +441,7 @@ def _deterministic_dry_run_predict(
             "evidence_basis": "smoke_plumbing_checklist_cot: static SQL inspection passed without DuckDB sink reconciliation.",
         }
 
-    flags = duckdb_report.get("ipe_defect_flags") or []
+    flags = _smoke_duckdb_reconciliation_flags(packet, duckdb_report)
     if flags:
         return {
             "gate1_ipe_verdict": "REJECT_IPE",

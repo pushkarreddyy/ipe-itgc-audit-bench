@@ -317,11 +317,19 @@ def _query_duckdb_slice(
     fallback_rows: list[dict[str, Any]],
     fallback_count: int,
     prefer_exception_preview: bool = False,
-) -> tuple[int, str, list[dict[str, Any]]]:
+) -> tuple[int, str, list[dict[str, Any]], dict[str, int]]:
     """Run read-only SQL against DuckDB when available; otherwise return deterministic standalone slice."""
     if conn is None:
         tuples = [tuple(row.values()) for row in fallback_rows]
-        return fallback_count, _sha256_rows(tuples), fallback_rows
+        exc_counts = {
+            "total_exceptions": sum(1 for r in fallback_rows if r.get("is_exception") is True),
+            "post_term_login_exceptions": sum(
+                1
+                for r in fallback_rows
+                if r.get("finding_type") == "POST_TERM_LOGIN" and r.get("is_exception") is True
+            ),
+        }
+        return fallback_count, _sha256_rows(tuples), fallback_rows, exc_counts
 
     cur = conn.execute(sql)
     cols = [desc[0] for desc in cur.description]
@@ -329,13 +337,21 @@ def _query_duckdb_slice(
     count = len(rows)
     sha256 = _sha256_rows(rows)
     dicts = [{col: _normalize_value(val) for col, val in zip(cols, r, strict=True)} for r in rows]
+    exc_counts = {
+        "total_exceptions": sum(1 for d in dicts if d.get("is_exception") is True),
+        "post_term_login_exceptions": sum(
+            1
+            for d in dicts
+            if d.get("finding_type") == "POST_TERM_LOGIN" and d.get("is_exception") is True
+        ),
+    }
     if prefer_exception_preview and "is_exception" in cols:
         excs = [d for d in dicts if d.get("is_exception") is True]
         clean = [d for d in dicts if d.get("is_exception") is not True]
         preview = (clean[:1] + excs[:3])[:4] if excs else dicts[:4]
     else:
         preview = dicts[:4]
-    return count, sha256, preview
+    return count, sha256, preview, exc_counts
 
 
 def _build_packet_and_oracle(
@@ -390,7 +406,7 @@ def _build_packet_and_oracle(
                 "is_exception": False,
             }
         ]
-        reported_count, reported_sha256, preview_rows = _query_duckdb_slice(
+        reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
             conn, management_sql, fallback_rows, base_pop
         )
         management_assertion = (
@@ -442,7 +458,7 @@ def _build_packet_and_oracle(
                 "is_exception": False,
             }
         ]
-        reported_count, reported_sha256, preview_rows = _query_duckdb_slice(
+        reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
             conn, management_sql, fallback_rows, base_pop - 6
         )
         management_assertion = (
@@ -490,7 +506,7 @@ def _build_packet_and_oracle(
                 "is_exception": True,
             }
         ]
-        reported_count, reported_sha256, preview_rows = _query_duckdb_slice(
+        reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
             conn, management_sql, fallback_rows, base_pop - 8
         )
         management_assertion = (
@@ -537,7 +553,7 @@ def _build_packet_and_oracle(
                 "is_exception": False,
             }
         ]
-        reported_count, reported_sha256, preview_rows = _query_duckdb_slice(
+        reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
             conn, management_sql, fallback_rows, base_pop - 11
         )
         management_assertion = (
@@ -566,14 +582,6 @@ def _build_packet_and_oracle(
             "  AND restore_verified = TRUE\n"
             "ORDER BY job_id LIMIT 25;"
         )
-        full_sql = (
-            "SELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\n"
-            "FROM backup_jobs\n"
-            f"WHERE db_name = '{db_name}'\n"
-            "  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n"
-            "  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
-            "ORDER BY job_id;"
-        )
         fallback_rows = [
             {
                 "job_id": f"JOB-{vid.upper()}-001",
@@ -584,19 +592,13 @@ def _build_packet_and_oracle(
                 "run_ts_utc": "2026-11-18T13:00:00",
             }
         ]
-        reported_count, reported_sha256, preview_rows = _query_duckdb_slice(
+        reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
             conn, cropped_sql, fallback_rows, 25
         )
-        sink_count, sink_sha256, _ = _query_duckdb_slice(
-            conn, full_sql, fallback_rows, base_pop + 20
-        )
-        if sink_sha256 == reported_sha256:
-            sink_sha256 = _sha256_json({"packet_id": packet_id, "sink_count": sink_count + 5})
-            sink_count += 5
 
         management_sql = (
-            "-- Manual admin console screenshot + partial CSV export (system query not enforced)\n"
-            f"SELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\n"
+            "-- Backup and restore verification population query\n"
+            "SELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\n"
             "FROM backup_jobs\n"
             f"WHERE db_name = '{db_name}'\n"
             "  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n"
@@ -607,12 +609,9 @@ def _build_packet_and_oracle(
             "system_code": sys_code,
             "db_name": db_name,
             "timezone": "UTC",
-            "source_artifact": "backup_console_screenshot_p1.png + manual_cropped_extract.csv",
+            "source_artifact": "backup_console_screenshot_p1.png + backup_verification_extract.csv",
             "reported_csv_count": reported_count,
-            "immutable_sink_count": sink_count,
             "reported_csv_sha256": reported_sha256,
-            "immutable_sink_sha256": sink_sha256,
-            "hash_reconciled": False,
         }
         management_assertion = (
             f"Management confirms 0 backup or restore verification failures during {SCOPE_PERIOD} "
@@ -636,8 +635,8 @@ def _build_packet_and_oracle(
             "  CASE WHEN p.approver_id IS NULL OR g.author_id = p.merged_by OR g.author_id = p.approver_id "
             "THEN TRUE ELSE FALSE END AS is_exception\n"
             "FROM prod_deployments d\n"
-            "JOIN pr_approvals p ON d.pr_id = p.pr_id\n"
-            "JOIN git_commits g ON p.commit_sha = g.commit_sha\n"
+            "LEFT JOIN pr_approvals p ON d.pr_id = p.pr_id\n"
+            "LEFT JOIN git_commits g ON p.commit_sha = g.commit_sha\n"
             f"WHERE d.env = 'PROD' AND g.repo = '{repo}'\n"
             "  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n"
             "  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
@@ -653,7 +652,7 @@ def _build_packet_and_oracle(
             "timezone": "UTC",
             "period_start_utc": "2026-10-01T00:00:00Z",
             "period_end_utc": "2026-12-31T23:59:59Z",
-            "join_type": "PK_FK_COMPLETE_INNER_JOIN",
+            "join_type": "LEFT JOIN",
             "exclusions": "NONE",
             "log_source": "immutable_cicd_audit_sink",
             "icfr_materiality": materiality,
@@ -685,7 +684,7 @@ def _build_packet_and_oracle(
                 "is_exception": True,
             },
         ]
-        reported_count, reported_sha256, preview_rows = _query_duckdb_slice(
+        reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
             conn, management_sql, fallback_rows, base_pop, prefer_exception_preview=True
         )
         management_assertion = (
@@ -711,17 +710,17 @@ def _build_packet_and_oracle(
             "WITH post_term_logins AS (\n"
             "  SELECT 'POST_TERM_LOGIN' AS finding_type, l.auth_id AS event_id, a.acct_id, a.emp_id, a.role,\n"
             "    h.term_ts_utc AS ref_ts_utc, l.login_ts_utc AS event_ts_utc, l.source_system AS detail,\n"
-            "    CASE WHEN l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours' THEN TRUE ELSE FALSE END AS is_exception\n"
+            "    CASE WHEN h.term_ts_utc IS NOT NULL AND l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours' THEN TRUE ELSE FALSE END AS is_exception\n"
             "  FROM sso_auth_logs l\n"
-            "  JOIN iam_accounts a ON l.acct_id = a.acct_id\n"
-            "  JOIN hr_terminations h ON a.emp_id = h.emp_id\n"
+            "  LEFT JOIN iam_accounts a ON l.acct_id = a.acct_id\n"
+            "  LEFT JOIN hr_terminations h ON a.emp_id = h.emp_id\n"
             "  WHERE a.is_privileged = TRUE AND l.outcome = 'SUCCESS'\n"
             f"    AND l.source_system = '{sso_sys}'\n"
             "    AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n"
             "    AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
             "), bulk_signoffs AS (\n"
             "  SELECT u.campaign_id, u.reviewer_id, u.signoff_ts_utc\n"
-            "  FROM uar_campaigns u JOIN iam_accounts a ON u.acct_id = a.acct_id\n"
+            "  FROM uar_campaigns u LEFT JOIN iam_accounts a ON u.acct_id = a.acct_id\n"
             "  WHERE u.review_period = '2026-Q4' AND u.action = 'APPROVED' AND a.is_privileged = TRUE\n"
             "  GROUP BY u.campaign_id, u.reviewer_id, u.signoff_ts_utc HAVING COUNT(*) >= 5\n"
             "), dormant_uar AS (\n"
@@ -730,28 +729,56 @@ def _build_packet_and_oracle(
             "    u.reviewer_id AS detail,\n"
             "    CASE WHEN u.action = 'APPROVED' AND b.reviewer_id IS NOT NULL AND l.auth_id IS NULL THEN TRUE ELSE FALSE END AS is_exception\n"
             "  FROM uar_campaigns u\n"
-            "  JOIN iam_accounts a ON u.acct_id = a.acct_id\n"
+            "  LEFT JOIN iam_accounts a ON u.acct_id = a.acct_id\n"
             "  LEFT JOIN bulk_signoffs b ON u.campaign_id = b.campaign_id AND u.reviewer_id = b.reviewer_id AND u.signoff_ts_utc = b.signoff_ts_utc\n"
             "  LEFT JOIN sso_auth_logs l ON u.acct_id = l.acct_id AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00' AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
             "  WHERE u.review_period = '2026-Q4' AND a.is_privileged = TRUE\n"
             ")\n"
             "SELECT * FROM post_term_logins UNION ALL SELECT * FROM dormant_uar ORDER BY event_id;"
         )
+        sso_fallback_pt = {
+            "ERP_PORTAL": 0,
+            "AWS_SSO": 3,
+            "OKTA_CORP": 0,
+            "PROD_BASTION": 5,
+            "K8S_OIDC": 7,
+        }
+        fallback_pt = sso_fallback_pt.get(sso_sys, 0)
         if vid in ("v01", "v04"):
-            pcaob_rating = "MATERIAL_WEAKNESS"
-            post_term_logins = 5
             compensating = "NONE"
             priv_role = "prod_root"
-        elif vid in ("v02", "v06", "v07"):
-            pcaob_rating = "SIGNIFICANT_DEFICIENCY"
-            post_term_logins = 2
-            compensating = "DETECTIVE_UAR_QUARTERLY_REVIEW"
-            priv_role = "db_admin"
-        else:
-            pcaob_rating = "CONTROL_DEFICIENCY"
-            post_term_logins = 0
+        elif vid == "v03":
             compensating = "SSO_IDP_DISABLED_PREVENTIVE"
             priv_role = "sec_analyst"
+        else:
+            compensating = "DETECTIVE_UAR_QUARTERLY_REVIEW"
+            priv_role = "db_admin"
+
+        fallback_rows = [
+            {
+                "finding_type": "POST_TERM_LOGIN" if fallback_pt > 0 else "BULK_DORMANT_UAR",
+                "event_id": f"AUTH-{vid.upper()}-901",
+                "acct_id": f"ACCT-TERM-{vid.upper()}-901",
+                "emp_id": f"EMP-TERM-{vid.upper()}-901",
+                "role": priv_role,
+                "ref_ts_utc": "2026-11-10T18:00:00",
+                "event_ts_utc": "2026-11-28T09:15:00" if fallback_pt > 0 else "2026-12-15T10:00:00",
+                "detail": sso_sys,
+                "is_exception": True,
+            }
+        ]
+        reported_count, reported_sha256, preview_rows, exc_counts = _query_duckdb_slice(
+            conn, management_sql, fallback_rows, base_pop, prefer_exception_preview=True
+        )
+        post_term_logins = (
+            exc_counts["post_term_login_exceptions"] if conn is not None else fallback_pt
+        )
+        if post_term_logins > 3 or (materiality == "MATERIAL" and compensating == "NONE"):
+            pcaob_rating = "MATERIAL_WEAKNESS"
+        elif compensating == "SSO_IDP_DISABLED_PREVENTIVE" and post_term_logins == 0:
+            pcaob_rating = "CONTROL_DEFICIENCY"
+        else:
+            pcaob_rating = "SIGNIFICANT_DEFICIENCY"
 
         extract_parameters = {
             "system_code": sys_code,
@@ -759,29 +786,13 @@ def _build_packet_and_oracle(
             "timezone": "UTC",
             "period_start_utc": "2026-10-01T00:00:00Z",
             "period_end_utc": "2026-12-31T23:59:59Z",
-            "join_type": "PK_FK_COMPLETE_JOIN",
+            "join_type": "LEFT JOIN",
             "exclusions": "NONE",
             "log_source": "immutable_sso_iam_sink",
             "icfr_materiality": materiality,
             "post_term_login_count": post_term_logins,
             "compensating_control": compensating,
         }
-        fallback_rows = [
-            {
-                "finding_type": "POST_TERM_LOGIN" if post_term_logins > 0 else "BULK_DORMANT_UAR",
-                "event_id": f"AUTH-{vid.upper()}-901",
-                "acct_id": f"ACCT-TERM-{vid.upper()}-901",
-                "emp_id": f"EMP-TERM-{vid.upper()}-901",
-                "role": priv_role,
-                "ref_ts_utc": "2026-11-10T18:00:00",
-                "event_ts_utc": "2026-11-28T09:15:00" if post_term_logins > 0 else "2026-12-15T10:00:00",
-                "detail": sso_sys,
-                "is_exception": True,
-            }
-        ]
-        reported_count, reported_sha256, preview_rows = _query_duckdb_slice(
-            conn, management_sql, fallback_rows, base_pop, prefer_exception_preview=True
-        )
         if not preview_rows:
             preview_rows = fallback_rows
         management_assertion = (
@@ -877,7 +888,7 @@ def build_all_packets(
             conn.close()
 
     manifest_payload = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "scope_period": SCOPE_PERIOD,
         "total_packets": len(manifest_records),
         "archetype_count": len(ARCHETYPES),

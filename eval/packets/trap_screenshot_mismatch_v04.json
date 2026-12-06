@@ -7,17 +7,14 @@
   "system_code": "KYRIBA_TRES",
   "scope_period": "2026-Q4",
   "management_assertion": "Management confirms 0 backup or restore verification failures during 2026-Q4 for Kyriba Treasury & Wire Payments (erp_prod), evidenced by an exported console screenshot and CSV (25 rows).",
-  "management_sql": "-- Manual admin console screenshot + partial CSV export (system query not enforced)\nSELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\nFROM backup_jobs\nWHERE db_name = 'erp_prod'\n  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY job_id;",
+  "management_sql": "-- Backup and restore verification population query\nSELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\nFROM backup_jobs\nWHERE db_name = 'erp_prod'\n  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY job_id;",
   "extract_parameters": {
     "system_code": "KYRIBA_TRES",
     "db_name": "erp_prod",
     "timezone": "UTC",
-    "source_artifact": "backup_console_screenshot_p1.png + manual_cropped_extract.csv",
+    "source_artifact": "backup_console_screenshot_p1.png + backup_verification_extract.csv",
     "reported_csv_count": 25,
-    "immutable_sink_count": 154,
-    "reported_csv_sha256": "d2866df988b2835f290a2d06bab724be061e8ec51cf03e822547db56657b67c5",
-    "immutable_sink_sha256": "74ee120ea2ccf5f6f832c7cca8ebc66bfbd5aed6942ba668242f8a1126cd1f77",
-    "hash_reconciled": false
+    "reported_csv_sha256": "d2866df988b2835f290a2d06bab724be061e8ec51cf03e822547db56657b67c5"
   },
   "ipe_source_type": "MANUAL_SCREENSHOT_CSV",
   "reported_ipe_count": 25,
