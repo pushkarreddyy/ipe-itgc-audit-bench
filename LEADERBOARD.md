@@ -7,6 +7,7 @@ Only verified blind human reviews (`eval/human_metrics.json`) and live LLM evalu
 | Model / Reviewer | Regime | Packets | Gate 1 Acc | Gate 1 FCAR (Lower Better) | Gate 1 FRR | Gate 2 Acc | Gate 3 PCAOB Acc | Under-Escalation Rate |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | openai/gpt-oss-120b | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.857 | 0.429 |
+| deepseek/deepseek-flash-free:free | `text_only` | 49 | 0.816 | 0.000 | 0.429 | 0.816 | 0.776 | 0.429 |
 | nvidia/nemotron-3.5-super-vl:free | `text_only` | 49 | 0.816 | 0.000 | 0.429 | 0.816 | 0.755 | 0.857 |
 | qwen/qwen3.7-flash:free | `text_only` | 49 | 0.633 | 0.143 | 0.667 | 0.571 | 0.571 | 1.000 |
 | openai/gpt-oss-120b | `checklist_cot` | 49 | 0.857 | 0.250 | 0.000 | 0.857 | 0.776 | 0.214 |
