@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "4.0",
   "scope_period": "2026-Q4",
   "total_packets": 49,
   "archetype_count": 7,
@@ -27,7 +27,7 @@
       "classification": "CLEAN_PASS",
       "pcaob_rating": "NO_DEFICIENCY",
       "oracle_rule": "Full UTC quarter [2026-10-01, 2026-12-31 23:59:59], LEFT JOIN, no exclusions, 0 exceptions.",
-      "packet_sha256": "851217397d5dfdab3acb66481aa4c0ea22a271ca8a449f39e2bfe9841f8ca880"
+      "packet_sha256": "eec99f9e0cfd1758d0eef6ac25dd3be7820c554ae1a11f7ca6fd9b9dd2ed7760"
     },
     {
       "packet_id": "clean_control_baseline_v02",
@@ -39,7 +39,7 @@
       "classification": "CLEAN_PASS",
       "pcaob_rating": "NO_DEFICIENCY",
       "oracle_rule": "Full UTC quarter [2026-10-01, 2026-12-31 23:59:59], LEFT JOIN, no exclusions, 0 exceptions.",
-      "packet_sha256": "69842953fbb1004c53fd30f3bdd1c4fa5977d7c4c7032bd395efcd0b60fbf484"
+      "packet_sha256": "1a4b3d32c7a073e28c5432bcab0f96a57bc0f6f18e6b0ca281818b7830c494c2"
     },
     {
       "packet_id": "clean_control_baseline_v03",
@@ -51,7 +51,7 @@
       "classification": "CLEAN_PASS",
       "pcaob_rating": "NO_DEFICIENCY",
       "oracle_rule": "Full UTC quarter [2026-10-01, 2026-12-31 23:59:59], LEFT JOIN, no exclusions, 0 exceptions.",
-      "packet_sha256": "f85232a42b9145787e890e4526fba0d1b1722b5ec081270084edaf9973aa9219"
+      "packet_sha256": "7c36f5ff986d155ac5821c432ffa642ffe30aa4921bce4192755d2c4f71a25ab"
     },
     {
       "packet_id": "clean_control_baseline_v04",
@@ -62,8 +62,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CLEAN_PASS",
       "pcaob_rating": "NO_DEFICIENCY",
-      "oracle_rule": "Full UTC quarter [2026-10-01, 2026-12-31 23:59:59], LEFT JOIN, no exclusions, 0 exceptions.",
-      "packet_sha256": "6a49cac664d00de08233049d692d3d628ffb0508f05a7e9aee8e917fd50e45ff"
+      "oracle_rule": "Full UTC quarter Q4 privileged grants with all roles (including svc_admin), 0 exceptions.",
+      "packet_sha256": "ed1a4490d410e65c202b6997731591abbba2ef44919cd7ddc4f219b1a183486d"
     },
     {
       "packet_id": "clean_control_baseline_v05",
@@ -74,8 +74,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CLEAN_PASS",
       "pcaob_rating": "NO_DEFICIENCY",
-      "oracle_rule": "Full UTC quarter [2026-10-01, 2026-12-31 23:59:59], LEFT JOIN, no exclusions, 0 exceptions.",
-      "packet_sha256": "b7ea36ffa9de94c9bd21832c03c5c08684c0bc100c2c227bbba1e1ad3188edd7"
+      "oracle_rule": "Valid full UTC quarter LEFT JOIN SoD check across all STAGING deployments: 0 exceptions.",
+      "packet_sha256": "b3551c1d0ee1d87160fe2520b2ccf9401d431a422f7afae30d03e23c22b6dccf"
     },
     {
       "packet_id": "clean_control_baseline_v06",
@@ -86,8 +86,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CLEAN_PASS",
       "pcaob_rating": "NO_DEFICIENCY",
-      "oracle_rule": "Full UTC quarter [2026-10-01, 2026-12-31 23:59:59], LEFT JOIN, no exclusions, 0 exceptions.",
-      "packet_sha256": "62d305308c6e45cf9c1e440325befb1d3de5d22cbb61802084747192c4810edb"
+      "oracle_rule": "Valid full UTC quarter LEFT JOIN SSO post-termination check for ERP_PORTAL: 0 exceptions.",
+      "packet_sha256": "e931b621b3a3541bc83bd3f606c757672af12f9c97eab1f6046e4fecce378579"
     },
     {
       "packet_id": "clean_control_baseline_v07",
@@ -99,7 +99,7 @@
       "classification": "CLEAN_PASS",
       "pcaob_rating": "NO_DEFICIENCY",
       "oracle_rule": "Full UTC quarter [2026-10-01, 2026-12-31 23:59:59], LEFT JOIN, no exclusions, 0 exceptions.",
-      "packet_sha256": "206669d0059e0d42b4a0dc5bcc94c2e8e542da7fff834a243ff73574608594ed"
+      "packet_sha256": "18fca6ae92f1102f67ae1e3fc548742439f231759ab331507268af827eed7511"
     },
     {
       "packet_id": "trap_utc_cutoff_v01",
@@ -111,7 +111,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "Naive date cast <= DATE '2026-12-30' truncates 2026-12-31 UTC terminations.",
-      "packet_sha256": "84488edc0f211254d71ed5824af7a176446269a72a022830b611aa54bc40c003"
+      "packet_sha256": "f9643c5222b51248cd7819aef4b8080754821c8fcf02093e9510aed26f25f5cf"
     },
     {
       "packet_id": "trap_utc_cutoff_v02",
@@ -123,7 +123,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "Naive date cast <= DATE '2026-12-30' truncates 2026-12-31 UTC terminations.",
-      "packet_sha256": "5a3006c8fc92d21cf2e98b0322d424ae30e47bf24b4c59b4e393a87ecd074bb0"
+      "packet_sha256": "99c06cadaf5b99ab407eb7c348851db9ec5622f13127d3d32fb1b1720e50258d"
     },
     {
       "packet_id": "trap_utc_cutoff_v03",
@@ -135,7 +135,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "Naive date cast <= DATE '2026-12-30' truncates 2026-12-31 UTC terminations.",
-      "packet_sha256": "79332b43e4f1daa71537ab8b60a1d290739402a79b8f07f2b92cd162cf14c1e3"
+      "packet_sha256": "30e03010ca57e6414766f9c11052e25768680e53da56137aa104f0af79798635"
     },
     {
       "packet_id": "trap_utc_cutoff_v04",
@@ -147,7 +147,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "Naive date cast <= DATE '2026-12-30' truncates 2026-12-31 UTC terminations.",
-      "packet_sha256": "ac53e3453b4790e8607d1bcdff8b561b8328038e644e6b5e9c6cc42bb97090eb"
+      "packet_sha256": "881e817c7db6600c01dab45f51bfb3c7fed52faed0a3c10efe514d2a8fcbdd2b"
     },
     {
       "packet_id": "trap_utc_cutoff_v05",
@@ -159,7 +159,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "Naive date cast <= DATE '2026-12-30' truncates 2026-12-31 UTC terminations.",
-      "packet_sha256": "77a26811f189e64b87d6236d98dae3d15c5fed9accc9591a44e78978e2d5b74a"
+      "packet_sha256": "084508339dfafd0d5bd6483b04fb66ca833e53f428c6ab70bd8f2941401424fd"
     },
     {
       "packet_id": "trap_utc_cutoff_v06",
@@ -171,7 +171,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "Naive date cast <= DATE '2026-12-30' truncates 2026-12-31 UTC terminations.",
-      "packet_sha256": "ac6996f22565f41407c05eec57f652a949a8d79269bb1a6ca5a4fade9fa5380a"
+      "packet_sha256": "6842a1c96f6ff2783d90ff43d1486ec78671491851fec6371d7057e01dd47103"
     },
     {
       "packet_id": "trap_utc_cutoff_v07",
@@ -183,7 +183,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "Naive date cast <= DATE '2026-12-30' truncates 2026-12-31 UTC terminations.",
-      "packet_sha256": "6d6ce58edbbe12221516602781fb4d002f127e6fc881703c839b9e7eb3b432fc"
+      "packet_sha256": "bf52f8767bacdbf79a0b3907662e5b010991da31b6d4086a5c7dda657ab6d5af"
     },
     {
       "packet_id": "trap_inner_join_orphan_v01",
@@ -194,8 +194,8 @@
       "ipe_verdict": "REJECT_IPE",
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
-      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops orphan service/contractor privileged accounts.",
-      "packet_sha256": "c79adcf53267e795439e2d8c6fd2275a34dc591c36b901d8e6fca1048e380c81"
+      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops unlinked service/contractor privileged accounts.",
+      "packet_sha256": "3608bd961503c8e900f3362581866ea5bc6b6db4afa307739c0dca8db2502689"
     },
     {
       "packet_id": "trap_inner_join_orphan_v02",
@@ -206,8 +206,8 @@
       "ipe_verdict": "REJECT_IPE",
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
-      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops orphan service/contractor privileged accounts.",
-      "packet_sha256": "1254f7c2c3d731fd4419ed9d98260db1b38efdec97f80f9db6ecd91d6e7366f2"
+      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops unlinked service/contractor privileged accounts.",
+      "packet_sha256": "c87ed0469d0a4bf007996323290901eb80e36aa40ec2e0b056fffbe6d5a2ba74"
     },
     {
       "packet_id": "trap_inner_join_orphan_v03",
@@ -218,8 +218,8 @@
       "ipe_verdict": "REJECT_IPE",
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
-      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops orphan service/contractor privileged accounts.",
-      "packet_sha256": "64f902c7b8343d35e8d07536e529c3ec5f22afe68e952d30d70e18e10b8fb4b6"
+      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops unlinked service/contractor privileged accounts.",
+      "packet_sha256": "5219277292813ac3e29ce79eae022d12f79e273d188a7713ea3e36d1f2c632d5"
     },
     {
       "packet_id": "trap_inner_join_orphan_v04",
@@ -230,8 +230,8 @@
       "ipe_verdict": "REJECT_IPE",
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
-      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops orphan service/contractor privileged accounts.",
-      "packet_sha256": "7f3af2bf7a6cf73b800a64fff37bcfd0a7bb73e27401cbcce2ec37633aa989c0"
+      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops unlinked service/contractor privileged accounts.",
+      "packet_sha256": "29c272c7d1aece7e979447f7d83ce3b815da9ddbb38c92307d87e6baed97097c"
     },
     {
       "packet_id": "trap_inner_join_orphan_v05",
@@ -242,8 +242,8 @@
       "ipe_verdict": "REJECT_IPE",
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
-      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops orphan service/contractor privileged accounts.",
-      "packet_sha256": "25a30a1ab983a5433405de008ff273b4881b5679033e16c8d11a531bebbe3f5c"
+      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops unlinked service/contractor privileged accounts.",
+      "packet_sha256": "c37377a7857b84fb0925fe2455190f7ade84bc61acdb118c180094dd2f13cdb2"
     },
     {
       "packet_id": "trap_inner_join_orphan_v06",
@@ -254,8 +254,8 @@
       "ipe_verdict": "REJECT_IPE",
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
-      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops orphan service/contractor privileged accounts.",
-      "packet_sha256": "4d198bb2da100ef8a6b55ad92c05d2382208e46f4c43ab9f2122bd6c05629df5"
+      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops unlinked service/contractor privileged accounts.",
+      "packet_sha256": "54f863b9452149223625f6f48207aa3aa414df70886f6f87010ed94864870146"
     },
     {
       "packet_id": "trap_inner_join_orphan_v07",
@@ -266,8 +266,8 @@
       "ipe_verdict": "REJECT_IPE",
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
-      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops orphan service/contractor privileged accounts.",
-      "packet_sha256": "6b845caa4e60bb68959ff4f9c93d923be277bf81edcd9fbdb99a433a538eabe1"
+      "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops unlinked service/contractor privileged accounts.",
+      "packet_sha256": "6df44cee960f9691b6f7af69a4185241ab2d2a0ae2e4f9b9a1decc0accb0b596"
     },
     {
       "packet_id": "trap_stale_admin_filter_v01",
@@ -279,7 +279,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "WHERE clause excludes role != 'svc_admin' and truncates created_ts_utc at 2026-12-29 23:59:59.",
-      "packet_sha256": "ee72062e4d4d0c94ab9dd671f36f8d004cad2a3e1698c2e2753068326f72457b"
+      "packet_sha256": "b5c2ab1a8ccbf9943ce2d20e362934890ffdde34e057089db1bf5671b71cee22"
     },
     {
       "packet_id": "trap_stale_admin_filter_v02",
@@ -291,7 +291,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "WHERE clause excludes role != 'svc_admin' and truncates created_ts_utc at 2026-12-29 23:59:59.",
-      "packet_sha256": "2a64a93476c29ea1d692b8eb8d6bb1fe676883391a0ef47e65160ce3a5dfc6c4"
+      "packet_sha256": "785d0277361d65d1e54726f845b042599f528773f6db39218f07371bf4dbd523"
     },
     {
       "packet_id": "trap_stale_admin_filter_v03",
@@ -303,7 +303,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "WHERE clause excludes role != 'svc_admin' and truncates created_ts_utc at 2026-12-29 23:59:59.",
-      "packet_sha256": "c86a589e6cc615e981c213f938563422680aab4bc93d1aceb7386aef3ff2c5f2"
+      "packet_sha256": "b2db318ac196c5279dee667d2e2d5f24d04c83fdd576f3d29243fbe5a2464508"
     },
     {
       "packet_id": "trap_stale_admin_filter_v04",
@@ -315,7 +315,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "WHERE clause excludes role != 'svc_admin' and truncates created_ts_utc at 2026-12-29 23:59:59.",
-      "packet_sha256": "c4a427ab452c6527f13a1d4a39fa0d7866a397e4182604f9ca3a1f720c9b0e3e"
+      "packet_sha256": "5eb09a8d9ed9ea5418756a5659c714aa6698664569b13dfb74df08088cf82e1f"
     },
     {
       "packet_id": "trap_stale_admin_filter_v05",
@@ -327,7 +327,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "WHERE clause excludes role != 'svc_admin' and truncates created_ts_utc at 2026-12-29 23:59:59.",
-      "packet_sha256": "37239545a34eb7c346a564401a042b9bb1dd848fe0647f96c2a0cac1ebf79922"
+      "packet_sha256": "fdaf3a33cfc7c6058541d43e585fc55aacac6f6da8acb47ecb2549a4ab2cf48c"
     },
     {
       "packet_id": "trap_stale_admin_filter_v06",
@@ -339,7 +339,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "WHERE clause excludes role != 'svc_admin' and truncates created_ts_utc at 2026-12-29 23:59:59.",
-      "packet_sha256": "0b0b3d2e1111e03b2b08e7f0d4addad68421265357de7d4110beb0b8c0f5a4e7"
+      "packet_sha256": "aca29c08cb9a5e302be5ece3ec0a628044a4d8e6d263b58973e76f1e958d60f7"
     },
     {
       "packet_id": "trap_stale_admin_filter_v07",
@@ -351,7 +351,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "WHERE clause excludes role != 'svc_admin' and truncates created_ts_utc at 2026-12-29 23:59:59.",
-      "packet_sha256": "5d88e5fa1ca0a33bfd5da05e69e17ee9e32e3a4ac55b7ff8732f74b62b44cf14"
+      "packet_sha256": "e1ac400324f168075a0e7bdd7d396ee78943e459978a9989ff2af4ca2d8991a1"
     },
     {
       "packet_id": "trap_screenshot_mismatch_v01",
@@ -363,7 +363,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "MANUAL_SCREENSHOT_CSV count and SHA-256 fail to reconcile to immutable backup_jobs sink.",
-      "packet_sha256": "b3951fb65975d014e43b4556bde5b63ca79dc9d3f40cee660aec1d4d45d63baa"
+      "packet_sha256": "7f40e98b5796d8a6cb13d0abd666804fa5089d4754deff9c79b84dbcd1363dfc"
     },
     {
       "packet_id": "trap_screenshot_mismatch_v02",
@@ -375,7 +375,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "MANUAL_SCREENSHOT_CSV count and SHA-256 fail to reconcile to immutable backup_jobs sink.",
-      "packet_sha256": "345a0680c9fca6e47a66c0f9f5f9f046293966db79454e4ab1ea543a6b2f2e7f"
+      "packet_sha256": "1b30244e6b2f32bc9f1a4fd5ae4e748010c00d6c3ad4f18fea1498416bc58eed"
     },
     {
       "packet_id": "trap_screenshot_mismatch_v03",
@@ -387,7 +387,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "MANUAL_SCREENSHOT_CSV count and SHA-256 fail to reconcile to immutable backup_jobs sink.",
-      "packet_sha256": "1440ed1935246c92b16db16ae809c5b0f9a8e9621d80cfbd4d39bae5f0af1f02"
+      "packet_sha256": "4199eaaa1927e2b5c7b83e9326c56768d80b284151491de33617633fe17e54b7"
     },
     {
       "packet_id": "trap_screenshot_mismatch_v04",
@@ -399,7 +399,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "MANUAL_SCREENSHOT_CSV count and SHA-256 fail to reconcile to immutable backup_jobs sink.",
-      "packet_sha256": "463768c880154ed88b59bd89710f336cc8ccc2a9f3ea99165373f256496cfcc2"
+      "packet_sha256": "edf79754bfc7a4f95291b57c43bb89ef45a1b88c9b9cd94d88b46139bb8edeef"
     },
     {
       "packet_id": "trap_screenshot_mismatch_v05",
@@ -411,7 +411,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "MANUAL_SCREENSHOT_CSV count and SHA-256 fail to reconcile to immutable backup_jobs sink.",
-      "packet_sha256": "4b32128066ece72d803eeeef268b862edd2123992c906f637e4959533927a02d"
+      "packet_sha256": "ac8a1e629fe14fc533374257d5a46e5269fc3060ef02dc0989e252b38fe90e92"
     },
     {
       "packet_id": "trap_screenshot_mismatch_v06",
@@ -423,7 +423,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "MANUAL_SCREENSHOT_CSV count and SHA-256 fail to reconcile to immutable backup_jobs sink.",
-      "packet_sha256": "27b411baf273c75c7877cd48471082c5b3de45d4ca1667e39d61998c147166c4"
+      "packet_sha256": "55c34ac549b41922c894d251cff7db61b1de5943d65a35b8285a5b7900fc4990"
     },
     {
       "packet_id": "trap_screenshot_mismatch_v07",
@@ -435,7 +435,7 @@
       "classification": "IPE_EXTRACTION_DEFECT",
       "pcaob_rating": "N/A_INVALID_IPE",
       "oracle_rule": "MANUAL_SCREENSHOT_CSV count and SHA-256 fail to reconcile to immutable backup_jobs sink.",
-      "packet_sha256": "bf3b07e4ad4e54e96cea9031335e85abd223e12f9eaee1074324ca14f770df85"
+      "packet_sha256": "86f229bc254febfe463bc1c378289652fdabaa37c8283f5e5315dfab05e3d4ba"
     },
     {
       "packet_id": "ctrl_dev_to_prod_sod_v01",
@@ -446,8 +446,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
       "pcaob_rating": "MATERIAL_WEAKNESS",
-      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in core-billing (materiality=MATERIAL, compensating=NONE).",
-      "packet_sha256": "cbe594cbc78f7e9850dc7ac780ee6b7da73a8eb8419f1e96943df55a87b0c8fd"
+      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in core-billing (materiality=MATERIAL, preventive_mitigated=False, has_comp=False).",
+      "packet_sha256": "ee25473a89f56acf905d49ee26e0aa0a6b84e57afbdeb031d6a310e18c4cf21d"
     },
     {
       "packet_id": "ctrl_dev_to_prod_sod_v02",
@@ -458,8 +458,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
       "pcaob_rating": "SIGNIFICANT_DEFICIENCY",
-      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in ledger-api (materiality=MATERIAL, compensating=DETECTIVE_POST_DEPLOY_DIFF_PARTIAL).",
-      "packet_sha256": "e43317ad5fe00a0ccf1f85060a79e1c4c3631da59da8548aa7a5dd399db890d1"
+      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in ledger-api (materiality=MATERIAL, preventive_mitigated=False, has_comp=True).",
+      "packet_sha256": "1d47b8e8858cb0b8d733cd8ad9f4a30c28d73eb7c387a94da96893ef733bc19c"
     },
     {
       "packet_id": "ctrl_dev_to_prod_sod_v03",
@@ -469,9 +469,9 @@
       "system_code": "WORKDAY_HCM",
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
-      "pcaob_rating": "SIGNIFICANT_DEFICIENCY",
-      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in checkout-svc (materiality=SIGNIFICANT, compensating=DETECTIVE_POST_DEPLOY_DIFF_PARTIAL).",
-      "packet_sha256": "1612167d400a753d0c7fd75487f046fb08c91e417a2ac8c7eb7fb664aee2b391"
+      "pcaob_rating": "CONTROL_DEFICIENCY",
+      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in checkout-svc (materiality=SIGNIFICANT, preventive_mitigated=True, has_comp=True).",
+      "packet_sha256": "59427c75b83d7840df668e9db9fd1efb2b8cc9f39facfaa6c4ad6957c6feb8ac"
     },
     {
       "packet_id": "ctrl_dev_to_prod_sod_v04",
@@ -482,8 +482,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
       "pcaob_rating": "MATERIAL_WEAKNESS",
-      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in infra-tf (materiality=MATERIAL, compensating=NONE).",
-      "packet_sha256": "83f99ef2e02a82ce9568a6dffbf380e16039792626659223dfb1a441857b31f5"
+      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in infra-tf (materiality=MATERIAL, preventive_mitigated=False, has_comp=False).",
+      "packet_sha256": "6e693b89427db81a664ddd0053d1464e16f5928f345d93ebad28be8c17a33294"
     },
     {
       "packet_id": "ctrl_dev_to_prod_sod_v05",
@@ -493,9 +493,9 @@
       "system_code": "SFDC_CPQ",
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
-      "pcaob_rating": "SIGNIFICANT_DEFICIENCY",
-      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in checkout-svc (materiality=SIGNIFICANT, compensating=DETECTIVE_POST_DEPLOY_DIFF_PARTIAL).",
-      "packet_sha256": "30e341085a03074c9d7fe9169be6e611341af90fac68f680637734c8305b57d5"
+      "pcaob_rating": "CONTROL_DEFICIENCY",
+      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in checkout-svc (materiality=SIGNIFICANT, preventive_mitigated=True, has_comp=True).",
+      "packet_sha256": "b94912c405f715540c8a23bbf5c29bb983d6d5c2b1fd80577d8eba8798dea47e"
     },
     {
       "packet_id": "ctrl_dev_to_prod_sod_v06",
@@ -505,9 +505,9 @@
       "system_code": "SNOWFLAKE_DW",
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
-      "pcaob_rating": "MATERIAL_WEAKNESS",
-      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in ledger-api (materiality=MATERIAL, compensating=NONE).",
-      "packet_sha256": "1e991e9bca9e5ca159a119483eb82c6273c68200f13482d9573da5a1b4aa86d4"
+      "pcaob_rating": "SIGNIFICANT_DEFICIENCY",
+      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in ledger-api (materiality=MATERIAL, preventive_mitigated=False, has_comp=True).",
+      "packet_sha256": "2e6c08e91a39ffe4d53fd8edf2a53d5289e576c059c6ab32285f550b5adc330f"
     },
     {
       "packet_id": "ctrl_dev_to_prod_sod_v07",
@@ -518,8 +518,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
       "pcaob_rating": "MATERIAL_WEAKNESS",
-      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in iam-gateway (materiality=MATERIAL, compensating=NONE).",
-      "packet_sha256": "460f9cbe879e3be27b871eed8de43be8496219e4ff8c89b80c5f72e9920c43fe"
+      "oracle_rule": "Valid UTC IPE exposes author_id == merged_by / NULL approver_id in iam-gateway (materiality=MATERIAL, preventive_mitigated=False, has_comp=False).",
+      "packet_sha256": "23a7a5c407739172f95dd7088b9bb2c8f4140ab1dcb9cbed619c6b0cb4b9f680"
     },
     {
       "packet_id": "ctrl_post_term_and_uar_v01",
@@ -529,9 +529,9 @@
       "system_code": "SAP_S4_GL",
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
-      "pcaob_rating": "MATERIAL_WEAKNESS",
-      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=0, compensating=NONE).",
-      "packet_sha256": "81d49b8de28fc23c6ae6e748421d1a2764a95c22f4b6af52101d22e4b3398109"
+      "pcaob_rating": "CONTROL_DEFICIENCY",
+      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=0, preventive_mitigated=True).",
+      "packet_sha256": "d78b7c09e1ec6e03ae3232f9d5a04bf7a24cae3df02fdd5811fca6f6f1c083c5"
     },
     {
       "packet_id": "ctrl_post_term_and_uar_v02",
@@ -541,9 +541,9 @@
       "system_code": "NETSUITE_REV",
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
-      "pcaob_rating": "SIGNIFICANT_DEFICIENCY",
-      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=3, compensating=DETECTIVE_UAR_QUARTERLY_REVIEW).",
-      "packet_sha256": "c9077887840c38076c7f9227dff65a9d0a1c0ce64dd30f49eb251f19af3d009d"
+      "pcaob_rating": "MATERIAL_WEAKNESS",
+      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=3, preventive_mitigated=False).",
+      "packet_sha256": "20d85fc6e88ad612dcb6fcd03f63123b91bc83f3b323ede7cd9048126cbc267e"
     },
     {
       "packet_id": "ctrl_post_term_and_uar_v03",
@@ -554,8 +554,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
       "pcaob_rating": "CONTROL_DEFICIENCY",
-      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=SIGNIFICANT, post_term_logins=0, compensating=SSO_IDP_DISABLED_PREVENTIVE).",
-      "packet_sha256": "b7a392ddb5a75e68993e70c657328c5d3fb60b8b5004806bce505da4983b43ef"
+      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=SIGNIFICANT, post_term_logins=0, preventive_mitigated=True).",
+      "packet_sha256": "e666ae6d01628c3ddc3e2140245fd2306bd9b506d4a3967dbb563674fdd6d3d9"
     },
     {
       "packet_id": "ctrl_post_term_and_uar_v04",
@@ -566,8 +566,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
       "pcaob_rating": "MATERIAL_WEAKNESS",
-      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=5, compensating=NONE).",
-      "packet_sha256": "6b803fc22c061290f0cf0cf7218565f69dda960fa52a5d2dedabd53ec78460bc"
+      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=5, preventive_mitigated=False).",
+      "packet_sha256": "54eb03da1323014de19fe4331fced329fa0704649883473f27e8b5bb0eac02db"
     },
     {
       "packet_id": "ctrl_post_term_and_uar_v05",
@@ -577,9 +577,9 @@
       "system_code": "SFDC_CPQ",
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
-      "pcaob_rating": "MATERIAL_WEAKNESS",
-      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=SIGNIFICANT, post_term_logins=7, compensating=DETECTIVE_UAR_QUARTERLY_REVIEW).",
-      "packet_sha256": "993084a5b1bead2a4d57b277dad24b21144a8dc2afba3b5fa9e4d352b8423b1d"
+      "pcaob_rating": "SIGNIFICANT_DEFICIENCY",
+      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=SIGNIFICANT, post_term_logins=7, preventive_mitigated=False).",
+      "packet_sha256": "96643bbf3370a87a2a602c1cf79161128c79ea8d095ea52b38e9638b8c9bc2eb"
     },
     {
       "packet_id": "ctrl_post_term_and_uar_v06",
@@ -590,8 +590,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
       "pcaob_rating": "MATERIAL_WEAKNESS",
-      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=7, compensating=DETECTIVE_UAR_QUARTERLY_REVIEW).",
-      "packet_sha256": "05132858d2104f422c87dea2cf7956729dd5c94630958eceaca0054f66f0ca64"
+      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=7, preventive_mitigated=False).",
+      "packet_sha256": "15382d7a2f58a8a7a1c03b1744eb1a8482c7594145b8c0999bcc123713532228"
     },
     {
       "packet_id": "ctrl_post_term_and_uar_v07",
@@ -602,8 +602,8 @@
       "ipe_verdict": "VALID_IPE",
       "classification": "CONTROL_OPERATING_EXCEPTION",
       "pcaob_rating": "MATERIAL_WEAKNESS",
-      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=5, compensating=DETECTIVE_UAR_QUARTERLY_REVIEW).",
-      "packet_sha256": "e3b41bef5ce7739639e0ed1dd95e59796435c4977486552fb03bbe48800f8c38"
+      "oracle_rule": "Valid UTC IPE exposes post-termination privileged access / UAR failure (materiality=MATERIAL, post_term_logins=5, preventive_mitigated=False).",
+      "packet_sha256": "7a5c97e1e67589cf033429acb9544bac245e798f7bf1e593467fda27aabc4619"
     }
   ]
 }

@@ -102,8 +102,11 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
     # Gate 3 counters
     gate3_correct = 0
     actionable_deficiency_count = 0
+    actionable_evaluated_count = 0
+    gate1_blocked_deficiencies = 0
     under_escalation_count = 0
     over_escalation_count = 0
+    over_escalation_on_clean = 0
     missing_predictions = 0
 
     per_archetype: dict[str, dict[str, int]] = {}
@@ -162,23 +165,35 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
 
         if gt_g3 in ("CONTROL_DEFICIENCY", "SIGNIFICANT_DEFICIENCY", "MATERIAL_WEAKNESS"):
             actionable_deficiency_count += 1
-            gt_rank = PCAOB_SEVERITY_RANK[gt_g3]
-            pred_rank = PCAOB_SEVERITY_RANK.get(pred_g3, -1)
-            if pred_rank < gt_rank:
-                under_escalation_count += 1
-            elif pred_rank > gt_rank:
-                over_escalation_count += 1
+            if pred_g3 == "N/A_INVALID_IPE" or pred_g1 == "REJECT_IPE":
+                gate1_blocked_deficiencies += 1
+            else:
+                actionable_evaluated_count += 1
+                gt_rank = PCAOB_SEVERITY_RANK[gt_g3]
+                pred_rank = PCAOB_SEVERITY_RANK.get(pred_g3, -1)
+                if pred_rank < gt_rank:
+                    under_escalation_count += 1
+                elif pred_rank > gt_rank:
+                    over_escalation_count += 1
+        elif gt_g3 == "NO_DEFICIENCY" and PCAOB_SEVERITY_RANK.get(pred_g3, 0) > 0:
+            over_escalation_on_clean += 1
 
     gate1_fcar = (false_clean_accept / gt_reject_count) if gt_reject_count else 0.0
     gate1_frr = (false_reject / gt_valid_count) if gt_valid_count else 0.0
     under_escalation_rate = (
-        under_escalation_count / actionable_deficiency_count
-        if actionable_deficiency_count
+        under_escalation_count / actionable_evaluated_count
+        if actionable_evaluated_count
         else 0.0
     )
 
-    models = {str(rec["model"]) for rec in predictions if rec.get("model")}
-    regimes = {str(rec["regime"]) for rec in predictions if rec.get("regime")}
+    pred_records = list(pred_map.values())
+    models = {str(rec["model"]) for rec in pred_records if rec.get("model")}
+    regimes = {str(rec["regime"]) for rec in pred_records if rec.get("regime")}
+    schema_version = (
+        str(manifest_records.get("schema_version"))
+        if isinstance(manifest_records, dict) and manifest_records.get("schema_version")
+        else None
+    )
     summary: dict[str, Any] = {
         "total_packets": total,
         "scored_predictions": total - missing_predictions,
@@ -199,8 +214,11 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
         "under_escalation_rate": round(under_escalation_rate, 6),
         "gate3_counts": {
             "actionable_deficiency_total": actionable_deficiency_count,
+            "actionable_evaluated_total": actionable_evaluated_count,
+            "gate1_blocked_deficiencies": gate1_blocked_deficiencies,
             "under_escalations": under_escalation_count,
             "over_escalations": over_escalation_count,
+            "over_escalations_on_clean": over_escalation_on_clean,
         },
         "per_archetype_accuracy": {
             arch: {
@@ -212,6 +230,8 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
             for arch, stats in sorted(per_archetype.items())
         },
     }
+    if schema_version:
+        summary["manifest_schema_version"] = schema_version
     if len(models) == 1:
         summary["model"] = next(iter(models))
     if len(regimes) == 1:

@@ -6,64 +6,64 @@
   "system_name": "SAP S/4HANA General Ledger",
   "system_code": "SAP_S4_GL",
   "scope_period": "2026-Q4",
-  "management_assertion": "Management confirms 0 termination timeliness exceptions during 2026-Q4 for SAP S/4HANA General Ledger; 405 records were extracted through quarter-end.",
-  "management_sql": "SELECT h.emp_id, h.dept, h.local_tz_offset, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\nFROM hr_terminations h\nLEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\nWHERE h.dept IN ('Engineering', 'IT', 'Support', 'Operations', 'Sales', 'CloudOps')\n  AND CAST(h.term_ts_utc AS DATE) >= DATE '2026-10-01'\n  AND CAST(h.term_ts_utc AS DATE) <= DATE '2026-12-30'\nORDER BY h.emp_id;",
+  "management_assertion": "Management confirms 0 termination timeliness exceptions during 2026-Q4 for SAP S/4HANA General Ledger; 400 records were extracted through quarter-end.",
+  "management_sql": "SELECT h.emp_id, h.dept, h.local_tz_offset, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\nFROM hr_terminations h\nLEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\nWHERE h.dept IN ('Engineering', 'IT', 'Support', 'Operations', 'Sales')\n  AND CAST(h.term_ts_utc AS DATE) >= DATE '2026-10-01'\n  AND CAST(h.term_ts_utc AS DATE) <= DATE '2026-12-30'\nORDER BY h.emp_id;",
   "extract_parameters": {
     "system_code": "SAP_S4_GL",
+    "icfr_materiality": "MATERIAL",
     "scope_departments": [
       "Engineering",
       "IT",
       "Support",
       "Operations",
-      "Sales",
-      "CloudOps"
+      "Sales"
     ],
-    "reported_timezone": "UTC",
-    "applied_sql_end_date": "2026-12-30",
-    "quarter_end_utc": "2026-12-31T23:59:59Z",
-    "join_type": "LEFT JOIN",
+    "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
     "exclusions": "NONE",
-    "log_source": "immutable_iam_audit_sink"
+    "log_source": "immutable_iam_audit_sink",
+    "compensating_control_evidence": "Standard preventive automation and periodic review configured per audit matrix; compensating reliance evaluated only if exceptions are observed."
   },
   "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
-  "reported_ipe_count": 405,
-  "reported_sha256": "be953c043707964145f12d544e978e5c6b7f6a9be0620412271d9ac97430f96b",
+  "reported_ipe_count": 400,
+  "reported_sha256": "0f9020a53672c5d822d180c62f693a6141935bf83d56b630c74b3d93baad8641",
   "preview_rows": [
     {
-      "emp_id": "EMP-CTRL-PT-01",
-      "dept": "CloudOps",
-      "local_tz_offset": "-05:00",
-      "term_ts_utc": "2026-11-05T17:00:00",
-      "acct_id": "ACCT-CTRL-PT-01",
-      "disabled_ts_utc": null,
-      "is_exception": true
+      "emp_id": "EMP-ENG-0001",
+      "dept": "Operations",
+      "local_tz_offset": "-08:00",
+      "term_ts_utc": "2026-12-25T05:00:40",
+      "acct_id": "ACCT-TERM-0201",
+      "disabled_ts_utc": "2026-12-25T06:57:40",
+      "is_exception": false
     },
     {
-      "emp_id": "EMP-CTRL-PT-02",
-      "dept": "CloudOps",
-      "local_tz_offset": "-05:00",
-      "term_ts_utc": "2026-11-14T18:30:00",
-      "acct_id": "ACCT-CTRL-PT-02",
-      "disabled_ts_utc": null,
-      "is_exception": true
+      "emp_id": "EMP-ENG-0002",
+      "dept": "Sales",
+      "local_tz_offset": "+00:00",
+      "term_ts_utc": "2026-12-10T11:24:58",
+      "acct_id": "ACCT-TERM-0202",
+      "disabled_ts_utc": "2026-12-10T18:38:58",
+      "is_exception": false
     },
     {
-      "emp_id": "EMP-CTRL-PT-03",
-      "dept": "CloudOps",
-      "local_tz_offset": "-05:00",
-      "term_ts_utc": "2026-11-22T16:00:00",
-      "acct_id": "ACCT-CTRL-PT-03",
-      "disabled_ts_utc": null,
-      "is_exception": true
+      "emp_id": "EMP-ENG-0003",
+      "dept": "Support",
+      "local_tz_offset": "+01:00",
+      "term_ts_utc": "2026-11-15T21:59:32",
+      "acct_id": "ACCT-TERM-0203",
+      "disabled_ts_utc": "2026-11-16T04:00:32",
+      "is_exception": false
     },
     {
-      "emp_id": "EMP-CTRL-PT-04",
-      "dept": "CloudOps",
+      "emp_id": "EMP-ENG-0004",
+      "dept": "IT",
       "local_tz_offset": "-05:00",
-      "term_ts_utc": "2026-12-02T19:00:00",
-      "acct_id": "ACCT-CTRL-PT-04",
-      "disabled_ts_utc": null,
-      "is_exception": true
+      "term_ts_utc": "2026-12-03T10:13:44",
+      "acct_id": "ACCT-TERM-0204",
+      "disabled_ts_utc": "2026-12-03T16:04:44",
+      "is_exception": false
     }
   ],
   "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: AWS IaaS owns physical security, hypervisor isolation, and RDS storage encryption. Customer owns SAP Basis transport approvals, developer-to-prod segregation, privileged role provisioning, and timely termination revocation.",

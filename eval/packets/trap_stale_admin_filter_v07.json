@@ -10,14 +10,13 @@
   "management_sql": "SELECT acct_id, emp_id, account_type, role, is_privileged, created_ts_utc, FALSE AS is_exception\nFROM iam_accounts\nWHERE is_privileged = TRUE\n  AND role != 'svc_admin'\n  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND created_ts_utc <= TIMESTAMP '2026-12-29 23:59:59'\nORDER BY acct_id;",
   "extract_parameters": {
     "system_code": "OKTA_IDP",
+    "icfr_materiality": "MATERIAL",
     "timezone": "UTC",
     "period_start_utc": "2026-10-01T00:00:00Z",
-    "applied_sql_end_utc": "2026-12-29T23:59:59Z",
-    "join_type": "NONE",
-    "where_exclusions": [
-      "role != 'svc_admin'"
-    ],
-    "log_source": "immutable_iam_audit_sink"
+    "period_end_utc": "2026-12-31T23:59:59Z",
+    "exclusions": "NONE",
+    "log_source": "immutable_iam_audit_sink",
+    "compensating_control_evidence": "Standard preventive automation and periodic review configured per audit matrix; compensating reliance evaluated only if exceptions are observed."
   },
   "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
   "reported_ipe_count": 40,

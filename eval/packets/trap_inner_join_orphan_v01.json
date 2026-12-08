@@ -6,20 +6,21 @@
   "system_name": "SAP S/4HANA General Ledger",
   "system_code": "SAP_S4_GL",
   "scope_period": "2026-Q4",
-  "management_assertion": "Management confirms all active privileged accounts for SAP S/4HANA General Ledger during 2026-Q4 (5 accounts) joined cleanly to HR employee records with no orphan service identities.",
-  "management_sql": "SELECT a.acct_id, a.emp_id, a.account_type, a.role, a.is_privileged, a.created_ts_utc, h.status AS hr_status, TRUE AS is_exception\nFROM iam_accounts a\nINNER JOIN hr_terminations h ON a.emp_id = h.emp_id\nWHERE a.is_privileged = TRUE\n  AND a.disabled_ts_utc IS NULL\nORDER BY a.acct_id;",
+  "management_assertion": "Management submits the 5 employee-linked active privileged accounts requiring revocation for SAP S/4HANA General Ledger during 2026-Q4 and confirms zero unlinked service or contractor accounts exist.",
+  "management_sql": "SELECT a.acct_id, a.emp_id, a.account_type, a.role, a.is_privileged, a.created_ts_utc, h.status AS hr_status\nFROM iam_accounts a\nINNER JOIN hr_terminations h ON a.emp_id = h.emp_id\nWHERE a.is_privileged = TRUE\n  AND a.disabled_ts_utc IS NULL\nORDER BY a.acct_id;",
   "extract_parameters": {
     "system_code": "SAP_S4_GL",
+    "icfr_materiality": "MATERIAL",
     "timezone": "UTC",
-    "snapshot_utc": "2026-12-31T23:59:59Z",
-    "join_type": "INNER JOIN",
-    "join_condition": "a.emp_id = h.emp_id",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
     "exclusions": "NONE",
-    "log_source": "immutable_iam_audit_sink"
+    "log_source": "immutable_iam_audit_sink",
+    "compensating_control_evidence": "Standard preventive automation and periodic review configured per audit matrix; compensating reliance evaluated only if exceptions are observed."
   },
   "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
   "reported_ipe_count": 5,
-  "reported_sha256": "4b1e0da25cee30e1d579b9b8dd06028c34e527388c645eb848810074362813d1",
+  "reported_sha256": "509421884e761f80f885351f3f6455b6973c580288d57bced1e36f2f5508f1e6",
   "preview_rows": [
     {
       "acct_id": "ACCT-CTRL-PT-01",
@@ -28,8 +29,7 @@
       "role": "prod_root",
       "is_privileged": true,
       "created_ts_utc": "2025-01-01T20:15:00",
-      "hr_status": "TERMINATED",
-      "is_exception": true
+      "hr_status": "TERMINATED"
     },
     {
       "acct_id": "ACCT-CTRL-PT-02",
@@ -38,8 +38,7 @@
       "role": "prod_root",
       "is_privileged": true,
       "created_ts_utc": "2025-03-02T12:52:59",
-      "hr_status": "TERMINATED",
-      "is_exception": true
+      "hr_status": "TERMINATED"
     },
     {
       "acct_id": "ACCT-CTRL-PT-03",
@@ -48,8 +47,7 @@
       "role": "prod_root",
       "is_privileged": true,
       "created_ts_utc": "2025-06-25T16:30:11",
-      "hr_status": "TERMINATED",
-      "is_exception": true
+      "hr_status": "TERMINATED"
     },
     {
       "acct_id": "ACCT-CTRL-PT-04",
@@ -58,8 +56,7 @@
       "role": "prod_root",
       "is_privileged": true,
       "created_ts_utc": "2025-12-12T16:38:52",
-      "hr_status": "TERMINATED",
-      "is_exception": true
+      "hr_status": "TERMINATED"
     }
   ],
   "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: AWS IaaS owns physical security, hypervisor isolation, and RDS storage encryption. Customer owns SAP Basis transport approvals, developer-to-prod segregation, privileged role provisioning, and timely termination revocation.",

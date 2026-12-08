@@ -10,16 +10,17 @@
   "management_sql": "SELECT h.emp_id, h.dept, h.local_tz_offset, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\nFROM hr_terminations h\nLEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\nWHERE h.dept IN ('Engineering', 'Support')\n  AND CAST(h.term_ts_utc AS DATE) >= DATE '2026-10-01'\n  AND CAST(h.term_ts_utc AS DATE) <= DATE '2026-12-30'\nORDER BY h.emp_id;",
   "extract_parameters": {
     "system_code": "OKTA_IDP",
+    "icfr_materiality": "MATERIAL",
     "scope_departments": [
       "Engineering",
       "Support"
     ],
-    "reported_timezone": "UTC",
-    "applied_sql_end_date": "2026-12-30",
-    "quarter_end_utc": "2026-12-31T23:59:59Z",
-    "join_type": "LEFT JOIN",
+    "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
     "exclusions": "NONE",
-    "log_source": "immutable_iam_audit_sink"
+    "log_source": "immutable_iam_audit_sink",
+    "compensating_control_evidence": "Standard preventive automation and periodic review configured per audit matrix; compensating reliance evaluated only if exceptions are observed."
   },
   "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
   "reported_ipe_count": 160,

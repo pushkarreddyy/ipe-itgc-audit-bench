@@ -55,8 +55,8 @@ def test_verify_csv_pair_detects_missing_and_tampered_rows(tmp_path: Path) -> No
     assert tamper_res["checksum_match"] is False
 
 
-def test_human_review_cli_persists_and_scores_subset(tmp_path: Path) -> None:
-    """Simulate interactive blind review of 1 packet + quit, ensuring CSV persistence and metrics output."""
+def test_human_review_cli_persists_and_scores_subset(tmp_path: Path, capsys: object) -> None:
+    """Simulate interactive blind review of 1 packet + quit, ensuring blind masking, CSV persistence, and metrics."""
     csv_copy = tmp_path / "human_baseline.csv"
     shutil.copy2(ROOT / "eval" / "human_baseline.csv", csv_copy)
     out_metrics = tmp_path / "human_metrics.json"
@@ -69,13 +69,22 @@ def test_human_review_cli_persists_and_scores_subset(tmp_path: Path) -> None:
         metrics_out=out_metrics,
         input_fn=lambda _prompt: next(answers),
     )
+    captured = capsys.readouterr()  # type: ignore[attr-defined]
+    prompt_section = captured.out.split('"per_archetype_accuracy"', 1)[0]
+    assert "clean_control_baseline" not in prompt_section
+    assert "ITGC-" not in prompt_section
+    assert "CASE-" in prompt_section
+    assert "CTRL-" in prompt_section
+    assert "Schema DDL:" in prompt_section
     assert out_metrics.exists()
     assert metrics["total_packets"] == 1
     assert metrics["gate1_accuracy"] == 1.0
 
 
 def test_leaderboard_markdown_renders_and_excludes_smoke(tmp_path: Path) -> None:
-    """Verify leaderboard skips offline smoke metrics and renders valid human/live metrics."""
+    """Verify leaderboard skips offline smoke metrics, computes dynamic subtitle, and escapes markdown."""
+    from eval.leaderboard import _collect_rows, build_leaderboard_svg
+
     logs = tmp_path / "logs"
     logs.mkdir()
     (logs / "text_only_smoke_metrics.json").write_text(
@@ -85,19 +94,31 @@ def test_leaderboard_markdown_renders_and_excludes_smoke(tmp_path: Path) -> None
     (logs / "gpt4o_duckdb_metrics.json").write_text(
         json.dumps(
             {
-                "model": "gpt-4o-mini",
+                "model": "gpt-4o|mini",
                 "regime": "duckdb_tool",
                 "total_packets": 49,
-                "gate1_accuracy": 0.98,
-                "gate1_fcar": 0.0,
+                "gate1_accuracy": 0.88,
+                "gate1_fcar": 0.179,
                 "gate1_frr": 0.02,
-                "gate2_accuracy": 0.96,
-                "gate3_pcaob_accuracy": 0.94,
-                "under_escalation_rate": 0.0,
+                "gate2_accuracy": 0.88,
+                "gate3_pcaob_accuracy": 0.71,
+                "under_escalation_rate": 0.5,
             }
         ),
         encoding="utf-8",
     )
     md = build_leaderboard_markdown(tmp_path / "missing_human.json", logs)
-    assert "gpt-4o-mini" in md
+    assert "gpt-4o\\|mini" in md
     assert "offline_smoke_plumbing_only" not in md
+    svg = build_leaderboard_svg(_collect_rows(tmp_path / "missing_human.json", logs))
+    assert "FCAR = 0.0%" not in svg
+    assert "17.9%" in svg
+
+
+def test_prompts_bind_clean_pass_to_no_deficiency() -> None:
+    """Ensure prompts explicitly pair zero-exception VALID_IPE verdicts with CLEAN_PASS and NO_DEFICIENCY."""
+    from eval.run_bench import CA_CHECKLIST_BLOCK, SYSTEM_PROMPT_BASE
+
+    assert "Rule 3:" in SYSTEM_PROMPT_BASE
+    assert "CLEAN_PASS" in SYSTEM_PROMPT_BASE and "NO_DEFICIENCY" in SYSTEM_PROMPT_BASE
+    assert "CLEAN_PASS" in CA_CHECKLIST_BLOCK and "NO_DEFICIENCY" in CA_CHECKLIST_BLOCK

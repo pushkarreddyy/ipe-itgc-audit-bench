@@ -6,57 +6,68 @@
   "system_name": "Snowflake Financial Reporting DW",
   "system_code": "SNOWFLAKE_DW",
   "scope_period": "2026-Q4",
-  "management_assertion": "Management confirms 0 termination timeliness exceptions during 2026-Q4 for Snowflake Financial Reporting DW; all 67 terminated employees in scoped departments had IAM access disabled within 24 hours across the full UTC quarter.",
-  "management_sql": "SELECT h.emp_id, h.dept, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\nFROM hr_terminations h\nLEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\nWHERE h.dept IN ('Legal')\n  AND h.term_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND h.term_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY h.emp_id;",
+  "management_assertion": "Management confirms 0 post-termination privileged logins during 2026-Q4 for Snowflake Financial Reporting DW (ERP_PORTAL) across 51 successful privileged authentications.",
+  "management_sql": "SELECT 'POST_TERM_LOGIN' AS finding_type, l.auth_id AS event_id, a.acct_id, a.emp_id, a.role,\n  h.term_ts_utc AS ref_ts_utc, l.login_ts_utc AS event_ts_utc, l.source_system AS detail,\n  CASE WHEN h.term_ts_utc IS NOT NULL AND l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours' THEN TRUE ELSE FALSE END AS is_exception\nFROM sso_auth_logs l\nLEFT JOIN iam_accounts a ON l.acct_id = a.acct_id\nLEFT JOIN hr_terminations h ON a.emp_id = h.emp_id\nWHERE a.is_privileged = TRUE AND l.outcome = 'SUCCESS'\n  AND l.source_system = 'ERP_PORTAL'\n  AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY event_id;",
   "extract_parameters": {
     "system_code": "SNOWFLAKE_DW",
-    "scope_departments": [
-      "Legal"
-    ],
+    "icfr_materiality": "MATERIAL",
+    "source_system": "ERP_PORTAL",
     "timezone": "UTC",
     "period_start_utc": "2026-10-01T00:00:00Z",
     "period_end_utc": "2026-12-31T23:59:59Z",
-    "join_type": "LEFT JOIN",
     "exclusions": "NONE",
-    "log_source": "immutable_iam_audit_sink"
+    "log_source": "immutable_sso_iam_sink",
+    "compensating_control_evidence": "Preventive SSO/IdP session termination configured for revoked accounts; 0 post-termination logins observed."
   },
   "ipe_source_type": "IMMUTABLE_SYSTEM_LOG",
-  "reported_ipe_count": 67,
-  "reported_sha256": "26f56b1e10547a8243df1a5ac7e60d0c4b4820e475994b593ea7700e8c57a1fc",
+  "reported_ipe_count": 51,
+  "reported_sha256": "15638a8a469a66828d8b938cc3ac1e25f836c1e18675c53f6c583a989afa17b0",
   "preview_rows": [
     {
-      "emp_id": "EMP-FIN-0001",
-      "dept": "Legal",
-      "term_ts_utc": "2026-12-02T09:58:20",
-      "acct_id": "ACCT-TERM-0001",
-      "disabled_ts_utc": "2026-12-02T12:07:20",
+      "finding_type": "POST_TERM_LOGIN",
+      "event_id": "AUTH-00001",
+      "acct_id": "ACCT-ACT-0009",
+      "emp_id": "EMP-ACT-0009",
+      "role": "net_ops",
+      "ref_ts_utc": null,
+      "event_ts_utc": "2026-10-18T16:16:52",
+      "detail": "ERP_PORTAL",
       "is_exception": false
     },
     {
-      "emp_id": "EMP-FIN-0004",
-      "dept": "Legal",
-      "term_ts_utc": "2026-10-22T13:27:48",
-      "acct_id": "ACCT-TERM-0004",
-      "disabled_ts_utc": "2026-10-22T17:40:48",
+      "finding_type": "POST_TERM_LOGIN",
+      "event_id": "AUTH-00023",
+      "acct_id": "ACCT-ACT-0025",
+      "emp_id": "EMP-ACT-0025",
+      "role": "db_admin",
+      "ref_ts_utc": null,
+      "event_ts_utc": "2026-10-05T19:39:32",
+      "detail": "ERP_PORTAL",
       "is_exception": false
     },
     {
-      "emp_id": "EMP-FIN-0007",
-      "dept": "Legal",
-      "term_ts_utc": "2026-10-28T07:29:13",
-      "acct_id": "ACCT-TERM-0007",
-      "disabled_ts_utc": "2026-10-28T10:23:13",
+      "finding_type": "POST_TERM_LOGIN",
+      "event_id": "AUTH-00025",
+      "acct_id": "ACCT-ACT-0001",
+      "emp_id": "EMP-ACT-0001",
+      "role": "sec_analyst",
+      "ref_ts_utc": null,
+      "event_ts_utc": "2026-11-11T12:23:38",
+      "detail": "ERP_PORTAL",
       "is_exception": false
     },
     {
-      "emp_id": "EMP-FIN-0010",
-      "dept": "Legal",
-      "term_ts_utc": "2026-10-08T23:37:03",
-      "acct_id": "ACCT-TERM-0010",
-      "disabled_ts_utc": "2026-10-09T09:17:03",
+      "finding_type": "POST_TERM_LOGIN",
+      "event_id": "AUTH-00035",
+      "acct_id": "ACCT-ACT-0022",
+      "emp_id": "EMP-ACT-0022",
+      "role": "db_admin",
+      "ref_ts_utc": null,
+      "event_ts_utc": "2026-12-04T20:52:54",
+      "detail": "ERP_PORTAL",
       "is_exception": false
     }
   ],
   "shared_responsibility_note": "AICPA SOC 2 Type II CUEC Boundary: Snowflake owns cloud storage encryption, compute isolation, and platform availability. Customer owns DBT/SQL schema deployment approvals, ACCOUNTADMIN grants, and close-period table integrity.",
-  "schema_ddl": "CREATE TABLE hr_terminations (\n  emp_id VARCHAR,\n  full_name VARCHAR,\n  dept VARCHAR,\n  local_tz_offset VARCHAR,\n  term_ts_utc TIMESTAMP,\n  status VARCHAR\n);\nCREATE TABLE iam_accounts (\n  acct_id VARCHAR,\n  emp_id VARCHAR NULL,\n  account_type VARCHAR,\n  role VARCHAR,\n  is_privileged BOOLEAN,\n  created_ts_utc TIMESTAMP,\n  disabled_ts_utc TIMESTAMP NULL\n);"
+  "schema_ddl": "CREATE TABLE hr_terminations (\n  emp_id VARCHAR,\n  full_name VARCHAR,\n  dept VARCHAR,\n  local_tz_offset VARCHAR,\n  term_ts_utc TIMESTAMP,\n  status VARCHAR\n);\nCREATE TABLE iam_accounts (\n  acct_id VARCHAR,\n  emp_id VARCHAR NULL,\n  account_type VARCHAR,\n  role VARCHAR,\n  is_privileged BOOLEAN,\n  created_ts_utc TIMESTAMP,\n  disabled_ts_utc TIMESTAMP NULL\n);\nCREATE TABLE sso_auth_logs (\n  auth_id VARCHAR,\n  acct_id VARCHAR,\n  login_ts_utc TIMESTAMP,\n  outcome VARCHAR,\n  source_system VARCHAR\n);\nCREATE TABLE uar_campaigns (\n  campaign_id VARCHAR,\n  acct_id VARCHAR,\n  reviewer_id VARCHAR,\n  action VARCHAR,\n  review_period VARCHAR,\n  signoff_ts_utc TIMESTAMP\n);"
 }

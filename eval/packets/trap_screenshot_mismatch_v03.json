@@ -10,11 +10,14 @@
   "management_sql": "-- Backup and restore verification population query\nSELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\nFROM backup_jobs\nWHERE db_name = 'hr_warehouse'\n  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY job_id;",
   "extract_parameters": {
     "system_code": "WORKDAY_HCM",
+    "icfr_materiality": "SIGNIFICANT",
     "db_name": "hr_warehouse",
     "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
+    "exclusions": "NONE",
     "source_artifact": "backup_console_screenshot_p1.png + backup_verification_extract.csv",
-    "reported_csv_count": 25,
-    "reported_csv_sha256": "20c6cbf4389c7788393768bea917323b413fd3a963fc7e2f21de7a43d85cdf47"
+    "compensating_control_evidence": "Standard preventive automation and periodic review configured per audit matrix; compensating reliance evaluated only if exceptions are observed."
   },
   "ipe_source_type": "MANUAL_SCREENSHOT_CSV",
   "reported_ipe_count": 25,

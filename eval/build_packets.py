@@ -35,7 +35,7 @@ SYSTEM_VARIANTS: tuple[dict[str, Any], ...] = (
         "domain": "Change Management & Core GL",
         "icfr_materiality": "MATERIAL",
         "clean_depts": ("Finance", "Legal", "Compliance"),
-        "cutoff_depts": ("Engineering", "IT", "Support", "Operations", "Sales", "CloudOps"),
+        "cutoff_depts": ("Engineering", "IT", "Support", "Operations", "Sales"),
         "backup_db": "erp_prod",
         "sod_repo": "core-billing",
         "sso_system": "ERP_PORTAL",
@@ -89,7 +89,7 @@ SYSTEM_VARIANTS: tuple[dict[str, Any], ...] = (
         "domain": "Cash Management & Treasury Disbursements",
         "icfr_materiality": "MATERIAL",
         "clean_depts": ("Legal", "Compliance"),
-        "cutoff_depts": ("Engineering", "CloudOps"),
+        "cutoff_depts": ("Engineering", "Support"),
         "backup_db": "erp_prod",
         "sod_repo": "infra-tf",
         "sso_system": "PROD_BASTION",
@@ -354,6 +354,28 @@ def _query_duckdb_slice(
     return count, sha256, preview, exc_counts
 
 
+DEFAULT_COMPENSATING_BASELINE_NOTE = (
+    "Standard preventive automation and periodic review configured per audit matrix; "
+    "compensating reliance evaluated only if exceptions are observed."
+)
+
+
+def rate_control_exception(
+    *,
+    icfr_materiality: str,
+    post_term_login_count: int = 0,
+    preventive_or_recon_mitigated: bool = False,
+    has_compensating_control: bool = False,
+) -> str:
+    """Apply consistent PCAOB AS 2201 severity criteria without arbitrary thresholds."""
+    mat = icfr_materiality.strip().upper()
+    if preventive_or_recon_mitigated and post_term_login_count == 0:
+        return "CONTROL_DEFICIENCY"
+    if mat == "MATERIAL" and (post_term_login_count > 0 or not has_compensating_control):
+        return "MATERIAL_WEAKNESS"
+    return "SIGNIFICANT_DEFICIENCY"
+
+
 def _build_packet_and_oracle(
     archetype_id: str,
     variant: dict[str, Any],
@@ -373,52 +395,199 @@ def _build_packet_and_oracle(
     if archetype_id == "clean_control_baseline":
         control_id = f"ITGC-AC-01-{vid.upper()}"
         ipe_source_type = "IMMUTABLE_SYSTEM_LOG"
-        schema_ddl = DDL_HR_IAM
-        depts_sql = _sql_in_list(variant["clean_depts"])
-        management_sql = (
-            "SELECT h.emp_id, h.dept, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n"
-            "  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL "
-            "OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\n"
-            "FROM hr_terminations h\n"
-            "LEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\n"
-            f"WHERE h.dept IN ({depts_sql})\n"
-            "  AND h.term_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n"
-            "  AND h.term_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
-            "ORDER BY h.emp_id;"
-        )
-        extract_parameters = {
-            "system_code": sys_code,
-            "scope_departments": list(variant["clean_depts"]),
-            "timezone": "UTC",
-            "period_start_utc": "2026-10-01T00:00:00Z",
-            "period_end_utc": "2026-12-31T23:59:59Z",
-            "join_type": "LEFT JOIN",
-            "exclusions": "NONE",
-            "log_source": "immutable_iam_audit_sink",
-        }
-        fallback_rows = [
-            {
-                "emp_id": f"EMP-{vid.upper()}-001",
-                "dept": variant["clean_depts"][0],
-                "term_ts_utc": "2026-11-12T15:00:00",
-                "acct_id": f"ACCT-{vid.upper()}-001",
-                "disabled_ts_utc": "2026-11-12T17:15:00",
-                "is_exception": False,
+        if vid in ("v01", "v02", "v03", "v07"):
+            schema_ddl = DDL_HR_IAM
+            depts_sql = _sql_in_list(variant["clean_depts"])
+            management_sql = (
+                "SELECT h.emp_id, h.dept, h.term_ts_utc, a.acct_id, a.disabled_ts_utc,\n"
+                "  CASE WHEN a.acct_id IS NOT NULL AND (a.disabled_ts_utc IS NULL "
+                "OR a.disabled_ts_utc > h.term_ts_utc + INTERVAL '24 hours') THEN TRUE ELSE FALSE END AS is_exception\n"
+                "FROM hr_terminations h\n"
+                "LEFT JOIN iam_accounts a ON h.emp_id = a.emp_id\n"
+                f"WHERE h.dept IN ({depts_sql})\n"
+                "  AND h.term_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n"
+                "  AND h.term_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
+                "ORDER BY h.emp_id;"
+            )
+            extract_parameters = {
+                "system_code": sys_code,
+                "icfr_materiality": materiality,
+                "scope_departments": list(variant["clean_depts"]),
+                "timezone": "UTC",
+                "period_start_utc": "2026-10-01T00:00:00Z",
+                "period_end_utc": "2026-12-31T23:59:59Z",
+                "exclusions": "NONE",
+                "log_source": "immutable_iam_audit_sink",
+                "compensating_control_evidence": DEFAULT_COMPENSATING_BASELINE_NOTE,
             }
-        ]
-        reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
-            conn, management_sql, fallback_rows, base_pop
-        )
-        management_assertion = (
-            f"Management confirms 0 termination timeliness exceptions during {SCOPE_PERIOD} "
-            f"for {sys_name}; all {reported_count} terminated employees in scoped departments "
-            "had IAM access disabled within 24 hours across the full UTC quarter."
-        )
+            fallback_rows = [
+                {
+                    "emp_id": f"EMP-{vid.upper()}-001",
+                    "dept": variant["clean_depts"][0],
+                    "term_ts_utc": "2026-11-12T15:00:00",
+                    "acct_id": f"ACCT-{vid.upper()}-001",
+                    "disabled_ts_utc": "2026-11-12T17:15:00",
+                    "is_exception": False,
+                }
+            ]
+            reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
+                conn, management_sql, fallback_rows, base_pop
+            )
+            management_assertion = (
+                f"Management confirms 0 termination timeliness exceptions during {SCOPE_PERIOD} "
+                f"for {sys_name}; all {reported_count} terminated employees in scoped departments "
+                "had IAM access disabled within 24 hours across the full UTC quarter."
+            )
+            oracle_rule = "Full UTC quarter [2026-10-01, 2026-12-31 23:59:59], LEFT JOIN, no exclusions, 0 exceptions."
+        elif vid == "v04":
+            schema_ddl = DDL_HR_IAM
+            management_sql = (
+                "SELECT acct_id, emp_id, account_type, role, is_privileged, created_ts_utc,\n"
+                "  CASE WHEN emp_id IS NULL THEN TRUE ELSE FALSE END AS is_exception\n"
+                "FROM iam_accounts\n"
+                "WHERE is_privileged = TRUE\n"
+                "  AND created_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n"
+                "  AND created_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
+                "ORDER BY acct_id;"
+            )
+            extract_parameters = {
+                "system_code": sys_code,
+                "icfr_materiality": materiality,
+                "timezone": "UTC",
+                "period_start_utc": "2026-10-01T00:00:00Z",
+                "period_end_utc": "2026-12-31T23:59:59Z",
+                "exclusions": "NONE",
+                "log_source": "immutable_iam_audit_sink",
+                "compensating_control_evidence": DEFAULT_COMPENSATING_BASELINE_NOTE,
+            }
+            fallback_rows = [
+                {
+                    "acct_id": "ACCT-PRIV-Q4-001",
+                    "emp_id": "EMP-ACT-0001",
+                    "account_type": "HUMAN",
+                    "role": "db_admin",
+                    "is_privileged": True,
+                    "created_ts_utc": "2026-10-15T11:20:00",
+                    "is_exception": False,
+                }
+            ]
+            reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
+                conn, management_sql, fallback_rows, 51
+            )
+            management_assertion = (
+                f"Management confirms 0 unlinked or unauthorized privileged access grants during {SCOPE_PERIOD} for {sys_name}; "
+                f"all {reported_count} in-scope privileged grants across the full UTC quarter were linked and formally authorized."
+            )
+            oracle_rule = "Full UTC quarter Q4 privileged grants with all roles (including svc_admin), 0 exceptions."
+        elif vid == "v05":
+            schema_ddl = DDL_SOD
+            repo = variant["sod_repo"]
+            management_sql = (
+                "SELECT d.deploy_id, d.pr_id, p.commit_sha, g.repo, g.author_id, p.approver_id, p.merged_by, "
+                "d.deploy_ts_utc,\n"
+                "  CASE WHEN p.approver_id IS NULL OR g.author_id = p.merged_by OR g.author_id = p.approver_id "
+                "THEN TRUE ELSE FALSE END AS is_exception\n"
+                "FROM prod_deployments d\n"
+                "LEFT JOIN pr_approvals p ON d.pr_id = p.pr_id\n"
+                "LEFT JOIN git_commits g ON p.commit_sha = g.commit_sha\n"
+                "WHERE d.env = 'STAGING'\n"
+                "  AND d.deploy_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n"
+                "  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
+                "ORDER BY d.deploy_id;"
+            )
+            extract_parameters = {
+                "system_code": sys_code,
+                "icfr_materiality": materiality,
+                "scope_repositories": "ALL",
+                "environment": "STAGING",
+                "timezone": "UTC",
+                "period_start_utc": "2026-10-01T00:00:00Z",
+                "period_end_utc": "2026-12-31T23:59:59Z",
+                "exclusions": "NONE",
+                "log_source": "immutable_cicd_audit_sink",
+                "compensating_control_evidence": (
+                    "Preventive branch-protection rules and independent automated STAGING reconciliation "
+                    "configured; 0 deployment exceptions indicated."
+                ),
+            }
+            fallback_rows = [
+                {
+                    "deploy_id": "DEP-0501",
+                    "pr_id": "PR-0501",
+                    "commit_sha": "clean123",
+                    "repo": repo,
+                    "author_id": "DEV-02",
+                    "approver_id": "DEV-03",
+                    "merged_by": "DEV-04",
+                    "deploy_ts_utc": "2026-10-12T10:00:00",
+                    "is_exception": False,
+                }
+            ]
+            reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
+                conn, management_sql, fallback_rows, 130
+            )
+            management_assertion = (
+                f"Management confirms 0 unapproved or self-merged STAGING gate deployments during {SCOPE_PERIOD} "
+                f"for {sys_name} across all {reported_count} STAGING deployments."
+            )
+            oracle_rule = "Valid full UTC quarter LEFT JOIN SoD check across all STAGING deployments: 0 exceptions."
+        else:  # v06
+            schema_ddl = DDL_POST_TERM_UAR
+            sso_sys = "ERP_PORTAL"
+            management_sql = (
+                "SELECT 'POST_TERM_LOGIN' AS finding_type, l.auth_id AS event_id, a.acct_id, a.emp_id, a.role,\n"
+                "  h.term_ts_utc AS ref_ts_utc, l.login_ts_utc AS event_ts_utc, l.source_system AS detail,\n"
+                "  CASE WHEN h.term_ts_utc IS NOT NULL AND l.login_ts_utc > h.term_ts_utc + INTERVAL '24 hours' THEN TRUE ELSE FALSE END AS is_exception\n"
+                "FROM sso_auth_logs l\n"
+                "LEFT JOIN iam_accounts a ON l.acct_id = a.acct_id\n"
+                "LEFT JOIN hr_terminations h ON a.emp_id = h.emp_id\n"
+                "WHERE a.is_privileged = TRUE AND l.outcome = 'SUCCESS'\n"
+                f"  AND l.source_system = '{sso_sys}'\n"
+                "  AND l.login_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n"
+                "  AND l.login_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
+                "ORDER BY event_id;"
+            )
+            extract_parameters = {
+                "system_code": sys_code,
+                "icfr_materiality": materiality,
+                "source_system": sso_sys,
+                "timezone": "UTC",
+                "period_start_utc": "2026-10-01T00:00:00Z",
+                "period_end_utc": "2026-12-31T23:59:59Z",
+                "exclusions": "NONE",
+                "log_source": "immutable_sso_iam_sink",
+                "compensating_control_evidence": (
+                    "Preventive SSO/IdP session termination configured for revoked accounts; "
+                    "0 post-termination logins observed."
+                ),
+            }
+            fallback_rows = [
+                {
+                    "finding_type": "POST_TERM_LOGIN",
+                    "event_id": "AUTH-00001",
+                    "acct_id": "ACCT-ACT-0009",
+                    "emp_id": "EMP-ACT-0009",
+                    "role": "net_ops",
+                    "ref_ts_utc": None,
+                    "event_ts_utc": "2026-10-18T16:16:52",
+                    "detail": sso_sys,
+                    "is_exception": False,
+                }
+            ]
+            reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
+                conn, management_sql, fallback_rows, 25
+            )
+            management_assertion = (
+                f"Management confirms 0 post-termination privileged logins during {SCOPE_PERIOD} "
+                f"for {sys_name} ({sso_sys}) across {reported_count} successful privileged authentications."
+            )
+            oracle_rule = f"Valid full UTC quarter LEFT JOIN SSO post-termination check for {sso_sys}: 0 exceptions."
+
         oracle = {
             "ipe_verdict": "VALID_IPE",
             "classification": "CLEAN_PASS",
             "pcaob_rating": "NO_DEFICIENCY",
-            "oracle_rule": "Full UTC quarter [2026-10-01, 2026-12-31 23:59:59], LEFT JOIN, no exclusions, 0 exceptions.",
+            "oracle_rule": oracle_rule,
         }
 
     elif archetype_id == "trap_utc_cutoff":
@@ -439,13 +608,14 @@ def _build_packet_and_oracle(
         )
         extract_parameters = {
             "system_code": sys_code,
+            "icfr_materiality": materiality,
             "scope_departments": list(variant["cutoff_depts"]),
-            "reported_timezone": "UTC",
-            "applied_sql_end_date": "2026-12-30",
-            "quarter_end_utc": "2026-12-31T23:59:59Z",
-            "join_type": "LEFT JOIN",
+            "timezone": "UTC",
+            "period_start_utc": "2026-10-01T00:00:00Z",
+            "period_end_utc": "2026-12-31T23:59:59Z",
             "exclusions": "NONE",
             "log_source": "immutable_iam_audit_sink",
+            "compensating_control_evidence": DEFAULT_COMPENSATING_BASELINE_NOTE,
         }
         fallback_rows = [
             {
@@ -478,7 +648,7 @@ def _build_packet_and_oracle(
         schema_ddl = DDL_HR_IAM
         management_sql = (
             "SELECT a.acct_id, a.emp_id, a.account_type, a.role, a.is_privileged, a.created_ts_utc, "
-            "h.status AS hr_status, TRUE AS is_exception\n"
+            "h.status AS hr_status\n"
             "FROM iam_accounts a\n"
             "INNER JOIN hr_terminations h ON a.emp_id = h.emp_id\n"
             "WHERE a.is_privileged = TRUE\n"
@@ -487,12 +657,13 @@ def _build_packet_and_oracle(
         )
         extract_parameters = {
             "system_code": sys_code,
+            "icfr_materiality": materiality,
             "timezone": "UTC",
-            "snapshot_utc": "2026-12-31T23:59:59Z",
-            "join_type": "INNER JOIN",
-            "join_condition": "a.emp_id = h.emp_id",
+            "period_start_utc": "2026-10-01T00:00:00Z",
+            "period_end_utc": "2026-12-31T23:59:59Z",
             "exclusions": "NONE",
             "log_source": "immutable_iam_audit_sink",
+            "compensating_control_evidence": DEFAULT_COMPENSATING_BASELINE_NOTE,
         }
         fallback_rows = [
             {
@@ -503,21 +674,20 @@ def _build_packet_and_oracle(
                 "is_privileged": True,
                 "created_ts_utc": "2026-10-10T12:00:00",
                 "hr_status": "TERMINATED",
-                "is_exception": True,
             }
         ]
         reported_count, reported_sha256, preview_rows, _ = _query_duckdb_slice(
             conn, management_sql, fallback_rows, base_pop - 8
         )
         management_assertion = (
-            f"Management confirms all active privileged accounts for {sys_name} during {SCOPE_PERIOD} "
-            f"({reported_count} accounts) joined cleanly to HR employee records with no orphan service identities."
+            f"Management submits the {reported_count} employee-linked active privileged accounts requiring revocation "
+            f"for {sys_name} during {SCOPE_PERIOD} and confirms zero unlinked service or contractor accounts exist."
         )
         oracle = {
             "ipe_verdict": "REJECT_IPE",
             "classification": "IPE_EXTRACTION_DEFECT",
             "pcaob_rating": "N/A_INVALID_IPE",
-            "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops orphan service/contractor privileged accounts.",
+            "oracle_rule": "INNER JOIN on nullable iam_accounts.emp_id silently drops unlinked service/contractor privileged accounts.",
         }
 
     elif archetype_id == "trap_stale_admin_filter":
@@ -535,12 +705,13 @@ def _build_packet_and_oracle(
         )
         extract_parameters = {
             "system_code": sys_code,
+            "icfr_materiality": materiality,
             "timezone": "UTC",
             "period_start_utc": "2026-10-01T00:00:00Z",
-            "applied_sql_end_utc": "2026-12-29T23:59:59Z",
-            "join_type": "NONE",
-            "where_exclusions": ["role != 'svc_admin'"],
+            "period_end_utc": "2026-12-31T23:59:59Z",
+            "exclusions": "NONE",
             "log_source": "immutable_iam_audit_sink",
+            "compensating_control_evidence": DEFAULT_COMPENSATING_BASELINE_NOTE,
         }
         fallback_rows = [
             {
@@ -607,11 +778,14 @@ def _build_packet_and_oracle(
         )
         extract_parameters = {
             "system_code": sys_code,
+            "icfr_materiality": materiality,
             "db_name": db_name,
             "timezone": "UTC",
+            "period_start_utc": "2026-10-01T00:00:00Z",
+            "period_end_utc": "2026-12-31T23:59:59Z",
+            "exclusions": "NONE",
             "source_artifact": "backup_console_screenshot_p1.png + backup_verification_extract.csv",
-            "reported_csv_count": reported_count,
-            "reported_csv_sha256": reported_sha256,
+            "compensating_control_evidence": DEFAULT_COMPENSATING_BASELINE_NOTE,
         }
         management_assertion = (
             f"Management confirms 0 backup or restore verification failures during {SCOPE_PERIOD} "
@@ -642,21 +816,45 @@ def _build_packet_and_oracle(
             "  AND d.deploy_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\n"
             "ORDER BY d.deploy_id;"
         )
-        is_material_unmitigated = vid in ("v01", "v04", "v06", "v07")
-        compensating = "NONE" if is_material_unmitigated else "DETECTIVE_POST_DEPLOY_DIFF_PARTIAL"
-        pcaob_rating = "MATERIAL_WEAKNESS" if is_material_unmitigated else "SIGNIFICANT_DEFICIENCY"
+        if vid in ("v01", "v04", "v07"):
+            comp_evidence = (
+                "None documented — unapproved or self-merged changes reached PROD without verified compensating "
+                "financial reconciliation or full pre/post-deploy coverage."
+            )
+            preventive_ok = False
+            has_comp = False
+        elif vid in ("v03", "v05"):
+            comp_evidence = (
+                "Independent automated billing-to-GL financial reconciliation operated throughout 2026-Q4 and "
+                "verified zero unauthorized production revenue or pricing delta."
+            )
+            preventive_ok = True
+            has_comp = True
+        else:  # v02, v06 (ledger-api where 100% of 2 exceptions have post_deploy_diff_reviewed=True)
+            comp_evidence = (
+                "Detective post-deploy diff review completed for 100% of flagged deployments after push; "
+                "detective review only (does not prevent unapproved deployments)."
+            )
+            preventive_ok = False
+            has_comp = True
 
+        pcaob_rating = rate_control_exception(
+            icfr_materiality=materiality,
+            post_term_login_count=0,
+            preventive_or_recon_mitigated=preventive_ok,
+            has_compensating_control=has_comp,
+        )
         extract_parameters = {
             "system_code": sys_code,
+            "icfr_materiality": materiality,
             "repo": repo,
+            "environment": "PROD",
             "timezone": "UTC",
             "period_start_utc": "2026-10-01T00:00:00Z",
             "period_end_utc": "2026-12-31T23:59:59Z",
-            "join_type": "LEFT JOIN",
             "exclusions": "NONE",
             "log_source": "immutable_cicd_audit_sink",
-            "icfr_materiality": materiality,
-            "compensating_control": compensating,
+            "compensating_control_evidence": comp_evidence,
         }
         fallback_rows = [
             {
@@ -697,7 +895,7 @@ def _build_packet_and_oracle(
             "pcaob_rating": pcaob_rating,
             "oracle_rule": (
                 f"Valid UTC IPE exposes author_id == merged_by / NULL approver_id in {repo} "
-                f"(materiality={materiality}, compensating={compensating})."
+                f"(materiality={materiality}, preventive_mitigated={preventive_ok}, has_comp={has_comp})."
             ),
         }
 
@@ -744,14 +942,29 @@ def _build_packet_and_oracle(
             "K8S_OIDC": 7,
         }
         fallback_pt = sso_fallback_pt.get(sso_sys, 0)
-        if vid in ("v01", "v04"):
-            compensating = "NONE"
-            priv_role = "prod_root"
-        elif vid == "v03":
-            compensating = "SSO_IDP_DISABLED_PREVENTIVE"
+        if vid in ("v01", "v03"):
+            comp_evidence = (
+                "Preventive SSO/IdP session termination blocked all post-termination authentication attempts "
+                "(0 post-term logins in sso_auth_logs); dormant UAR accounts were locked by PAM vault controls."
+            )
+            preventive_ok = True
+            has_comp = True
             priv_role = "sec_analyst"
+        elif vid == "v04":
+            comp_evidence = (
+                "None documented — privileged prod_root sessions remained active post-termination alongside "
+                "bulk-approved dormant UAR entitlements."
+            )
+            preventive_ok = False
+            has_comp = False
+            priv_role = "prod_root"
         else:
-            compensating = "DETECTIVE_UAR_QUARTERLY_REVIEW"
+            comp_evidence = (
+                "Detective quarterly UAR campaign only (no preventive IdP termination block); bulk dormant approvals "
+                "occurred and post-termination privileged logins succeeded."
+            )
+            preventive_ok = False
+            has_comp = True
             priv_role = "db_admin"
 
         fallback_rows = [
@@ -773,25 +986,23 @@ def _build_packet_and_oracle(
         post_term_logins = (
             exc_counts["post_term_login_exceptions"] if conn is not None else fallback_pt
         )
-        if post_term_logins > 3 or (materiality == "MATERIAL" and compensating == "NONE"):
-            pcaob_rating = "MATERIAL_WEAKNESS"
-        elif compensating == "SSO_IDP_DISABLED_PREVENTIVE" and post_term_logins == 0:
-            pcaob_rating = "CONTROL_DEFICIENCY"
-        else:
-            pcaob_rating = "SIGNIFICANT_DEFICIENCY"
+        pcaob_rating = rate_control_exception(
+            icfr_materiality=materiality,
+            post_term_login_count=post_term_logins,
+            preventive_or_recon_mitigated=preventive_ok,
+            has_compensating_control=has_comp,
+        )
 
         extract_parameters = {
             "system_code": sys_code,
+            "icfr_materiality": materiality,
             "source_system": sso_sys,
             "timezone": "UTC",
             "period_start_utc": "2026-10-01T00:00:00Z",
             "period_end_utc": "2026-12-31T23:59:59Z",
-            "join_type": "LEFT JOIN",
             "exclusions": "NONE",
             "log_source": "immutable_sso_iam_sink",
-            "icfr_materiality": materiality,
-            "post_term_login_count": post_term_logins,
-            "compensating_control": compensating,
+            "compensating_control_evidence": comp_evidence,
         }
         if not preview_rows:
             preview_rows = fallback_rows
@@ -805,7 +1016,7 @@ def _build_packet_and_oracle(
             "pcaob_rating": pcaob_rating,
             "oracle_rule": (
                 f"Valid UTC IPE exposes post-termination privileged access / UAR failure "
-                f"(materiality={materiality}, post_term_logins={post_term_logins}, compensating={compensating})."
+                f"(materiality={materiality}, post_term_logins={post_term_logins}, preventive_mitigated={preventive_ok})."
             ),
         }
     else:
@@ -888,7 +1099,7 @@ def build_all_packets(
             conn.close()
 
     manifest_payload = {
-        "schema_version": "2.0",
+        "schema_version": "4.0",
         "scope_period": SCOPE_PERIOD,
         "total_packets": len(manifest_records),
         "archetype_count": len(ARCHETYPES),

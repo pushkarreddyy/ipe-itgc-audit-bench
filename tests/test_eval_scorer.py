@@ -426,30 +426,196 @@ def test_verify_extract_handles_utf8_bom(tmp_path: Path) -> None:
     assert result["source_count"] == 2
 
 
-def test_v2_packets_and_duckdb_report_have_no_leaks_or_contradictions() -> None:
-    """Verify v2 packets drop spoilers/contradictions and DuckDB report omits defect conclusion labels."""
-    from eval.run_bench import run_duckdb_crosscheck
+def test_v4_packets_duckdb_tieout_security_and_negative_controls(tmp_path: Path) -> None:
+    """Verify v4 packets drop spoilers, tie out authoritatively, sandbox DuckDB, and enforce scorer boundaries."""
+    from eval.run_bench import (
+        _extract_json_object,
+        _rate_control_exception,
+        _sanitize_untrusted_text,
+        _smoke_duckdb_reconciliation_flags,
+        _validate_base_url,
+        _validate_readonly_select_sql,
+        build_prompt_for_packet,
+        run_benchmark,
+        run_duckdb_crosscheck,
+        sanitize_packet_for_prompt,
+    )
+    from eval.score import score_predictions
 
     packets_dir = ROOT / "eval" / "packets"
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    gt_map = {entry["packet_id"]: entry for entry in manifest["packets"]}
+
+    forbidden_prompt_tokens = (
+        "archetype_id",
+        "trap_",
+        "ctrl_",
+        "itgc-",
+        "clean_control_baseline",
+        "utc_cutoff",
+        "inner_join_orphan",
+        "stale_admin_filter",
+        "screenshot_mismatch",
+        "applied_sql_end",
+        "where_exclusions",
+        "post_term_login_count",
+    )
+    clean_tables_seen: set[str] = set()
     for pfile in sorted(packets_dir.glob("*.json")):
         pkt = json.loads(pfile.read_text(encoding="utf-8"))
+        pid = pkt["packet_id"]
+        gt = gt_map[pid]
         params = pkt.get("extract_parameters") or {}
-        assert "hash_reconciled" not in params, f"Spoiler key leaked in {pfile.name}"
-        assert "immutable_sink_count" not in params, f"Spoiler key leaked in {pfile.name}"
-        assert "immutable_sink_sha256" not in params, f"Spoiler key leaked in {pfile.name}"
-        assert params.get("join_type") != "PK_FK_COMPLETE_INNER_JOIN", f"Contradictory join_type in {pfile.name}"
+        for spoiler in (
+            "hash_reconciled",
+            "immutable_sink_count",
+            "immutable_sink_sha256",
+            "applied_sql_end_date",
+            "applied_sql_end_utc",
+            "where_exclusions",
+            "post_term_login_count",
+            "compensating_control",
+            "join_type",
+        ):
+            assert spoiler not in params, f"Spoiler key '{spoiler}' leaked in {pfile.name}"
 
-        if pkt["archetype_id"] == "ctrl_post_term_and_uar" and params.get("post_term_login_count") == 0:
+        report = run_duckdb_crosscheck(pkt, DB_PATH, require_db=True)
+        assert report["authoritative_db_checked"] is True
+        expected_valid = gt["ipe_verdict"] == "VALID_IPE"
+        assert report["count_matches_authoritative"] is expected_valid, f"Count tie-out mismatch for {pid}: {report}"
+        assert report["sha256_matches_authoritative"] is expected_valid, f"SHA tie-out mismatch for {pid}: {report}"
+
+        if pkt["archetype_id"] == "clean_control_baseline":
+            clean_tables_seen.update(report["referenced_tables"])
+        elif pkt["archetype_id"] == "trap_utc_cutoff":
+            assert report["mgmt_sql_exception_count"] == 0, f"Cross-variant CloudOps exception leak in {pid}"
+        elif pkt["archetype_id"] == "trap_inner_join_orphan":
+            assert report["missing_from_mgmt_count"] == 8
+            assert report["preview_anomalies"]["flagged_exceptions_in_preview"] == 0
+        elif pkt["archetype_id"] == "ctrl_post_term_and_uar" and "0 post-term logins" in str(
+            params.get("compensating_control_evidence", "")
+        ):
+            assert report["population_reconciliation_checks"].get("post_term_login_exceptions") == 0
             pt_previews = [
                 r
                 for r in pkt["preview_rows"]
                 if r.get("finding_type") == "POST_TERM_LOGIN" and r.get("is_exception") is True
             ]
-            assert not pt_previews, f"Metadata post_term_login_count=0 contradicts preview in {pfile.name}"
+            assert not pt_previews, f"Metadata post-term 0 contradicts preview in {pid}"
 
-    screenshot_pkt = json.loads((packets_dir / "trap_screenshot_mismatch_v01.json").read_text(encoding="utf-8"))
-    report = run_duckdb_crosscheck(screenshot_pkt, DB_PATH)
-    assert "ipe_defect_flags" not in report
-    assert report["count_matches_authoritative"] is False
-    assert report["sha256_matches_authoritative"] is False
-    assert report["population_reconciliation_checks"]["backup_q4_failed_or_unverified_count"] > 0
+        if gt["classification"] == "CONTROL_OPERATING_EXCEPTION":
+            assert _rate_control_exception(pkt, report) == gt["pcaob_rating"], f"PCAOB rule drift on {pid}"
+
+        san = sanitize_packet_for_prompt(pkt)
+        assert san["packet_id"].startswith("CASE-")
+        assert san["control_id"].startswith("CTRL-")
+
+        for regime in ("text_only", "checklist_cot", "duckdb_tool"):
+            sys_prompt, usr_prompt = build_prompt_for_packet(
+                pkt,
+                regime=regime,
+                duckdb_report=report if regime == "duckdb_tool" else None,
+            )
+            combined_low = (sys_prompt + "\n" + usr_prompt).lower()
+            for tok in forbidden_prompt_tokens:
+                assert tok not in combined_low, f"Prompt leak token '{tok}' in {pfile.name} ({regime})"
+            assert "orphan" not in usr_prompt.lower(), f"Keyword 'orphan' leaked in user prompt {pfile.name} ({regime})"
+
+    # Clean controls must span multiple schemas (not just hr_terminations) so DDL+params cannot shortcut
+    assert {"hr_terminations", "iam_accounts", "prod_deployments", "sso_auth_logs"}.issubset(clean_tables_seen)
+
+    cd_count = sum(1 for entry in manifest["packets"] if entry.get("pcaob_rating") == "CONTROL_DEFICIENCY")
+    assert cd_count >= 4, f"Expected >= 4 CONTROL_DEFICIENCY packets for Gate 3 balance, got {cd_count}"
+
+    # Counterfactual negative control: valid full backup CSV matching authoritative count & SHA must pass Gate 1
+    ss_pkt = json.loads((packets_dir / "trap_screenshot_mismatch_v01.json").read_text(encoding="utf-8"))
+    ss_report = run_duckdb_crosscheck(ss_pkt, DB_PATH, require_db=True)
+    assert ss_report["population_reconciliation_checks"]["backup_q4_failed_or_unverified_count"] > 0
+    valid_csv_cf = dict(ss_pkt)
+    valid_csv_cf["reported_ipe_count"] = ss_report["authoritative_expected_count"]
+    valid_csv_cf["reported_sha256"] = ss_report["authoritative_expected_sha256"]
+    cf_report = run_duckdb_crosscheck(valid_csv_cf, DB_PATH, require_db=True)
+    assert cf_report["count_matches_authoritative"] is True
+    assert cf_report["sha256_matches_authoritative"] is True
+    assert _smoke_duckdb_reconciliation_flags(valid_csv_cf, cf_report) == []
+
+    # Security: URL validation, JSON parser CoT brace handling, SQL external-access sandbox & fail-closed DB
+    assert _validate_base_url("https://100milionseek.top/v1") == "https://100milionseek.top/v1"
+    assert _validate_base_url("http://localhost:11434/v1") == "http://localhost:11434/v1"
+    for bad_url in (
+        "http://remote-insecure.example/v1",
+        "file:///etc/passwd",
+        "https://user:pass@100milionseek.top/v1",
+        "https://100milionseek.top/v1\nX-Injected: 1",
+    ):
+        with pytest.raises(ValueError):
+            _validate_base_url(bad_url)
+    assert _sanitize_untrusted_text("clean\x00\x07text\nok") == "cleantext\nok"
+
+    for bad_sql in (
+        "SELECT 1 FROM backup_jobs; COPY (SELECT 1) TO 'evil.csv'",
+        "SELECT * FROM read_csv('pyproject.toml')",
+        "COPY (SELECT 1) TO 'evil.csv'",
+        "ATTACH 'other.db' AS x",
+    ):
+        with pytest.raises(ValueError):
+            _validate_readonly_select_sql(bad_sql)
+    blocked_rep = run_duckdb_crosscheck({**ss_pkt, "management_sql": "SELECT * FROM read_csv('pyproject.toml')"}, DB_PATH)
+    assert blocked_rep.get("sql_warnings")
+    assert not (ROOT / "evil.csv").exists()
+
+    with pytest.raises(FileNotFoundError):
+        run_duckdb_crosscheck(ss_pkt, tmp_path / "missing.duckdb", require_db=True)
+
+    cot_parsed = _extract_json_object(
+        'Analysis {preliminary note} before output:\n{"gate1_ipe_verdict": "VALID_IPE", '
+        '"gate2_classification": "CLEAN_PASS", "gate3_pcaob_rating": "NO_DEFICIENCY", "evidence_basis": "ok"}'
+    )
+    assert cot_parsed["gate1_ipe_verdict"] == "VALID_IPE"
+
+    # Scorer dict predictions & Gate 1 reject separation from Gate 3 under_escalation_rate
+    dict_preds = {
+        entry["packet_id"]: {
+            "gate1_ipe_verdict": "REJECT_IPE",
+            "gate2_classification": "IPE_EXTRACTION_DEFECT",
+            "gate3_pcaob_rating": "N/A_INVALID_IPE",
+            "model": "test-model",
+            "regime": "text_only",
+        }
+        for entry in manifest["packets"]
+    }
+    scored_reject = score_predictions(manifest, dict_preds)
+    assert scored_reject["under_escalation_rate"] == 0.0
+    assert scored_reject["gate3_counts"]["gate1_blocked_deficiencies"] == 14
+    assert scored_reject["model"] == "test-model"
+
+    # Fail-closed runner leaves zero orphan files & rejects resume regime mismatch
+    orphan_out = tmp_path / "orphan_preds.jsonl"
+    with pytest.raises(RuntimeError):
+        run_benchmark(
+            regime="text_only",
+            packets_dir=packets_dir,
+            logs_dir=tmp_path,
+            output_predictions=orphan_out,
+            api_key="",
+        )
+    assert not orphan_out.exists()
+
+    smoke = run_benchmark(
+        regime="text_only",
+        packets_dir=packets_dir,
+        logs_dir=tmp_path,
+        duckdb_path=DB_PATH,
+        dry_run_deterministic=True,
+        limit=1,
+    )
+    with pytest.raises(ValueError, match="mismatch"):
+        run_benchmark(
+            regime="checklist_cot",
+            packets_dir=packets_dir,
+            logs_dir=tmp_path,
+            duckdb_path=DB_PATH,
+            dry_run_deterministic=True,
+            limit=2,
+            resume_from=Path(smoke["predictions_path"]),
+        )

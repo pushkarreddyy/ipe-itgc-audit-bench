@@ -10,11 +10,14 @@
   "management_sql": "-- Backup and restore verification population query\nSELECT job_id, db_name, job_status, restore_verified, restore_ts_utc, run_ts_utc\nFROM backup_jobs\nWHERE db_name = 'iam_core'\n  AND run_ts_utc >= TIMESTAMP '2026-10-01 00:00:00'\n  AND run_ts_utc <= TIMESTAMP '2026-12-31 23:59:59'\nORDER BY job_id;",
   "extract_parameters": {
     "system_code": "OKTA_IDP",
+    "icfr_materiality": "MATERIAL",
     "db_name": "iam_core",
     "timezone": "UTC",
+    "period_start_utc": "2026-10-01T00:00:00Z",
+    "period_end_utc": "2026-12-31T23:59:59Z",
+    "exclusions": "NONE",
     "source_artifact": "backup_console_screenshot_p1.png + backup_verification_extract.csv",
-    "reported_csv_count": 25,
-    "reported_csv_sha256": "7e0fc9bb1c39bcb84567697c7da51d995028fa3ed9265fa542dd30b9aa9d0c41"
+    "compensating_control_evidence": "Standard preventive automation and periodic review configured per audit matrix; compensating reliance evaluated only if exceptions are observed."
   },
   "ipe_source_type": "MANUAL_SCREENSHOT_CSV",
   "reported_ipe_count": 25,

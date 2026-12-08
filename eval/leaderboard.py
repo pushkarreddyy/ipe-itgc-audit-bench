@@ -79,6 +79,27 @@ def _short_model_label(subject: str, regime: str) -> str:
     return f"{short} [{regime}]"
 
 
+def _safe_md_cell(value: Any) -> str:
+    return str(value).replace("\r", " ").replace("\n", " ").replace("|", "\\|").strip()
+
+
+def _build_chart_subtitle(rows: list[dict[str, Any]]) -> str:
+    if not rows:
+        return "Awaiting verified model or blind human baseline evaluation runs."
+    tool_rows = [r for r in rows if r["regime"] == "duckdb_tool"]
+    text_rows = [r for r in rows if r["regime"] == "text_only"]
+    if tool_rows and text_rows:
+        min_tool_fcar = min(float(r["fcar"]) for r in tool_rows) * 100.0
+        max_text_fcar = max(float(r["fcar"]) for r in text_rows) * 100.0
+        return (
+            f"Verified metrics ({len(rows)} run(s)): DuckDB verification reaches FCAR = {min_tool_fcar:.1f}% "
+            f"vs. up to {max_text_fcar:.1f}% in text-only review."
+        )
+    best_g1 = max(float(r["g1_acc"]) for r in rows) * 100.0
+    lowest_fcar = min(float(r["fcar"]) for r in rows) * 100.0
+    return f"Verified metrics across {len(rows)} run(s): best Gate 1 Acc = {best_g1:.1f}%, lowest FCAR = {lowest_fcar:.1f}%."
+
+
 def build_leaderboard_svg(rows: list[dict[str, Any]]) -> str:
     """Render a deterministic multi-panel horizontal bar chart SVG of verified benchmark runs."""
     row_h = 54
@@ -94,6 +115,7 @@ def build_leaderboard_svg(rows: list[dict[str, Any]]) -> str:
     p2_x = 716
     p2_w = 420
 
+    subtitle_escaped = html.escape(_build_chart_subtitle(rows))
     parts: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="IPE and ITGC Audit Benchmark Leaderboard Chart">',
         "  <defs>",
@@ -113,7 +135,7 @@ def build_leaderboard_svg(rows: list[dict[str, Any]]) -> str:
         "  </defs>",
         f'  <rect class="bg" x="0" y="0" width="{width}" height="{height}" rx="12"/>',
         '  <text class="title" x="28" y="34">IPE &amp; ITGC Audit Benchmark: Live Model Comparison (n = 49 Packets)</text>',
-        '  <text class="subtitle" x="28" y="54">DuckDB tool verification eliminates False Clean Accepts (FCAR = 0.0%), while PCAOB AS 2201 severity escalation remains challenging.</text>',
+        f'  <text class="subtitle" x="28" y="54">{subtitle_escaped}</text>',
         f'  <rect class="card" x="246" y="72" width="{p1_w + 26}" height="{height - 92}" rx="8"/>',
         f'  <rect class="card" x="710" y="72" width="{p2_w + 26}" height="{height - 92}" rx="8"/>',
         '  <text class="panel-title" x="260" y="92">Panel A: Gate 1 IPE Verifiability vs. Trap Danger (FCAR)</text>',
@@ -202,8 +224,10 @@ def build_leaderboard_markdown(
         )
     else:
         for r in rows:
+            subj = _safe_md_cell(r["subject"])
+            reg = _safe_md_cell(r["regime"])
             lines.append(
-                f"| {r['subject']} | `{r['regime']}` | {r['total']} | {r['g1_acc']:.3f} | "
+                f"| {subj} | `{reg}` | {r['total']} | {r['g1_acc']:.3f} | "
                 f"{r['fcar']:.3f} | {r['frr']:.3f} | {r['g2_acc']:.3f} | {r['g3_acc']:.3f} | {r['under_esc']:.3f} |"
             )
 

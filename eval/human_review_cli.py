@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from eval.run_bench import blind_case_id, blind_control_id  # noqa: E402
 from eval.score import load_manifest, load_predictions_csv, score_predictions  # noqa: E402
 
 DEFAULT_CSV_PATH = ROOT / "eval" / "human_baseline.csv"
@@ -93,13 +94,17 @@ def run_interactive_review(
             pkt_file = packets_dir / f"{pid}.json"
             packet = json.loads(pkt_file.read_text(encoding="utf-8"))
 
+            blind_id = blind_case_id(pid)
+            masked_ctrl = blind_control_id(str(packet.get("control_id", "")), pid)
             print("=" * 72)
-            print(f"[{step}/{len(pending_indices)}] Packet: {pid} | Control: {packet.get('control_id')} | Scope: {packet.get('scope_period')}")
+            print(f"[{step}/{len(pending_indices)}] Case: {blind_id} | Control: {masked_ctrl} | Scope: {packet.get('scope_period')}")
             print(f"System: {packet.get('system_name')} ({packet.get('domain')})")
             print(f"Assertion: {packet.get('management_assertion')}")
             print(f"Source Type: {packet.get('ipe_source_type')} | Reported Count: {packet.get('reported_ipe_count')} | SHA-256: {packet.get('reported_sha256')}")
             print(f"Shared Responsibility: {packet.get('shared_responsibility_note')}")
             print(f"Extract Params: {json.dumps(packet.get('extract_parameters'), indent=2)}")
+            if packet.get("schema_ddl"):
+                print(f"\nSchema DDL:\n{packet.get('schema_ddl')}")
             print(f"\nManagement SQL:\n{packet.get('management_sql')}")
             print(f"\nPreview Rows:\n{json.dumps(packet.get('preview_rows'), indent=2)}")
             print("-" * 72)
@@ -144,7 +149,7 @@ def run_interactive_review(
             rows[row_idx]["review_minutes"] = str(elapsed_min)
             rows[row_idx]["manual_notes"] = notes or "Blind manual review completed"
             _save_csv(csv_path, fieldnames, rows)
-            print(f"Saved {pid} ({elapsed_min} min).\n")
+            print(f"Saved {blind_id} ({elapsed_min} min).\n")
 
     completed = load_predictions_csv(csv_path)
     if not completed:
