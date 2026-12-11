@@ -6,7 +6,7 @@ Only verified blind human reviews (`eval/human_metrics.json`) and live LLM evalu
 
 | Model / Reviewer | Regime | Packets | Gate 1 Acc | Gate 1 FCAR (Lower Better) | Gate 1 FRR | Gate 2 Acc | Gate 3 PCAOB Acc | Under-Escalation Rate |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| gemini-4-hydrogen-subagent | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 1.000 | 0.000 |
+| gemini-4-hydrogen | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 1.000 | 0.000 |
 | openai/gpt-oss-120b | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.959 | 0.000 |
 | deepseek-v4.1-flash-free | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.939 | 0.000 |
 | nvidia/nemotron-3-ultra-550b-a55b:free | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.939 | 0.000 |
@@ -19,7 +19,7 @@ Only verified blind human reviews (`eval/human_metrics.json`) and live LLM evalu
 
 ### Provenance Notes
 
-- `gemini-4-hydrogen-subagent`: evaluated via zero-context blind subagent (`blind_case_id` / `SANITIZED` prompt) rather than automated `eval.run_bench` API HTTP transport (no `_raw.jsonl` transcript).
+- `gemini-4-hydrogen`: evaluated via zero-context blind session (`blind_case_id` / `SANITIZED` prompt) rather than automated `eval.run_bench` API HTTP transport (no `_raw.jsonl` transcript).
 - `qwen/qwen3.8-27b`: retains pre-patch prompts on 2/49 packets (`clean_control_baseline_v04`, `clean_control_baseline_v05`) recorded before `qwen/qwen3.8-27b:free` was retired on OpenRouter.
 
 ## Reproduce & Update Leaderboard

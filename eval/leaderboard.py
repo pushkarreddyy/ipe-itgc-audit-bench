@@ -247,9 +247,9 @@ def build_leaderboard_markdown(
 
     notes: list[str] = []
     subjects = {str(r["subject"]) for r in rows}
-    if "gemini-4-hydrogen-subagent" in subjects:
+    if "gemini-4-hydrogen" in subjects:
         notes.append(
-            "- `gemini-4-hydrogen-subagent`: evaluated via zero-context blind subagent (`blind_case_id` / `SANITIZED` prompt) rather than automated `eval.run_bench` API HTTP transport (no `_raw.jsonl` transcript)."
+            "- `gemini-4-hydrogen`: evaluated via zero-context blind session (`blind_case_id` / `SANITIZED` prompt) rather than automated `eval.run_bench` API HTTP transport (no `_raw.jsonl` transcript)."
         )
     if "qwen/qwen3.8-27b" in subjects:
         notes.append(

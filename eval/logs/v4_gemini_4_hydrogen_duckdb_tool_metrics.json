@@ -88,6 +88,6 @@
     }
   },
   "manifest_schema_version": "4.0",
-  "model": "gemini-4-hydrogen-subagent",
+  "model": "gemini-4-hydrogen",
   "regime": "duckdb_tool"
 }

@@ -51,7 +51,7 @@
   <text class="tick" x="612.0" y="670">100%</text>
   <line class="grid" x1="1098.0" y1="112" x2="1098.0" y2="652"/>
   <text class="tick" x="1098.0" y="670">100%</text>
-  <text class="ylabel" x="268" y="143">gemini-4-hydrogen-su.. [duckdb_tool]</text>
+  <text class="ylabel" x="268" y="143">gemini-4-hydrogen [duckdb_tool]</text>
   <rect x="280" y="123" width="332.0" height="14" rx="3" fill="#6366f1"/>
   <text class="val" x="617.0" y="134">100.0%</text>
   <rect x="280" y="141" width="2.0" height="14" rx="3" fill="#f43f5e"/>
