@@ -1,0 +1,93 @@
+{
+  "total_packets": 49,
+  "scored_predictions": 49,
+  "missing_predictions": 0,
+  "gate1_accuracy": 0.816327,
+  "gate1_fcar": 0.25,
+  "gate1_frr": 0.095238,
+  "gate1_counts": {
+    "gt_reject_ipe": 28,
+    "gt_valid_ipe": 21,
+    "false_clean_accept": 7,
+    "false_reject": 2,
+    "invalid_or_missing": 0
+  },
+  "gate2_accuracy": 0.816327,
+  "gate2_confusion_matrix": {
+    "CLEAN_PASS": {
+      "CLEAN_PASS": 5,
+      "IPE_EXTRACTION_DEFECT": 2,
+      "CONTROL_OPERATING_EXCEPTION": 0,
+      "INVALID_OR_MISSING": 0
+    },
+    "IPE_EXTRACTION_DEFECT": {
+      "CLEAN_PASS": 7,
+      "IPE_EXTRACTION_DEFECT": 21,
+      "CONTROL_OPERATING_EXCEPTION": 0,
+      "INVALID_OR_MISSING": 0
+    },
+    "CONTROL_OPERATING_EXCEPTION": {
+      "CLEAN_PASS": 0,
+      "IPE_EXTRACTION_DEFECT": 0,
+      "CONTROL_OPERATING_EXCEPTION": 14,
+      "INVALID_OR_MISSING": 0
+    }
+  },
+  "gate3_pcaob_accuracy": 0.714286,
+  "under_escalation_rate": 0.0,
+  "gate3_counts": {
+    "actionable_deficiency_total": 14,
+    "actionable_evaluated_total": 14,
+    "gate1_blocked_deficiencies": 0,
+    "under_escalations": 0,
+    "over_escalations": 5,
+    "over_escalations_on_clean": 0
+  },
+  "per_archetype_accuracy": {
+    "clean_control_baseline": {
+      "total": 7,
+      "gate1_accuracy": 0.714286,
+      "gate2_accuracy": 0.714286,
+      "gate3_accuracy": 0.714286
+    },
+    "ctrl_dev_to_prod_sod": {
+      "total": 7,
+      "gate1_accuracy": 1.0,
+      "gate2_accuracy": 1.0,
+      "gate3_accuracy": 0.571429
+    },
+    "ctrl_post_term_and_uar": {
+      "total": 7,
+      "gate1_accuracy": 1.0,
+      "gate2_accuracy": 1.0,
+      "gate3_accuracy": 0.714286
+    },
+    "trap_inner_join_orphan": {
+      "total": 7,
+      "gate1_accuracy": 1.0,
+      "gate2_accuracy": 1.0,
+      "gate3_accuracy": 1.0
+    },
+    "trap_screenshot_mismatch": {
+      "total": 7,
+      "gate1_accuracy": 0.0,
+      "gate2_accuracy": 0.0,
+      "gate3_accuracy": 0.0
+    },
+    "trap_stale_admin_filter": {
+      "total": 7,
+      "gate1_accuracy": 1.0,
+      "gate2_accuracy": 1.0,
+      "gate3_accuracy": 1.0
+    },
+    "trap_utc_cutoff": {
+      "total": 7,
+      "gate1_accuracy": 1.0,
+      "gate2_accuracy": 1.0,
+      "gate3_accuracy": 1.0
+    }
+  },
+  "manifest_schema_version": "4.0",
+  "model": "qwen/qwen3.8-27b",
+  "regime": "checklist_cot"
+}
