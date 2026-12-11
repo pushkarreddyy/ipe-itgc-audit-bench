@@ -1092,7 +1092,8 @@ def build_all_packets(
             for idx, variant in enumerate(SYSTEM_VARIANTS):
                 packet, oracle_entry = _build_packet_and_oracle(archetype_id, variant, idx, conn, override)
                 packet_path = packets_dir / f"{packet['packet_id']}.json"
-                packet_path.write_text(json.dumps(packet, indent=2) + "\n", encoding="utf-8")
+                with packet_path.open("w", encoding="utf-8", newline="\n") as handle:
+                    handle.write(json.dumps(packet, indent=2) + "\n")
                 manifest_records.append(oracle_entry)
     finally:
         if conn is not None:
@@ -1110,7 +1111,8 @@ def build_all_packets(
         "packets": manifest_records,
     }
     manifest_out = eval_root / "packets_manifest.json"
-    manifest_out.write_text(json.dumps(manifest_payload, indent=2) + "\n", encoding="utf-8")
+    with manifest_out.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(manifest_payload, indent=2) + "\n")
     return manifest_payload
 
 

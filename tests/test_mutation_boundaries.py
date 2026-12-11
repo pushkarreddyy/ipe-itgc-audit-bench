@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -108,3 +109,65 @@ def test_scorer_rejects_empty_manifest_and_flags_invalid_tokens() -> None:
     assert metrics["gate1_accuracy"] == 0.0
     assert metrics["gate1_counts"]["invalid_or_missing"] == 1
     assert metrics["gate2_confusion_matrix"]["IPE_EXTRACTION_DEFECT"]["INVALID_OR_MISSING"] == 1
+
+    with pytest.raises(ValueError, match="Duplicate packet_id in manifest"):
+        score_predictions(manifest + manifest, bad_preds)
+    with pytest.raises(ValueError, match="Duplicate packet_id in predictions"):
+        score_predictions(manifest, bad_preds + bad_preds)
+    with pytest.raises(ValueError, match="Unexpected prediction packet_id"):
+        score_predictions(manifest, [{**bad_preds[0], "packet_id": "unknown_id"}])
+    with pytest.raises(ValueError, match="Invalid ground-truth label"):
+        score_predictions([{**manifest[0], "ipe_verdict": "BAD_VERDICT"}], bad_preds)
+
+
+def test_sql_validator_blocks_external_scans_and_resume_detects_stale_hash(tmp_path: Path) -> None:
+    """Verify extended SQL scan blocklist and prompt_sha256 resume drift guard."""
+    from eval.run_bench import _validate_readonly_select_sql, run_benchmark
+
+    for bad_sql in (
+        "SELECT * FROM parquet_scan('x.parquet')",
+        "SELECT * FROM read_xlsx('x.xlsx')",
+        "SELECT * FROM sqlite_scan('x.db', 't')",
+        "SELECT * FROM 'pyproject.toml'",
+    ):
+        with pytest.raises(ValueError):
+            _validate_readonly_select_sql(bad_sql)
+
+    packets_dir = tmp_path / "pkts"
+    packets_dir.mkdir()
+    p0 = ROOT / "eval" / "packets" / "clean_control_baseline_v01.json"
+    (packets_dir / p0.name).write_bytes(p0.read_bytes())
+
+    logs_dir = tmp_path / "logs"
+    first = run_benchmark(
+        regime="text_only",
+        packets_dir=packets_dir,
+        logs_dir=logs_dir,
+        dry_run_deterministic=True,
+        limit=1,
+    )
+    pred_path = Path(first["predictions_path"])
+    rows = [json.loads(line) for line in pred_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows[0]["prompt_sha256"] = "0" * 64
+    pred_path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="prompt_sha256 mismatch"):
+        run_benchmark(
+            regime="text_only",
+            packets_dir=packets_dir,
+            logs_dir=logs_dir,
+            dry_run_deterministic=True,
+            limit=1,
+            resume_from=pred_path,
+        )
+
+    forced = run_benchmark(
+        regime="text_only",
+        packets_dir=packets_dir,
+        logs_dir=logs_dir,
+        dry_run_deterministic=True,
+        limit=1,
+        resume_from=pred_path,
+        force_resume_stale=True,
+    )
+    assert forced["packets_evaluated"] == 0

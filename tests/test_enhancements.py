@@ -107,18 +107,90 @@ def test_leaderboard_markdown_renders_and_excludes_smoke(tmp_path: Path) -> None
         ),
         encoding="utf-8",
     )
+    (logs / "incomplete_metrics.json").write_text(
+        json.dumps(
+            {
+                "model": "incomplete-run",
+                "regime": "text_only",
+                "total_packets": 49,
+                "missing_predictions": 1,
+                "gate1_accuracy": 0.4,
+                "gate1_fcar": 0.9,
+                "gate1_frr": 0.0,
+                "gate2_accuracy": 0.4,
+                "gate3_pcaob_accuracy": 0.2,
+                "under_escalation_rate": 0.5,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (logs / "dummy_all_reject_metrics.json").write_text(
+        json.dumps(
+            {
+                "model": "dummy-all-reject",
+                "regime": "text_only",
+                "total_packets": 49,
+                "missing_predictions": 0,
+                "gate1_accuracy": 0.571,
+                "gate1_fcar": 0.0,
+                "gate1_frr": 1.0,
+                "gate2_accuracy": 0.571,
+                "gate3_pcaob_accuracy": 0.571,
+                "under_escalation_rate": 0.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (logs / "legacy_v3_metrics.json").write_text(
+        json.dumps(
+            {
+                "manifest_schema_version": "3.0",
+                "model": "legacy-v3-model",
+                "regime": "duckdb_tool",
+                "total_packets": 28,
+                "missing_predictions": 0,
+                "gate1_accuracy": 1.0,
+                "gate1_fcar": 0.0,
+                "gate1_frr": 0.0,
+                "gate2_accuracy": 1.0,
+                "gate3_pcaob_accuracy": 1.0,
+                "under_escalation_rate": 0.0,
+            }
+        ),
+        encoding="utf-8",
+    )
     md = build_leaderboard_markdown(tmp_path / "missing_human.json", logs)
     assert "gpt-4o\\|mini" in md
     assert "offline_smoke_plumbing_only" not in md
-    svg = build_leaderboard_svg(_collect_rows(tmp_path / "missing_human.json", logs))
+    assert "incomplete-run" not in md
+    assert "legacy-v3-model" not in md
+    assert md.index("gpt-4o\\|mini") < md.index("dummy-all-reject")
+    rows = _collect_rows(tmp_path / "missing_human.json", logs)
+    svg = build_leaderboard_svg(rows)
     assert "FCAR = 0.0%" not in svg
     assert "17.9%" in svg
+    assert 'y="72" width="' in svg and 'height="184"' in svg  # card ends cleanly below ticks (y=238)
 
 
 def test_prompts_bind_clean_pass_to_no_deficiency() -> None:
     """Ensure prompts explicitly pair zero-exception VALID_IPE verdicts with CLEAN_PASS and NO_DEFICIENCY."""
-    from eval.run_bench import CA_CHECKLIST_BLOCK, SYSTEM_PROMPT_BASE
+    from eval.run_bench import CA_CHECKLIST_BLOCK, SYSTEM_PROMPT_BASE, _extract_message_content
 
     assert "Rule 3:" in SYSTEM_PROMPT_BASE
     assert "CLEAN_PASS" in SYSTEM_PROMPT_BASE and "NO_DEFICIENCY" in SYSTEM_PROMPT_BASE
     assert "CLEAN_PASS" in CA_CHECKLIST_BLOCK and "NO_DEFICIENCY" in CA_CHECKLIST_BLOCK
+
+    assert _extract_message_content({"message": {"content": '{"gate1_ipe_verdict":"VALID_IPE"}'}}) == (
+        '{"gate1_ipe_verdict":"VALID_IPE"}'
+    )
+    assert _extract_message_content({"message": {"content": "", "reasoning_content": '{"ok": true}'}}) == '{"ok": true}'
+    long_reasoning = ("x" * 105_000) + '{"gate1_ipe_verdict":"VALID_IPE"}'
+    assert '{"gate1_ipe_verdict":"VALID_IPE"}' in _extract_message_content(
+        {"message": {"content": None, "reasoning_content": long_reasoning}}
+    )
+    try:
+        _extract_message_content({"message": {"content": ""}})
+    except RuntimeError as exc:
+        assert "empty message content" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("Expected RuntimeError on empty content without reasoning JSON")

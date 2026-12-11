@@ -796,7 +796,8 @@ def write_manifest(
     manifest = run_all_cases(db_path=db_path)
     path = Path(manifest_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(manifest, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(manifest, indent=2, sort_keys=False) + "\n")
     return manifest
 
 

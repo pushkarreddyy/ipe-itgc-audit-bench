@@ -2,7 +2,7 @@
 
 Management-supplied audit extracts (IPE — Information Produced by the Entity) often pass visual checks while silently dropping records via timezone truncation, INNER JOIN filters, or excluded service accounts.
 This repo pairs synthetic multi-table ITGC datasets and deterministic DuckDB tie-out assertions (Layer 2) with auditor-ready Workpapers, CCCER Memos, PCAOB AS 2201 triage, and Cloud Shared-Responsibility Crosswalks (Layer 1).
-Run pytest to verify all 6 planted IPE/ITGC traps deterministically, then inspect the human-written baselines in manual_baseline/.
+Run pytest to verify all 7 deterministic benchmark cases (clean baseline, 4 IPE traps, and 2 control exceptions), then inspect or score blind human reviews via `eval/human_baseline.csv`.
 
 ## Verified Model Benchmark Results
 

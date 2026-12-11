@@ -600,8 +600,10 @@ def generate_memos(
         md_path = output_dir / f"{case_id}_cccer_memo.md"
         json_path = output_dir / f"{case_id}_cccer_memo.json"
 
-        md_path.write_text(render_memo_markdown(payload), encoding="utf-8")
-        json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        with md_path.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(render_memo_markdown(payload))
+        with json_path.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(json.dumps(payload, indent=2) + "\n")
 
         written_files.extend([md_path, json_path])
 

@@ -4,6 +4,8 @@
 *.sql text eol=lf
 *.csv text eol=lf
 *.json text eol=lf
+*.jsonl text eol=lf
+*.svg text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 *.toml text eol=lf

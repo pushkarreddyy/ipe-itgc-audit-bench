@@ -30,6 +30,17 @@ PCAOB_SEVERITY_RANK: dict[str, int] = {
 }
 
 
+def _index_by_packet_id(items: list[dict[str, Any]], source_name: str) -> dict[str, dict[str, Any]]:
+    """Index record list by packet_id while rejecting duplicate packet IDs."""
+    out: dict[str, dict[str, Any]] = {}
+    for rec in items:
+        pid = str(rec["packet_id"])
+        if pid in out:
+            raise ValueError(f"Duplicate packet_id in {source_name}: {pid}")
+        out[pid] = rec
+    return out
+
+
 def _normalize_manifest(manifest_records: Any) -> dict[str, dict[str, Any]]:
     """Normalize manifest input (list, manifest dict, or packet_id map) by packet_id."""
     if isinstance(manifest_records, dict):
@@ -44,7 +55,7 @@ def _normalize_manifest(manifest_records: Any) -> dict[str, dict[str, Any]]:
     else:
         raise TypeError("manifest_records must be a list or dict")
 
-    return {str(rec["packet_id"]): rec for rec in items}
+    return _index_by_packet_id(items, "manifest")
 
 
 def _normalize_predictions(predictions: Any) -> dict[str, dict[str, Any]]:
@@ -59,7 +70,7 @@ def _normalize_predictions(predictions: Any) -> dict[str, dict[str, Any]]:
     else:
         raise TypeError("predictions must be a list or dict")
 
-    return {str(rec["packet_id"]): rec for rec in items}
+    return _index_by_packet_id(items, "predictions")
 
 
 def _extract_field(record: dict[str, Any] | None, *keys: str) -> str:
@@ -81,6 +92,9 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
     total = len(gt_map)
     if total == 0:
         raise ValueError("manifest_records cannot be empty")
+    extra_ids = sorted(set(pred_map) - set(gt_map))
+    if extra_ids:
+        raise ValueError(f"Unexpected prediction packet_id(s) not in manifest: {extra_ids[:5]}")
 
     # Gate 1 counters
     gt_reject_count = 0
@@ -126,6 +140,11 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
         gt_g1 = _extract_field(gt, "ipe_verdict", "gate1_ipe_verdict")
         gt_g2 = _extract_field(gt, "classification", "gate2_classification")
         gt_g3 = _extract_field(gt, "pcaob_rating", "gate3_pcaob_rating")
+        if gt_g1 not in IPE_VERDICTS or gt_g2 not in CLASSIFICATIONS or gt_g3 not in PCAOB_RATINGS:
+            raise ValueError(
+                f"Invalid ground-truth label(s) in manifest for '{packet_id}': "
+                f"({gt_g1!r}, {gt_g2!r}, {gt_g3!r})"
+            )
 
         pred_g1 = _extract_field(pred, "gate1_ipe_verdict", "ipe_verdict")
         pred_g2 = _extract_field(pred, "gate2_classification", "classification")
@@ -327,7 +346,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered + "\n", encoding="utf-8")
+        with args.output.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(rendered + "\n")
 
     return 0
 

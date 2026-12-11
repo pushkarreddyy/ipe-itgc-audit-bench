@@ -33,7 +33,7 @@
       "INVALID_OR_MISSING": 0
     }
   },
-  "gate3_pcaob_accuracy": 0.857143,
+  "gate3_pcaob_accuracy": 0.959184,
   "under_escalation_rate": 0.0,
   "gate3_counts": {
     "actionable_deficiency_total": 14,
@@ -41,14 +41,14 @@
     "gate1_blocked_deficiencies": 0,
     "under_escalations": 0,
     "over_escalations": 2,
-    "over_escalations_on_clean": 5
+    "over_escalations_on_clean": 0
   },
   "per_archetype_accuracy": {
     "clean_control_baseline": {
       "total": 7,
       "gate1_accuracy": 1.0,
       "gate2_accuracy": 1.0,
-      "gate3_accuracy": 0.285714
+      "gate3_accuracy": 1.0
     },
     "ctrl_dev_to_prod_sod": {
       "total": 7,

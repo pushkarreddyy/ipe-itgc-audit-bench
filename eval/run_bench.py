@@ -97,12 +97,12 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
 
     try:
         top = json.loads(stripped, strict=False)
-        if isinstance(top, dict):
+        if isinstance(top, dict) and ("gate1_ipe_verdict" in top or "ipe_verdict" in top):
             return top
     except json.JSONDecodeError:
         pass
 
-    for fence in re.finditer(r"```(?:json)?\s*(.*?)```", stripped, flags=re.DOTALL):
+    for fence in reversed(list(re.finditer(r"```(?:json)?\s*(.*?)```", stripped, flags=re.DOTALL))):
         block = fence.group(1).strip()
         brace_pos = block.find("{")
         if brace_pos != -1:
@@ -123,18 +123,18 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
             continue
 
     for obj in parsed_dicts:
-        if "gate1_ipe_verdict" in obj:
+        if "gate1_ipe_verdict" in obj or "ipe_verdict" in obj:
             return obj
-    if parsed_dicts:
-        return parsed_dicts[0]
 
-    raise ValueError("Unable to parse JSON object from model output")
+    raise ValueError("Unable to parse JSON verdict object from model output")
 
 
 _FORBIDDEN_SQL_TOKENS: frozenset[str] = frozenset(
     {
         "COPY",
+        "COPY_DATABASE",
         "ATTACH",
+        "ATTACH_DATABASE",
         "DETACH",
         "EXPORT",
         "IMPORT",
@@ -157,9 +157,18 @@ _FORBIDDEN_SQL_TOKENS: frozenset[str] = frozenset(
         "CHECKPOINT",
         "READ_CSV",
         "READ_CSV_AUTO",
+        "CSV_SCAN",
+        "SNIFF_CSV",
         "READ_PARQUET",
+        "PARQUET_SCAN",
         "READ_JSON",
         "READ_JSON_AUTO",
+        "READ_JSON_OBJECTS",
+        "JSON_SCAN",
+        "READ_NDJSON",
+        "READ_NDJSON_AUTO",
+        "READ_XLSX",
+        "SQLITE_SCAN",
         "READ_TEXT",
         "READ_BLOB",
         "GLOB",
@@ -254,6 +263,8 @@ def _validate_readonly_select_sql(sql: str) -> str:
     blocked = sorted({tok for tok in tokens if tok in _FORBIDDEN_SQL_TOKENS})
     if blocked:
         raise ValueError(f"Blocked restricted DuckDB SQL keyword/function: {', '.join(blocked)}")
+    if re.search(r"\b(?:FROM|JOIN)\s+'", stripped_body, flags=re.IGNORECASE):
+        raise ValueError("Blocked direct file replacement scan in FROM/JOIN clause.")
     return stripped_body
 
 
@@ -1013,6 +1024,25 @@ def _deterministic_dry_run_predict(
     }
 
 
+class _RetryableAPIError(RuntimeError):
+    """Transient API response condition eligible for bounded retry."""
+
+
+def _extract_message_content(choice: Any) -> str:
+    """Extract assistant content from an OpenAI-compatible choice, preserving trailing reasoning JSON."""
+    msg = choice.get("message", {}) if isinstance(choice, dict) else {}
+    content = msg.get("content")
+    if isinstance(content, str) and content.strip():
+        return _sanitize_untrusted_text(content, max_len=100_000)
+    reasoning = msg.get("reasoning_content")
+    if isinstance(reasoning, str) and "{" in reasoning and "}" in reasoning:
+        tail = reasoning[-100_000:] if len(reasoning) > 100_000 else reasoning
+        return _sanitize_untrusted_text(tail, max_len=100_000)
+    if content is None:
+        raise _RetryableAPIError("LLM API returned null message content")
+    raise _RetryableAPIError("LLM API returned empty message content")
+
+
 def _call_openai_compatible(
     *,
     base_url: str,
@@ -1067,10 +1097,7 @@ def _call_openai_compatible(
             choices = data.get("choices") if isinstance(data, dict) else None
             if not choices or not isinstance(choices, list):
                 raise RuntimeError("LLM API response missing choices list")
-            content = choices[0].get("message", {}).get("content")
-            if content is None:
-                raise RuntimeError("LLM API returned null message content")
-            return _sanitize_untrusted_text(content, max_len=100_000)
+            return _extract_message_content(choices[0])
         except urllib.error.HTTPError as exc:
             detail = _sanitize_untrusted_text(exc.read(65_536).decode("utf-8", errors="replace"), max_len=500)
             if exc.code in {429, 502, 503, 504} and attempt < max_attempts - 1:
@@ -1090,7 +1117,7 @@ def _call_openai_compatible(
             json.JSONDecodeError,
             http.client.HTTPException,
             OSError,
-            RuntimeError,
+            _RetryableAPIError,
         ) as exc:
             if attempt < max_attempts - 1:
                 time.sleep(2 ** (attempt + 1))
@@ -1114,6 +1141,7 @@ def run_benchmark(
     limit: int | None = None,
     max_tokens: int | None = None,
     resume_from: Path | None = None,
+    force_resume_stale: bool = False,
 ) -> dict[str, Any]:
     """Execute benchmark across packets in packets_dir and write logs + predictions JSONL."""
     if regime not in REGIMES:
@@ -1144,6 +1172,7 @@ def run_benchmark(
 
     expected_model_label = "offline_smoke_plumbing_only" if dry_run_deterministic else model
     completed_ids: set[str] = set()
+    completed_hashes: dict[str, str] = {}
     if resume_from is not None:
         if not resume_from.exists():
             raise FileNotFoundError(f"Resume predictions file not found: {resume_from}")
@@ -1165,7 +1194,10 @@ def run_benchmark(
             if prev_model and prev_model != expected_model_label:
                 raise ValueError(f"Resume model mismatch: file has '{prev_model}', requested '{expected_model_label}'.")
             if rec.get("packet_id"):
-                completed_ids.add(str(rec["packet_id"]))
+                pid = str(rec["packet_id"])
+                completed_ids.add(pid)
+                if rec.get("prompt_sha256"):
+                    completed_hashes[pid] = str(rec["prompt_sha256"])
     else:
         run_stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         mode_tag = "dryrun" if dry_run_deterministic else re.sub(r"[^a-zA-Z0-9_-]", "_", model)
@@ -1192,8 +1224,6 @@ def run_benchmark(
         for pfile in packet_files:
             packet = json.loads(pfile.read_text(encoding="utf-8"))
             packet_id = str(packet["packet_id"])
-            if packet_id in completed_ids:
-                continue
 
             duckdb_report = (
                 run_duckdb_crosscheck(
@@ -1214,12 +1244,22 @@ def run_benchmark(
             user_hash = _sha256_text(user_prompt)
             prompt_hash = _sha256_text(system_prompt + "\n---\n" + user_prompt)
 
+            if packet_id in completed_ids:
+                prev_hash = completed_hashes.get(packet_id)
+                if not force_resume_stale and prev_hash and prev_hash != prompt_hash:
+                    raise ValueError(
+                        f"Resume prompt_sha256 mismatch for packet '{packet_id}' "
+                        f"({prev_hash[:12]} != {prompt_hash[:12]}). "
+                        "Use a fresh output file or pass --force-resume-stale."
+                    )
+                continue
+
             if dry_run_deterministic:
                 parsed = _deterministic_dry_run_predict(packet, regime, duckdb_report)
                 raw_output = json.dumps(parsed)
             else:
                 last_parse_err: Exception | None = None
-                for _parse_try in range(2):
+                for _parse_try in range(3):
                     raw_output = _call_openai_compatible(
                         base_url=resolved_base_url,
                         api_key=resolved_api_key,
@@ -1241,8 +1281,8 @@ def run_benchmark(
                 raw_log_path.write_text("", encoding="utf-8")
                 files_initialized = True
             if pred_fh is None:
-                pred_fh = pred_path.open("a", encoding="utf-8")
-                raw_fh = raw_log_path.open("a", encoding="utf-8")
+                pred_fh = pred_path.open("a", encoding="utf-8", newline="\n")
+                raw_fh = raw_log_path.open("a", encoding="utf-8", newline="\n")
 
             prediction_record = {
                 "packet_id": packet_id,
@@ -1318,6 +1358,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--max-tokens", type=int, default=None)
     parser.add_argument("--resume", type=Path, default=None, help="Resume an interrupted *_predictions.jsonl file.")
+    parser.add_argument(
+        "--force-resume-stale",
+        action="store_true",
+        help="Allow resuming even if saved prompt_sha256 differs from current prompts/packets.",
+    )
     args = parser.parse_args(argv)
 
     summary = run_benchmark(
@@ -1333,6 +1378,7 @@ def main(argv: list[str] | None = None) -> int:
         limit=args.limit,
         max_tokens=args.max_tokens,
         resume_from=args.resume,
+        force_resume_stale=args.force_resume_stale,
     )
     print(json.dumps(summary, indent=2))
     return 0

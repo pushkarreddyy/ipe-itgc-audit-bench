@@ -138,7 +138,8 @@ def main(argv: list[str] | None = None) -> int:
 
     oscal_doc = build_oscal_assessment_results(args.manifest, args.crosswalk)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(oscal_doc, indent=2) + "\n", encoding="utf-8")
+    with args.output.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(oscal_doc, indent=2) + "\n")
     print(f"Wrote NIST OSCAL 1.1.2 assessment-results to {args.output}")
     return 0
 

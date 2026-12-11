@@ -44,7 +44,18 @@ def _collect_rows(
     if logs_dir.exists():
         for mfile in sorted(logs_dir.glob("*_metrics.json")):
             data = json.loads(mfile.read_text(encoding="utf-8"))
-            if "smoke" in mfile.name.lower() or "dryrun" in mfile.name.lower():
+            if (
+                "smoke" in mfile.name.lower()
+                or "dryrun" in mfile.name.lower()
+                or str(data.get("model", "")) == "offline_smoke_plumbing_only"
+            ):
+                continue
+            if int(data.get("missing_predictions", 0)) > 0:
+                continue
+            schema_ver = data.get("manifest_schema_version")
+            if schema_ver and str(schema_ver) != "4.0":
+                continue
+            if int(data.get("total_packets", 0)) <= 0:
                 continue
             rows.append(
                 {
@@ -62,6 +73,7 @@ def _collect_rows(
 
     rows.sort(
         key=lambda r: (
+            round(float(r["fcar"]) + float(r["frr"]), 6),
             round(float(r["fcar"]), 6),
             -round(float(r["g3_acc"]), 6),
             -round(float(r["g1_acc"]), 6),
@@ -74,8 +86,8 @@ def _collect_rows(
 
 def _short_model_label(subject: str, regime: str) -> str:
     short = subject.replace("@cf/meta/", "").replace("openai/", "").replace(":free", "")
-    if len(short) > 26:
-        short = short[:24] + ".."
+    if len(short) > 22:
+        short = short[:20] + ".."
     return f"{short} [{regime}]"
 
 
@@ -104,17 +116,19 @@ def build_leaderboard_svg(rows: list[dict[str, Any]]) -> str:
     """Render a deterministic multi-panel horizontal bar chart SVG of verified benchmark runs."""
     row_h = 54
     top_pad = 112
-    bottom_pad = 36
+    bottom_pad = 48
     chart_rows = max(len(rows), 1)
     height = top_pad + chart_rows * row_h + bottom_pad
-    width = 1180
+    width = 1200
 
-    label_x = 240
-    p1_x = 252
-    p1_w = 390
+    label_x = 268
+    p1_x = 280
+    p1_w = 370
     p2_x = 716
     p2_w = 420
 
+    totals = {int(r["total"]) for r in rows if int(r.get("total", 0)) > 0}
+    title_suffix = f"(n = {next(iter(totals))} Packets)" if len(totals) == 1 else "(Verified Benchmark Runs)"
     subtitle_escaped = html.escape(_build_chart_subtitle(rows))
     parts: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="IPE and ITGC Audit Benchmark Leaderboard Chart">',
@@ -134,15 +148,15 @@ def build_leaderboard_svg(rows: list[dict[str, Any]]) -> str:
         "    </style>",
         "  </defs>",
         f'  <rect class="bg" x="0" y="0" width="{width}" height="{height}" rx="12"/>',
-        '  <text class="title" x="28" y="34">IPE &amp; ITGC Audit Benchmark: Live Model Comparison (n = 49 Packets)</text>',
+        f'  <text class="title" x="28" y="34">IPE &amp; ITGC Audit Benchmark: Live Model Comparison {html.escape(title_suffix)}</text>',
         f'  <text class="subtitle" x="28" y="54">{subtitle_escaped}</text>',
-        f'  <rect class="card" x="246" y="72" width="{p1_w + 26}" height="{height - 92}" rx="8"/>',
-        f'  <rect class="card" x="710" y="72" width="{p2_w + 26}" height="{height - 92}" rx="8"/>',
-        '  <text class="panel-title" x="260" y="92">Panel A: Gate 1 IPE Verifiability vs. Trap Danger (FCAR)</text>',
-        '  <rect x="260" y="99" width="10" height="8" rx="2" fill="#6366f1"/>',
-        '  <text class="legend" x="275" y="107">Gate 1 Acc (Higher Better)</text>',
-        '  <rect x="442" y="99" width="10" height="8" rx="2" fill="#f43f5e"/>',
-        '  <text class="legend" x="457" y="107">FCAR (Lower Better)</text>',
+        f'  <rect class="card" x="274" y="72" width="{p1_w + 26}" height="{height - 84}" rx="8"/>',
+        f'  <rect class="card" x="710" y="72" width="{p2_w + 26}" height="{height - 84}" rx="8"/>',
+        '  <text class="panel-title" x="288" y="92">Panel A: Gate 1 IPE Verifiability vs. Trap Danger (FCAR)</text>',
+        '  <rect x="288" y="99" width="10" height="8" rx="2" fill="#6366f1"/>',
+        '  <text class="legend" x="303" y="107">Gate 1 Acc (Higher Better)</text>',
+        '  <rect x="470" y="99" width="10" height="8" rx="2" fill="#f43f5e"/>',
+        '  <text class="legend" x="485" y="107">FCAR (Lower Better)</text>',
         '  <text class="panel-title" x="724" y="92">Panel B: Triage, PCAOB AS 2201 &amp; Under-Escalation</text>',
         '  <rect x="724" y="99" width="10" height="8" rx="2" fill="#14b8a6"/>',
         '  <text class="legend" x="739" y="107">Gate 2 Acc</text>',
@@ -157,9 +171,9 @@ def build_leaderboard_svg(rows: list[dict[str, Any]]) -> str:
         gx1 = p1_x + (p1_w - 38) * (pct / 100.0)
         gx2 = p2_x + (p2_w - 38) * (pct / 100.0)
         parts.append(f'  <line class="grid" x1="{gx1:.1f}" y1="{top_pad}" x2="{gx1:.1f}" y2="{grid_bottom}"/>')
-        parts.append(f'  <text class="tick" x="{gx1:.1f}" y="{grid_bottom + 16}">{pct}%</text>')
+        parts.append(f'  <text class="tick" x="{gx1:.1f}" y="{grid_bottom + 18}">{pct}%</text>')
         parts.append(f'  <line class="grid" x1="{gx2:.1f}" y1="{top_pad}" x2="{gx2:.1f}" y2="{grid_bottom}"/>')
-        parts.append(f'  <text class="tick" x="{gx2:.1f}" y="{grid_bottom + 16}">{pct}%</text>')
+        parts.append(f'  <text class="tick" x="{gx2:.1f}" y="{grid_bottom + 18}">{pct}%</text>')
 
     if not rows:
         parts.append('  <text class="subtitle" x="590" y="150" text-anchor="middle">Awaiting verified evaluation runs</text>')
@@ -231,6 +245,20 @@ def build_leaderboard_markdown(
                 f"{r['fcar']:.3f} | {r['frr']:.3f} | {r['g2_acc']:.3f} | {r['g3_acc']:.3f} | {r['under_esc']:.3f} |"
             )
 
+    notes: list[str] = []
+    subjects = {str(r["subject"]) for r in rows}
+    if "gemini-4-hydrogen-subagent" in subjects:
+        notes.append(
+            "- `gemini-4-hydrogen-subagent`: evaluated via zero-context blind subagent (`blind_case_id` / `SANITIZED` prompt) rather than automated `eval.run_bench` API HTTP transport (no `_raw.jsonl` transcript)."
+        )
+    if "qwen/qwen3.8-27b" in subjects:
+        notes.append(
+            "- `qwen/qwen3.8-27b`: retains pre-patch prompts on 2/49 packets (`clean_control_baseline_v04`, `clean_control_baseline_v05`) recorded before `qwen/qwen3.8-27b:free` was retired on OpenRouter."
+        )
+    if notes:
+        lines.extend(["", "### Provenance Notes", ""])
+        lines.extend(notes)
+
     lines.extend(
         [
             "",
@@ -256,13 +284,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     md = build_leaderboard_markdown(args.human_metrics, args.logs_dir)
-    args.output.write_text(md, encoding="utf-8")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(md)
     print(f"Wrote {args.output}")
 
     rows = _collect_rows(args.human_metrics, args.logs_dir)
     svg = build_leaderboard_svg(rows)
     args.chart_output.parent.mkdir(parents=True, exist_ok=True)
-    args.chart_output.write_text(svg, encoding="utf-8")
+    with args.chart_output.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(svg)
     print(f"Wrote {args.chart_output}")
     return 0
 
