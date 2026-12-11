@@ -11,6 +11,7 @@ Only verified blind human reviews (`eval/human_metrics.json`) and live LLM evalu
 | nvidia/nemotron-3-ultra-550b-a55b:free | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.939 | 0.000 |
 | @cf/meta/llama-3.3-70b-instruct-fp8-fast | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.898 | 0.143 |
 | openai/gpt-oss-120b | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.857 | 0.000 |
+| deepseek-v4.1-flash-free | `checklist_cot` | 49 | 0.857 | 0.214 | 0.048 | 0.857 | 0.816 | 0.000 |
 | openai/gpt-oss-120b | `checklist_cot` | 49 | 0.837 | 0.250 | 0.048 | 0.837 | 0.816 | 0.000 |
 | qwen/qwen3.8-27b | `checklist_cot` | 49 | 0.816 | 0.250 | 0.095 | 0.816 | 0.714 | 0.000 |
 | @cf/meta/llama-3.3-70b-instruct-fp8-fast | `checklist_cot` | 49 | 0.837 | 0.286 | 0.000 | 0.837 | 0.796 | 0.000 |
