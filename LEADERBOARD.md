@@ -7,7 +7,12 @@ Only verified blind human reviews (`eval/human_metrics.json`) and live LLM evalu
 | Model / Reviewer | Regime | Packets | Gate 1 Acc | Gate 1 FCAR (Lower Better) | Gate 1 FRR | Gate 2 Acc | Gate 3 PCAOB Acc | Under-Escalation Rate |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | gemini-4-hydrogen-subagent | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 1.000 | 0.000 |
-| deepseek-v4.1-flash-free | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 0.980 | 0.918 | 0.000 |
+| deepseek-v4.1-flash-free | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.939 | 0.000 |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.898 | 0.143 |
+| openai/gpt-oss-120b | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.857 | 0.000 |
+| openai/gpt-oss-120b | `checklist_cot` | 49 | 0.837 | 0.250 | 0.048 | 0.837 | 0.816 | 0.000 |
+| qwen/qwen3.8-27b | `checklist_cot` | 49 | 0.816 | 0.250 | 0.095 | 0.816 | 0.714 | 0.000 |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `checklist_cot` | 49 | 0.837 | 0.286 | 0.000 | 0.837 | 0.796 | 0.000 |
 | qwen/qwen3.8-27b | `text_only` | 49 | 0.571 | 0.750 | 0.000 | 0.571 | 0.469 | 0.357 |
 
 ## Reproduce & Update Leaderboard
