@@ -191,6 +191,10 @@ def test_sql_authoring_sandbox_execution_and_smoke_plumbing(tmp_path: Path) -> N
     assert bad_res["ok"] is False
     assert "SELECT/WITH" in bad_res["sql_error"]
 
+    capped_res = execute_sandboxed_readonly_sql("SELECT acct_id FROM iam_accounts", DB_PATH, max_rows_cap=5)
+    assert capped_res["ok"] is False
+    assert "safety cap" in capped_res["sql_error"]
+
     step_q = _extract_step_json('Reasoning first\n```json\n{"sql_query": "SELECT 1"}\n```')
     assert step_q["sql_query"] == "SELECT 1"
 

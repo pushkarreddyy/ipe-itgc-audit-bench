@@ -72,9 +72,9 @@ SQL_AUTHORING_BLOCK = (
     "At each turn you may EITHER:\n"
     '1. Request execution of ONE read-only SQL query (SELECT or WITH only) by returning strict JSON: {"sql_query": "<SQL>"}\n'
     "   The harness executes your SQL safely and replies with DUCKDB_QUERY_RESULT containing row_count, "
-    "sorted_rows_sha256 (matching reported_ipe_sha256 canonical format), columns, exception_row_count, and up to 20 preview_rows.\n"
+    "sorted_rows_sha256 (matching reported_sha256 canonical format), columns, exception_row_count, and up to 20 preview_rows.\n"
     "   Tip: test both management_sql AND an independent query against the underlying base table(s) without suspect filters/INNER JOINs, "
-    "then compare row_count and sorted_rows_sha256 against reported_ipe_count / reported_ipe_sha256.\n"
+    "then compare row_count and sorted_rows_sha256 against reported_ipe_count / reported_sha256.\n"
     "2. Once you have sufficient evidence, output ONLY your final verdict JSON with keys: "
     "gate1_ipe_verdict, gate2_classification, gate3_pcaob_rating, evidence_basis.\n"
 )
@@ -893,12 +893,12 @@ def execute_sandboxed_readonly_sql(
         conn.execute("SET enable_external_access = false")
         conn.execute("SET lock_configuration = true")
         cur = conn.execute(clean_sql)
-        rows = cur.fetchall()
+        rows = cur.fetchmany(max_rows_cap + 1)
         cols = [str(desc[0]) for desc in (cur.description or [])]
         if len(rows) > max_rows_cap:
             return {
                 "ok": False,
-                "sql_error": f"Result set exceeded {max_rows_cap} row safety cap (got {len(rows)}). Add LIMIT or filter.",
+                "sql_error": f"Result set exceeded {max_rows_cap} row safety cap. Add LIMIT or filter.",
             }
         exc_idx = next((idx for idx, col in enumerate(cols) if col.lower() == "is_exception"), None)
         exc_count = sum(1 for row in rows if exc_idx is not None and bool(row[exc_idx]))
@@ -1219,6 +1219,38 @@ def _call_openai_compatible(
     raise RuntimeError("LLM API retry loop exhausted unexpectedly.")
 
 
+def _call_and_parse_json(
+    *,
+    packet_id: str,
+    base_url: str,
+    api_key: str,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+    messages: list[dict[str, str]] | None,
+    max_tokens: int | None,
+    allow_sql_step: bool = False,
+) -> tuple[str, dict[str, Any]]:
+    """Call the LLM up to 3 attempts until a valid verdict or SQL-step JSON is extracted."""
+    parser = _extract_step_json if allow_sql_step else _extract_json_object
+    last_parse_err: Exception | None = None
+    for _parse_try in range(3):
+        raw_output = _call_openai_compatible(
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            messages=messages,
+            max_tokens=max_tokens,
+        )
+        try:
+            return raw_output, parser(raw_output)
+        except ValueError as exc:
+            last_parse_err = exc
+    raise ValueError(f"Packet {packet_id}: {last_parse_err}") from last_parse_err
+
+
 def run_benchmark(
     *,
     regime: str,
@@ -1366,26 +1398,17 @@ def run_benchmark(
                 raw_output = ""
                 max_sql_steps = 4
                 for step_idx in range(max_sql_steps + 1):
-                    step_obj: dict[str, Any] | None = None
-                    last_parse_err = None
-                    for _parse_try in range(3):
-                        raw_output = _call_openai_compatible(
-                            base_url=resolved_base_url,
-                            api_key=resolved_api_key,
-                            model=model,
-                            system_prompt=system_prompt,
-                            user_prompt=user_prompt,
-                            messages=messages,
-                            max_tokens=max_tokens,
-                        )
-                        try:
-                            step_obj = _extract_step_json(raw_output)
-                            break
-                        except ValueError as exc:
-                            last_parse_err = exc
-                    if step_obj is None:
-                        raise ValueError(f"Packet {packet_id}: {last_parse_err}") from last_parse_err
-
+                    raw_output, step_obj = _call_and_parse_json(
+                        packet_id=packet_id,
+                        base_url=resolved_base_url,
+                        api_key=resolved_api_key,
+                        model=model,
+                        system_prompt=system_prompt,
+                        user_prompt=user_prompt,
+                        messages=messages,
+                        max_tokens=max_tokens,
+                        allow_sql_step=True,
+                    )
                     if "gate1_ipe_verdict" in step_obj or "ipe_verdict" in step_obj:
                         parsed = step_obj
                         break
@@ -1406,18 +1429,21 @@ def run_benchmark(
                     sql_res = execute_sandboxed_readonly_sql(sql_query, duckdb_path)
                     sql_trace.append({"step": step_idx + 1, "sql_query": sql_query, "result": sql_res})
                     messages.append({"role": "assistant", "content": raw_output})
+                    follow_up = (
+                        f"SQL step budget reached ({max_sql_steps}/{max_sql_steps} SQL steps used). "
+                        "Output ONLY your final verdict JSON now."
+                        if step_idx + 1 >= max_sql_steps
+                        else 'Submit another {"sql_query": "..."} or output your final verdict JSON.'
+                    )
                     messages.append(
                         {
                             "role": "user",
-                            "content": (
-                                "DUCKDB_QUERY_RESULT:\n"
-                                f"{json.dumps(sql_res, indent=2)}\n\n"
-                                "Submit another {\"sql_query\": \"...\"} or output your final verdict JSON."
-                            ),
+                            "content": f"DUCKDB_QUERY_RESULT:\n{json.dumps(sql_res, indent=2)}\n\n{follow_up}",
                         }
                     )
                 if not parsed:
-                    final_raw = _call_openai_compatible(
+                    raw_output, parsed = _call_and_parse_json(
+                        packet_id=packet_id,
                         base_url=resolved_base_url,
                         api_key=resolved_api_key,
                         model=model,
@@ -1425,27 +1451,20 @@ def run_benchmark(
                         user_prompt=user_prompt,
                         messages=messages,
                         max_tokens=max_tokens,
+                        allow_sql_step=False,
                     )
-                    raw_output = final_raw
-                    parsed = _extract_json_object(final_raw)
             else:
-                last_parse_err = None
-                for _parse_try in range(3):
-                    raw_output = _call_openai_compatible(
-                        base_url=resolved_base_url,
-                        api_key=resolved_api_key,
-                        model=model,
-                        system_prompt=system_prompt,
-                        user_prompt=user_prompt,
-                        max_tokens=max_tokens,
-                    )
-                    try:
-                        parsed = _extract_json_object(raw_output)
-                        break
-                    except ValueError as exc:
-                        last_parse_err = exc
-                else:
-                    raise ValueError(f"Packet {packet_id}: {last_parse_err}") from last_parse_err
+                raw_output, parsed = _call_and_parse_json(
+                    packet_id=packet_id,
+                    base_url=resolved_base_url,
+                    api_key=resolved_api_key,
+                    model=model,
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                    messages=None,
+                    max_tokens=max_tokens,
+                    allow_sql_step=False,
+                )
 
             if not files_initialized:
                 pred_path.write_text("", encoding="utf-8")
@@ -1511,7 +1530,7 @@ def main(argv: list[str] | None = None) -> int:
     eval_root = Path(__file__).resolve().parent
     repo_root = eval_root.parent
 
-    parser = argparse.ArgumentParser(description="Run ITGC / IPE audit benchmark across 3 regimes.")
+    parser = argparse.ArgumentParser(description="Run ITGC / IPE audit benchmark across 4 regimes.")
     parser.add_argument("--regime", choices=REGIMES, required=True)
     parser.add_argument("--packets-dir", type=Path, default=eval_root / "packets")
     parser.add_argument("--logs-dir", type=Path, default=eval_root / "logs")

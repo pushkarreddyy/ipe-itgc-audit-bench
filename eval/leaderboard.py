@@ -234,7 +234,7 @@ def build_leaderboard_markdown(
 
     if not rows:
         lines.append(
-            "| *Awaiting verified runs* | `manual_blind_review` / `text_only` / `checklist_cot` / `duckdb_tool` | — | — | — | — | — | — | — |"
+            "| *Awaiting verified runs* | `manual_blind_review` / `text_only` / `checklist_cot` / `sql_authoring` / `duckdb_tool` | — | — | — | — | — | — | — |"
         )
     else:
         for r in rows:
