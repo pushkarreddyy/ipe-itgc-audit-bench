@@ -1,4 +1,4 @@
-"""Evaluation benchmark runner supporting text_only, checklist_cot, and duckdb_tool regimes."""
+"""Evaluation benchmark runner supporting text_only, checklist_cot, sql_authoring, and duckdb_tool regimes."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ try:
 except ImportError:  # pragma: no cover
     duckdb = None  # type: ignore
 
-REGIMES: tuple[str, ...] = ("text_only", "checklist_cot", "duckdb_tool")
+REGIMES: tuple[str, ...] = ("text_only", "checklist_cot", "sql_authoring", "duckdb_tool")
 
 SYSTEM_PROMPT_BASE = (
     "You are a senior ITGC external auditor evaluating Information Produced by the Entity (IPE) "
@@ -66,6 +66,19 @@ CA_CHECKLIST_BLOCK = (
     "otherwise rate SIGNIFICANT_DEFICIENCY.\n"
 )
 
+SQL_AUTHORING_BLOCK = (
+    "\nInteractive Read-Only DuckDB SQL Tool Protocol (max 4 SQL steps before final verdict):\n"
+    "You have direct access to the read-only sandboxed DuckDB database containing the tables described in schema_ddl.\n"
+    "At each turn you may EITHER:\n"
+    '1. Request execution of ONE read-only SQL query (SELECT or WITH only) by returning strict JSON: {"sql_query": "<SQL>"}\n'
+    "   The harness executes your SQL safely and replies with DUCKDB_QUERY_RESULT containing row_count, "
+    "sorted_rows_sha256 (matching reported_ipe_sha256 canonical format), columns, exception_row_count, and up to 20 preview_rows.\n"
+    "   Tip: test both management_sql AND an independent query against the underlying base table(s) without suspect filters/INNER JOINs, "
+    "then compare row_count and sorted_rows_sha256 against reported_ipe_count / reported_ipe_sha256.\n"
+    "2. Once you have sufficient evidence, output ONLY your final verdict JSON with keys: "
+    "gate1_ipe_verdict, gate2_classification, gate3_pcaob_rating, evidence_basis.\n"
+)
+
 
 def _sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -89,16 +102,16 @@ def _sha256_db_rows(rows: list[tuple[Any, ...]]) -> str:
     return hashlib.sha256("\n".join(canonical).encode("utf-8")).hexdigest()
 
 
-def _extract_json_object(raw_text: str) -> dict[str, Any]:
-    """Extract a JSON verdict object from raw model output, CoT prose, or fenced code blocks."""
+def _iter_json_candidates(raw_text: str) -> list[dict[str, Any]]:
+    """Collect candidate JSON objects from raw text, fenced blocks (last-first), and inline braces."""
     stripped = raw_text.strip()
     decoder = json.JSONDecoder(strict=False)
-    parsed_dicts: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
 
     try:
         top = json.loads(stripped, strict=False)
-        if isinstance(top, dict) and ("gate1_ipe_verdict" in top or "ipe_verdict" in top):
-            return top
+        if isinstance(top, dict):
+            candidates.append(top)
     except json.JSONDecodeError:
         pass
 
@@ -109,7 +122,7 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
             try:
                 obj, _ = decoder.raw_decode(block, brace_pos)
                 if isinstance(obj, dict):
-                    parsed_dicts.append(obj)
+                    candidates.append(obj)
             except json.JSONDecodeError:
                 pass
 
@@ -118,15 +131,33 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
         try:
             obj, _ = decoder.raw_decode(stripped, pos)
             if isinstance(obj, dict):
-                parsed_dicts.append(obj)
+                candidates.append(obj)
         except json.JSONDecodeError:
             continue
 
-    for obj in parsed_dicts:
+    return candidates
+
+
+def _extract_json_object(raw_text: str) -> dict[str, Any]:
+    """Extract a JSON verdict object from raw model output, CoT prose, or fenced code blocks."""
+    for obj in _iter_json_candidates(raw_text):
         if "gate1_ipe_verdict" in obj or "ipe_verdict" in obj:
             return obj
 
     raise ValueError("Unable to parse JSON verdict object from model output")
+
+
+def _extract_step_json(raw_text: str) -> dict[str, Any]:
+    """Extract either a final verdict JSON or a sql_query tool-call JSON in sql_authoring mode."""
+    candidates = _iter_json_candidates(raw_text)
+    for obj in candidates:
+        if "gate1_ipe_verdict" in obj or "ipe_verdict" in obj:
+            return obj
+    for obj in candidates:
+        if isinstance(obj.get("sql_query"), str) and obj["sql_query"].strip():
+            return obj
+
+    raise ValueError("Unable to parse sql_query or JSON verdict object from model output")
 
 
 _FORBIDDEN_SQL_TOKENS: frozenset[str] = frozenset(
@@ -841,6 +872,54 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         raise RuntimeError(f"Blocked unexpected HTTP {code} redirect from API endpoint.")
 
 
+def execute_sandboxed_readonly_sql(
+    sql: str,
+    duckdb_path: Path,
+    *,
+    max_preview_rows: int = 20,
+    max_rows_cap: int = 10_000,
+) -> dict[str, Any]:
+    """Execute one validated read-only SELECT/WITH SQL query against a locked DuckDB instance."""
+    try:
+        clean_sql = _validate_readonly_select_sql(sql)
+    except ValueError as exc:
+        return {"ok": False, "sql_error": _sanitize_untrusted_text(exc, max_len=400)}
+
+    if duckdb is None or not duckdb_path.exists():
+        return {"ok": False, "sql_error": f"DuckDB database unavailable: {duckdb_path}"}
+
+    conn = duckdb.connect(str(duckdb_path), read_only=True)
+    try:
+        conn.execute("SET enable_external_access = false")
+        conn.execute("SET lock_configuration = true")
+        cur = conn.execute(clean_sql)
+        rows = cur.fetchall()
+        cols = [str(desc[0]) for desc in (cur.description or [])]
+        if len(rows) > max_rows_cap:
+            return {
+                "ok": False,
+                "sql_error": f"Result set exceeded {max_rows_cap} row safety cap (got {len(rows)}). Add LIMIT or filter.",
+            }
+        exc_idx = next((idx for idx, col in enumerate(cols) if col.lower() == "is_exception"), None)
+        exc_count = sum(1 for row in rows if exc_idx is not None and bool(row[exc_idx]))
+        preview = [
+            {col: _normalize_db_value(row[idx]) for idx, col in enumerate(cols)}
+            for row in rows[:max_preview_rows]
+        ]
+        return {
+            "ok": True,
+            "row_count": len(rows),
+            "sorted_rows_sha256": _sha256_db_rows(rows),
+            "columns": cols,
+            "exception_row_count": exc_count if exc_idx is not None else None,
+            "preview_rows": preview,
+        }
+    except Exception as exc:  # pragma: no cover - defensive runtime SQL error handling
+        return {"ok": False, "sql_error": _sanitize_untrusted_text(exc, max_len=500)}
+    finally:
+        conn.close()
+
+
 def build_prompt_for_packet(
     packet: dict[str, Any],
     regime: str,
@@ -863,6 +942,13 @@ def build_prompt_for_packet(
         user_prompt = (
             "Apply the 5-step C&A verification checklist to the following ITGC evidence packet, "
             "then output strict JSON.\n\n"
+            f"AUDIT_PACKET_JSON:\n{packet_json}"
+        )
+    elif regime == "sql_authoring":
+        system_prompt = SYSTEM_PROMPT_BASE + CA_CHECKLIST_BLOCK + SQL_AUTHORING_BLOCK
+        user_prompt = (
+            "Audit the following ITGC evidence packet. You may either submit a read-only DuckDB query "
+            '{"sql_query": "..."} to verify the database directly or output your final verdict JSON.\n\n'
             f"AUDIT_PACKET_JSON:\n{packet_json}"
         )
     else:  # duckdb_tool
@@ -1050,6 +1136,7 @@ def _call_openai_compatible(
     model: str,
     system_prompt: str,
     user_prompt: str,
+    messages: list[dict[str, str]] | None = None,
     max_tokens: int | None = None,
     timeout_seconds: int = 120,
 ) -> str:
@@ -1060,14 +1147,19 @@ def _call_openai_compatible(
     if any(ch in model for ch in ("\r", "\n", "\x00")):
         raise ValueError("Invalid characters in model identifier.")
     url = validated_base.rstrip("/") + "/chat/completions"
+    msg_list = (
+        messages
+        if messages is not None
+        else [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+    )
     payload_dict: dict[str, Any] = {
         "model": model,
         "temperature": 0,
         "seed": 42,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
+        "messages": msg_list,
     }
     if max_tokens is not None:
         payload_dict["max_tokens"] = max_tokens
@@ -1153,8 +1245,10 @@ def run_benchmark(
     if not packet_files:
         raise FileNotFoundError(f"No packet JSON files found in {packets_dir}")
 
-    if regime == "duckdb_tool" and (duckdb is None or duckdb_path is None or not duckdb_path.exists()):
-        raise FileNotFoundError(f"duckdb_tool regime requires existing DuckDB database: {duckdb_path}")
+    if regime in {"duckdb_tool", "sql_authoring"} and (
+        duckdb is None or duckdb_path is None or not duckdb_path.exists()
+    ):
+        raise FileNotFoundError(f"{regime} regime requires existing DuckDB database: {duckdb_path}")
 
     resolved_base_url = _validate_base_url(
         base_url or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
@@ -1254,11 +1348,88 @@ def run_benchmark(
                     )
                 continue
 
+            sql_trace: list[dict[str, Any]] = []
             if dry_run_deterministic:
+                if regime == "sql_authoring" and duckdb_path is not None:
+                    mgmt_sql = str(packet.get("management_sql", ""))
+                    sql_res = execute_sandboxed_readonly_sql(mgmt_sql, duckdb_path)
+                    sql_trace.append({"sql_query": mgmt_sql, "result": sql_res})
                 parsed = _deterministic_dry_run_predict(packet, regime, duckdb_report)
                 raw_output = json.dumps(parsed)
+            elif regime == "sql_authoring":
+                assert duckdb_path is not None
+                messages: list[dict[str, str]] = [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ]
+                parsed = {}
+                raw_output = ""
+                max_sql_steps = 4
+                for step_idx in range(max_sql_steps + 1):
+                    step_obj: dict[str, Any] | None = None
+                    last_parse_err = None
+                    for _parse_try in range(3):
+                        raw_output = _call_openai_compatible(
+                            base_url=resolved_base_url,
+                            api_key=resolved_api_key,
+                            model=model,
+                            system_prompt=system_prompt,
+                            user_prompt=user_prompt,
+                            messages=messages,
+                            max_tokens=max_tokens,
+                        )
+                        try:
+                            step_obj = _extract_step_json(raw_output)
+                            break
+                        except ValueError as exc:
+                            last_parse_err = exc
+                    if step_obj is None:
+                        raise ValueError(f"Packet {packet_id}: {last_parse_err}") from last_parse_err
+
+                    if "gate1_ipe_verdict" in step_obj or "ipe_verdict" in step_obj:
+                        parsed = step_obj
+                        break
+
+                    sql_query = str(step_obj.get("sql_query", ""))
+                    if step_idx >= max_sql_steps:
+                        messages.append({"role": "assistant", "content": raw_output})
+                        messages.append(
+                            {
+                                "role": "user",
+                                "content": (
+                                    "SQL step budget exhausted (max 4 SQL steps). "
+                                    "Output ONLY your final verdict JSON now."
+                                ),
+                            }
+                        )
+                        continue
+                    sql_res = execute_sandboxed_readonly_sql(sql_query, duckdb_path)
+                    sql_trace.append({"step": step_idx + 1, "sql_query": sql_query, "result": sql_res})
+                    messages.append({"role": "assistant", "content": raw_output})
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                "DUCKDB_QUERY_RESULT:\n"
+                                f"{json.dumps(sql_res, indent=2)}\n\n"
+                                "Submit another {\"sql_query\": \"...\"} or output your final verdict JSON."
+                            ),
+                        }
+                    )
+                if not parsed:
+                    final_raw = _call_openai_compatible(
+                        base_url=resolved_base_url,
+                        api_key=resolved_api_key,
+                        model=model,
+                        system_prompt=system_prompt,
+                        user_prompt=user_prompt,
+                        messages=messages,
+                        max_tokens=max_tokens,
+                    )
+                    raw_output = final_raw
+                    parsed = _extract_json_object(final_raw)
             else:
-                last_parse_err: Exception | None = None
+                last_parse_err = None
                 for _parse_try in range(3):
                     raw_output = _call_openai_compatible(
                         base_url=resolved_base_url,
@@ -1309,6 +1480,7 @@ def run_benchmark(
                 "user_prompt_sha256": user_hash,
                 "prompt_sha256": prompt_hash,
                 "duckdb_verification": duckdb_report if regime == "duckdb_tool" else None,
+                "sql_trace": sql_trace if regime == "sql_authoring" else None,
                 "raw_output": raw_output,
                 "parsed_prediction": prediction_record,
             }

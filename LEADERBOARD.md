@@ -6,16 +6,21 @@ Only verified blind human reviews (`eval/human_metrics.json`) and live LLM evalu
 
 | Model / Reviewer | Regime | Packets | Gate 1 Acc | Gate 1 FCAR (Lower Better) | Gate 1 FRR | Gate 2 Acc | Gate 3 PCAOB Acc | Under-Escalation Rate |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| gemini-4-hydrogen | `checklist_cot` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 1.000 | 0.000 |
 | gemini-4-hydrogen | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 1.000 | 0.000 |
+| gemini-4-hydrogen | `sql_authoring` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 1.000 | 0.000 |
 | openai/gpt-oss-120b | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.959 | 0.000 |
 | deepseek-v4.1-flash-free | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.939 | 0.000 |
+| gemini-4-hydrogen | `text_only` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.939 | 0.214 |
 | nvidia/nemotron-3-ultra-550b-a55b:free | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.939 | 0.000 |
 | @cf/meta/llama-3.3-70b-instruct-fp8-fast | `duckdb_tool` | 49 | 1.000 | 0.000 | 0.000 | 1.000 | 0.898 | 0.143 |
 | deepseek-v4.1-flash-free | `checklist_cot` | 49 | 0.857 | 0.214 | 0.048 | 0.857 | 0.816 | 0.000 |
 | @cf/meta/llama-3.3-70b-instruct-fp8-fast | `checklist_cot` | 49 | 0.837 | 0.286 | 0.000 | 0.837 | 0.796 | 0.000 |
 | openai/gpt-oss-120b | `checklist_cot` | 49 | 0.837 | 0.250 | 0.048 | 0.837 | 0.816 | 0.000 |
 | qwen/qwen3.8-27b | `checklist_cot` | 49 | 0.816 | 0.250 | 0.095 | 0.816 | 0.714 | 0.000 |
+| openai/gpt-oss-120b | `text_only` | 49 | 0.612 | 0.643 | 0.048 | 0.612 | 0.490 | 0.000 |
 | qwen/qwen3.8-27b | `text_only` | 49 | 0.571 | 0.750 | 0.000 | 0.571 | 0.469 | 0.357 |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `text_only` | 49 | 0.429 | 1.000 | 0.000 | 0.429 | 0.245 | 0.643 |
 
 ### Provenance Notes
 

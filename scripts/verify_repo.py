@@ -111,6 +111,7 @@ def check_reproducibility_drift() -> list[str]:
             [sys.executable, "-m", "crosswalks.export_oscal"],
             [sys.executable, "-m", "eval.build_packets"],
             [sys.executable, "-m", "eval.leaderboard"],
+            [sys.executable, "-m", "eval.analyze"],
         ]
         for cmd in commands:
             res = subprocess.run(cmd, cwd=sandbox, capture_output=True, text=True, check=False)
@@ -123,6 +124,7 @@ def check_reproducibility_drift() -> list[str]:
             "crosswalks/oscal_assessment_results.json",
             "eval/packets_manifest.json",
             "LEADERBOARD.md",
+            "docs/RESULTS_ANALYSIS.md",
         ]
         for folder in ("workpapers/output", "memos/output", "eval/packets"):
             for f in sorted((ROOT / folder).glob("*")):
@@ -148,6 +150,7 @@ def check_cli_and_fail_closed() -> list[str]:
         "memos.generate",
         "crosswalks.export_oscal",
         "traps.verify_extract",
+        "eval.analyze",
         "eval.build_packets",
         "eval.human_review_cli",
         "eval.leaderboard",

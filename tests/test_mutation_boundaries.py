@@ -171,3 +171,41 @@ def test_sql_validator_blocks_external_scans_and_resume_detects_stale_hash(tmp_p
         force_resume_stale=True,
     )
     assert forced["packets_evaluated"] == 0
+
+
+def test_sql_authoring_sandbox_execution_and_smoke_plumbing(tmp_path: Path) -> None:
+    """Verify sql_authoring executes safe SELECT queries, blocks hazards, and runs offline smoke plumbing."""
+    from eval.run_bench import (
+        _extract_step_json,
+        execute_sandboxed_readonly_sql,
+        run_benchmark,
+    )
+
+    ok_res = execute_sandboxed_readonly_sql("SELECT COUNT(*) AS n FROM iam_accounts", DB_PATH)
+    assert ok_res["ok"] is True
+    assert ok_res["row_count"] == 1
+    assert ok_res["preview_rows"][0]["n"] == 882
+    assert len(ok_res["sorted_rows_sha256"]) == 64
+
+    bad_res = execute_sandboxed_readonly_sql("DROP TABLE iam_accounts", DB_PATH)
+    assert bad_res["ok"] is False
+    assert "SELECT/WITH" in bad_res["sql_error"]
+
+    step_q = _extract_step_json('Reasoning first\n```json\n{"sql_query": "SELECT 1"}\n```')
+    assert step_q["sql_query"] == "SELECT 1"
+
+    logs_dir = tmp_path / "sql_auth_logs"
+    out_path = tmp_path / "sql_auth_smoke.jsonl"
+    smoke = run_benchmark(
+        regime="sql_authoring",
+        packets_dir=ROOT / "eval" / "packets",
+        logs_dir=logs_dir,
+        duckdb_path=DB_PATH,
+        output_predictions=out_path,
+        dry_run_deterministic=True,
+        limit=2,
+    )
+    assert smoke["packets_evaluated"] == 2
+    raw_lines = [json.loads(line) for line in Path(smoke["raw_log_path"]).read_text(encoding="utf-8").splitlines()]
+    assert len(raw_lines) == 2
+    assert raw_lines[0]["sql_trace"][0]["result"]["ok"] is True
