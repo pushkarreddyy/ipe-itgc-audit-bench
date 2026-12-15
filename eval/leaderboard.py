@@ -251,10 +251,6 @@ def build_leaderboard_markdown(
         notes.append(
             "- `gemini-4-hydrogen`: evaluated via zero-context blind session (`blind_case_id` / `SANITIZED` prompt) rather than automated `eval.run_bench` API HTTP transport (no `_raw.jsonl` transcript)."
         )
-    if "qwen/qwen3.8-27b" in subjects:
-        notes.append(
-            "- `qwen/qwen3.8-27b`: retains pre-patch prompts on 2/49 packets (`clean_control_baseline_v04`, `clean_control_baseline_v05`) recorded before `qwen/qwen3.8-27b:free` was retired on OpenRouter."
-        )
     if notes:
         lines.extend(["", "### Provenance Notes", ""])
         lines.extend(notes)

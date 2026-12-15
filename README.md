@@ -101,3 +101,19 @@ python scripts/verify_repo.py
 - **Synthetic Schemas Only**: All tables and audit extracts are synthetic relational datasets in DuckDB; this repository does not connect to live SAP, Workday, Okta, GitHub, or cloud provider production APIs.
 - **Human-in-the-Loop (HITL) Decision Support**: Deterministic checks and generated workpapers/memos are designed to support Human-in-the-Loop (HITL) audit workflows and do not replace licensed CPA, CISA, or PCAOB auditor judgment.
 - **No SOC Alert Triage or Vulnerability Scanning**: This workbench focuses strictly on ITGC audit evidence completeness/accuracy (IPE) and control testing; it explicitly excludes Security Operations Center (SOC) alert triage, SIEM correlation, and CVE vulnerability scanning.
+
+## Citation
+
+If you use **IPE-ITGC-Audit-Bench**, its synthetic DuckDB traps, or the 49-packet evaluation harness, please cite the repository (see also [CITATION.cff](CITATION.cff)):
+
+```bibtex
+@misc{katkuri2026ipebench,
+  author       = {Katkuri, Pushkar Reddy},
+  title        = {{IPE-ITGC-Audit-Bench}: Benchmarking {LLMs} on Completeness Tie-Outs, Evidence Traps, and {PCAOB AS 2201} Deficiency Triage},
+  year         = {2026},
+  month        = {December},
+  version      = {1.1.0},
+  howpublished = {GitHub repository, \url{https://github.com/pushkarreddyy/ipe-itgc-audit-bench}},
+  url          = {https://github.com/pushkarreddyy/ipe-itgc-audit-bench}
+}
+```

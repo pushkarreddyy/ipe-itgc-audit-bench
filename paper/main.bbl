@@ -1,0 +1,230 @@
+\begin{thebibliography}{10}
+
+\bibitem{akasukpe2026ifrs}
+Aghoghomena Akasukpe, Li~Yang, Xinyao Zhou, Chen Shen, and Miguel
+  Vargas~Martin.
+\newblock {IFRS} compliance verification: An open multi-{LLM} benchmark and
+  content-conditioned ensemble classifier.
+\newblock {\em arXiv preprint arXiv:2611.13595}, 2026.
+\newblock \url{https://arxiv.org/abs/2611.13595}.
+
+\bibitem{aicpa2017tsc}
+{American Institute of Certified Public Accountants}.
+\newblock {TSP} section 100: 2017 trust services criteria for security,
+  availability, processing integrity, confidentiality, and privacy (with
+  revised points of focus -- 2022).
+\newblock AICPA SOC 2 Attestation Framework,
+  \url{https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022},
+  2017.
+
+\bibitem{anand2026auditbench}
+Aniket Anand, Yiwei Hou, Daniel Fields, Alex Kantchelian, David Tao, Kurt
+  Thomas, and Grant Ho.
+\newblock Benchmarking and exploring the capabilities of {LLMs} for attack
+  investigations.
+\newblock {\em arXiv preprint arXiv:2606.10281}, 2026.
+\newblock Introduces the AuditBench dataset;
+  \url{https://arxiv.org/abs/2606.10281}.
+
+\bibitem{bigeard2025financeagent}
+Antoine Bigeard, Langston Nashold, Rayan Krishnan, and Shirley Wu.
+\newblock Finance agent benchmark: Benchmarking {LLMs} on real-world financial
+  research tasks.
+\newblock {\em arXiv preprint arXiv:2508.00828}, 2025.
+\newblock \url{https://arxiv.org/abs/2508.00828}.
+
+\bibitem{chowdhury2024swebenchverified}
+Neil Chowdhury, James Aung, Chan~Jun Shern, Oliver Jaffe, Dane Sherburn, Giulio
+  Starace, Evan Mays, Rachel Dias, Marwan Aljubeh, Mia Glaese, Carlos~E.
+  Jimenez, John Yang, Leyton Ho, Tejal Patwardhan, Kevin Liu, and Aleksander
+  Madry.
+\newblock Introducing {SWE-bench Verified}.
+\newblock Technical report, OpenAI, August 2024.
+\newblock Published August 13, 2024 (updated February 24, 2025);
+  human-validated 500-problem subset of SWE-bench;
+  \url{https://openai.com/index/introducing-swe-bench-verified/}.
+
+\bibitem{debenedetti2024agentdojo}
+Edoardo Debenedetti, Jie Zhang, Mislav Balunovi{\'c}, Luca Beurer-Kellner, Marc
+  Fischer, and Florian Tram{\`e}r.
+\newblock {AgentDojo}: A dynamic environment to evaluate prompt injection
+  attacks and defenses for {LLM} agents.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS),
+  Datasets and Benchmarks Track}, volume~37, pages 82895--82920. Curran
+  Associates, Inc., 2024.
+\newblock \url{https://arxiv.org/abs/2406.13352}.
+
+\bibitem{deepseekai2026v41flash}
+{DeepSeek-AI}, Anyi Xu, B.~Li, Bangcai Lin, Bing Xue, et~al.
+\newblock {DeepSeek-V4.1-Flash}: Pushing the limits of {KV} cache compression.
+\newblock {\em arXiv preprint arXiv:2609.19969}, September 2026.
+\newblock \url{https://arxiv.org/abs/2609.19969}.
+
+\bibitem{dong-etal-2026-finch}
+Haoyu Dong, Pengkun Zhang, Yan Gao, Xuanyu Dong, Yilin Cheng, Mingzhe Lu, Adina
+  Yakefu, and Shuxin Zheng.
+\newblock {Finch}: Benchmarking finance \& accounting across
+  spreadsheet-centric enterprise workflows.
+\newblock In Maria Liakata, Viviane~P. Moreira, Jiajun Zhang, and David
+  Jurgens, editors, {\em Findings of the Association for Computational
+  Linguistics: ACL}, pages 10768--10794, San Diego, California, United States,
+  July 2026. Association for Computational Linguistics.
+\newblock DOI: 10.18653/v1/2026.findings-acl.523,
+  \url{https://aclanthology.org/2026.findings-acl.523/}; arXiv:2512.13168 also
+  lists Zikun Zhu.
+
+\bibitem{deepmind2026gemini4hydrogen}
+{Google DeepMind}.
+\newblock {Gemini 4 Hydrogen} model card.
+\newblock Google DeepMind Technical Model Card,
+  \url{https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Hydrogen-Model-Card.pdf},
+  November 2026.
+
+\bibitem{grattafiori2024llama3}
+Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, Abhinav Pandey, et~al.
+\newblock The {Llama 3} herd of models.
+\newblock {\em arXiv preprint arXiv:2407.21783}, July 2024.
+\newblock \url{https://arxiv.org/abs/2407.21783}; Llama 3.3 70B Instruct model
+  card: \url{https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct}.
+
+\bibitem{iso27001_2022}
+{International Organization for Standardization and International
+  Electrotechnical Commission}.
+\newblock {ISO/IEC 27001:2022}: Information security, cybersecurity and privacy
+  protection -- information security management systems -- requirements.
+\newblock International Standard (3rd ed.), Geneva, Switzerland, October 2022.
+
+\bibitem{jimenez2024swebench}
+Carlos~E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
+  Press, and Karthik Narasimhan.
+\newblock {SWE-bench}: Can language models resolve real-world {GitHub} issues?
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2024.
+\newblock \url{https://arxiv.org/abs/2310.06770}.
+
+\bibitem{jtf2020nist80053r5}
+{Joint Task Force}.
+\newblock Security and privacy controls for information systems and
+  organizations.
+\newblock NIST Special Publication 800-53, Revision 5, National Institute of
+  Standards and Technology, September 2020.
+\newblock Includes updates as of December 10, 2020;
+  \url{https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final}.
+
+\bibitem{liu2026auditfraudbench}
+Zhiwei Liu, Yueru He, Qing Ou, Tianlei Zhu, Xiaorui Guo, Xueqing Peng, and
+  Sophia Ananiadou.
+\newblock {AuditFraudBench}: Benchmarking audit judgment in detecting
+  fraudulent misstatements.
+\newblock {\em arXiv preprint arXiv:2606.08345}, 2026.
+\newblock \url{https://arxiv.org/abs/2606.08345}.
+
+\bibitem{mialon2024gaia}
+Gr{\'e}goire Mialon, Cl{\'e}mentine Fourrier, Thomas Wolf, Yann LeCun, and
+  Thomas Scialom.
+\newblock {GAIA}: a benchmark for general {AI} assistants.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2024.
+\newblock \url{https://openreview.net/forum?id=fibxvahvs3}; arXiv:2311.12983
+  also lists Craig Swift.
+
+\bibitem{nist_oscal}
+{National Institute of Standards and Technology}.
+\newblock Open security controls assessment language ({OSCAL}), version 1.1.2.
+\newblock NIST Information Technology Laboratory Specification (Release v1.1.2,
+  December 6, 2023), \url{https://pages.nist.gov/OSCAL/}, December 2023.
+
+\bibitem{nvidia2026nemotron3ultra}
+{NVIDIA}, Aaron Blakeman, Aaron Thomas, Aastha Jhunjhunwala, Abhibha Gupta,
+  et~al.
+\newblock {Nemotron 3 Ultra}: Open, efficient mixture-of-experts hybrid
+  mamba-transformer model for agentic reasoning.
+\newblock {\em arXiv preprint arXiv:2606.15007}, June 2026.
+\newblock \url{https://arxiv.org/abs/2606.15007}.
+
+\bibitem{openai2025gptoss}
+{OpenAI}, Sandhini Agarwal, Lama Ahmad, Jason Ai, Sam Altman, et~al.
+\newblock \texttt{gpt-oss-120b} \& \texttt{gpt-oss-20b} model card.
+\newblock {\em arXiv preprint arXiv:2508.10925}, August 2025.
+\newblock \url{https://arxiv.org/abs/2508.10925}.
+
+\bibitem{pcaob2010as1105}
+{Public Company Accounting Oversight Board}.
+\newblock {AS 1105: Audit Evidence}.
+\newblock PCAOB Auditing Standards (Adopting Release No. 2010-004; reorganized
+  effective December 31, 2016),
+  \url{https://pcaobus.org/oversight/standards/auditing-standards/details/AS1105},
+  2010.
+
+\bibitem{pcaob2016as2201}
+{Public Company Accounting Oversight Board}.
+\newblock {AS 2201: An Audit of Internal Control Over Financial Reporting That
+  Is Integrated with An Audit of Financial Statements}.
+\newblock PCAOB Auditing Standards (Adopting Release No. 2007-005A; reorganized
+  effective December 31, 2016; amended per Release No. 2024-005),
+  \url{https://pcaobus.org/oversight/standards/auditing-standards/details/AS2201},
+  2016.
+
+\bibitem{qwen2026qwen38}
+{Qwen Team}.
+\newblock {Qwen3.8-Max}: A new bar for coding and cowork.
+\newblock Qwen Blog, \url{https://qwen.ai/blog?id=qwen3.8}, August 2026.
+\newblock Qwen3.8-27B model card:
+  \url{https://huggingface.co/Qwen/Qwen3.8-27B}.
+
+\bibitem{raasveldt2019duckdb}
+Mark Raasveldt and Hannes M{\"u}hleisen.
+\newblock {DuckDB}: an embeddable analytical database.
+\newblock In {\em Proceedings of the 2019 International Conference on
+  Management of Data (SIGMOD)}, pages 1981--1984. ACM, June 2019.
+\newblock DOI: \url{https://doi.org/10.1145/3299869.3320212}.
+
+\bibitem{iia2020threelines}
+{The Institute of Internal Auditors}.
+\newblock The {IIA}'s {Three Lines Model}: An update of the {Three Lines of
+  Defense}.
+\newblock IIA Position Paper (July 2020; updated September 2024),
+  \url{https://www.theiia.org/en/content/position-papers/2020/the-iias-three-lines-model-an-update-of-the-three-lines-of-defense/},
+  July 2020.
+
+\bibitem{sox2002sec404}
+{United States Congress}.
+\newblock {Sarbanes-Oxley} act of 2002, section 404: Management assessment of
+  internal controls.
+\newblock Pub. L. No. 107-204, Section 404, 15 U.S.C. 7262,
+  \url{https://www.govinfo.gov/app/details/PLAW-107publ204}, July 2002.
+
+\bibitem{gao2024yellowbook}
+{U.S. Government Accountability Office}.
+\newblock Government auditing standards 2024 revision.
+\newblock Technical Report GAO-24-106786, U.S. Government Accountability
+  Office, February 2024.
+\newblock Yellow Book, \url{https://www.gao.gov/products/gao-24-106786}.
+
+\bibitem{wang2026finauditing}
+Yan Wang, Keyi Wang, Shanshan Yang, Jaisal Patel, Jeff Zhao, Fengran Mo,
+  Xueqing Peng, Lingfei Qian, Yankai Chen, V{\'i}ctor Guti{\'e}rrez-Basulto,
+  Jimin Huang, Guojun Xiong, Xiao-Yang Liu, and Jian-Yun Nie.
+\newblock {FinAuditing}: A financial taxonomy-structured multi-document
+  benchmark for evaluating {LLMs}.
+\newblock In {\em Proceedings of the 49th International ACM SIGIR Conference on
+  Research and Development in Information Retrieval (SIGIR)}, pages 3456--3463,
+  July 2026.
+\newblock DOI: \url{https://doi.org/10.1145/3805712.3808578}; arXiv:2510.08886
+  also lists Xue Liu.
+
+\bibitem{yang2025qwen3}
+An~Yang, Anfeng Li, Baosong Yang, Beichen Zhang, Binyuan Hui, et~al.
+\newblock {Qwen3 Technical Report}.
+\newblock {\em arXiv preprint arXiv:2505.09388}, May 2025.
+\newblock \url{https://arxiv.org/abs/2505.09388}.
+
+\bibitem{yao2025taubench}
+Shunyu Yao, Noah Shinn, Pedram Razavi, and Karthik Narasimhan.
+\newblock $\tau$-bench: A benchmark for tool-agent-user interaction in
+  real-world domains.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2025.
+\newblock \url{https://openreview.net/forum?id=roNSXZpUDN}; arXiv:2406.12045.
+
+\end{thebibliography}

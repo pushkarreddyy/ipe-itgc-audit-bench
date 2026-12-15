@@ -1,13 +1,16 @@
 cff-version: 1.2.0
-message: "If you use this repository or its IPE/ITGC evaluation harness, please cite it as below."
-title: "IPE & ITGC Audit Evidence Verification Workbench: Deterministic Completeness Tie-Outs, Workpapers & PCAOB Deficiency Triage"
+message: "If you use this repository or its IPE/ITGC evaluation harness, please cite both the software release and paper as below."
+title: "IPE-ITGC-Audit-Bench: Benchmarking LLMs on Completeness Tie-Outs, Evidence Traps, and PCAOB AS 2201 Deficiency Triage"
 type: software
 authors:
-  - alias: pushkarreddyy
+  - family-names: Katkuri
+    given-names: Pushkar Reddy
+    alias: pushkarreddyy
 repository-code: "https://github.com/pushkarreddyy/ipe-itgc-audit-bench"
+url: "https://github.com/pushkarreddyy/ipe-itgc-audit-bench"
 license: MIT
-version: "1.0.1"
-date-released: "2026-12-05"
+version: "1.1.0"
+date-released: "2026-12-14"
 keywords:
   - itgc
   - pcaob
@@ -16,3 +19,13 @@ keywords:
   - duckdb
   - grc
   - benchmark
+preferred-citation:
+  type: generic
+  title: "IPE-ITGC-Audit-Bench: Benchmarking LLMs on Completeness Tie-Outs, Evidence Traps, and PCAOB AS 2201 Deficiency Triage"
+  authors:
+    - family-names: Katkuri
+      given-names: Pushkar Reddy
+      alias: pushkarreddyy
+  year: 2026
+  month: 12
+  url: "https://github.com/pushkarreddyy/ipe-itgc-audit-bench"
