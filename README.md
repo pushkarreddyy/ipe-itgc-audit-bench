@@ -104,7 +104,7 @@ python scripts/verify_repo.py
 
 ## Citation
 
-If you use **IPE-ITGC-Audit-Bench**, its synthetic DuckDB traps, or the 49-packet evaluation harness, please cite the repository (see also [CITATION.cff](CITATION.cff)):
+If you use **IPE-ITGC-Audit-Bench**, its synthetic DuckDB traps, or the 49-packet evaluation harness, please cite the preprint and repository (Zenodo DOI: [10.5281/zenodo.25224527](https://doi.org/10.5281/zenodo.25224527); see also [CITATION.cff](CITATION.cff)):
 
 ```bibtex
 @misc{katkuri2026ipebench,
@@ -113,7 +113,8 @@ If you use **IPE-ITGC-Audit-Bench**, its synthetic DuckDB traps, or the 49-packe
   year         = {2026},
   month        = {December},
   version      = {1.1.0},
-  howpublished = {GitHub repository, \url{https://github.com/pushkarreddyy/ipe-itgc-audit-bench}},
-  url          = {https://github.com/pushkarreddyy/ipe-itgc-audit-bench}
+  doi          = {10.5281/zenodo.25224527},
+  howpublished = {Zenodo preprint and GitHub repository},
+  url          = {https://doi.org/10.5281/zenodo.25224527}
 }
 ```

@@ -8,6 +8,7 @@ authors:
     alias: pushkarreddyy
 repository-code: "https://github.com/pushkarreddyy/ipe-itgc-audit-bench"
 url: "https://github.com/pushkarreddyy/ipe-itgc-audit-bench"
+doi: "10.5281/zenodo.25224527"
 license: MIT
 version: "1.1.0"
 date-released: "2026-12-14"
@@ -28,4 +29,5 @@ preferred-citation:
       alias: pushkarreddyy
   year: 2026
   month: 12
-  url: "https://github.com/pushkarreddyy/ipe-itgc-audit-bench"
+  doi: "10.5281/zenodo.25224527"
+  url: "https://doi.org/10.5281/zenodo.25224527"
