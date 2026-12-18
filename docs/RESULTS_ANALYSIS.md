@@ -134,7 +134,7 @@ Summary extracted from paired `*_raw.jsonl` transcripts (where recorded; frozen 
 % Table 1: Main Benchmark Metrics with 95% Wilson Score Confidence Intervals
 \begin{table*}[t]
 \centering
-\caption{Audit benchmark performance across evaluation regimes ($n = 49$ packets; FCAR computed over $n = 28$ \texttt{REJECT\_IPE} trap packets; Cond.\ G3 and Macro-F1 restricted to the $n = 14$ actionable deficiency packets; G3~Det reflects Step-5 detective-review sensitivity allowing \texttt{MATERIAL\_WEAKNESS} on \texttt{v02}/\texttt{v06}) with 95\% Wilson score CIs.}
+\caption{Audit benchmark performance across evaluation regimes ($n = 49$ packets; FCAR computed over $n = 28$ \texttt{REJECT\_IPE} trap packets; \texttt{G3 Cond} and \texttt{G3 mF1} evaluate only the $n = 14$ actionable deficiency packets, whereas \texttt{G3 All} and \texttt{G3 Det} evaluate all $n = 49$ packets with \texttt{G3 Det} reflecting Step-5 detective-review sensitivity allowing \texttt{MATERIAL\_WEAKNESS} on \texttt{v02}/\texttt{v06}) with 95\% Wilson score CIs.}
 \label{tab:main_results}
 \scriptsize
 \begin{tabular}{llcccccccc}
@@ -174,7 +174,7 @@ Shuffled Predictions (seed=42) & \texttt{negative\_control} & 0.510 [0.375, 0.64
 % Table 2: Paired Exact Two-Sided McNemar Tests Across Regimes
 \begin{table*}[t]
 \centering
-\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; $b$: event in A only; $c$: event in B only; exact binomial $p$-value alongside Holm--Bonferroni ($p_{\text{Holm}}$) and Benjamini--Hochberg FDR ($q_{\text{BH}}$) adjustments across all 38 tests).}
+\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; $b$: event in A only; $c$: event in B only; exact binomial $p$-value alongside Holm--Bonferroni ($p_{\text{Holm}}$) and Benjamini--Hochberg FDR ($q_{\text{BH}}$) adjustments across all 38 tests). Significance markers (* $< 0.05$, ** $< 0.01$, *** $< 0.001$, ns $\ge 0.05$) evaluate each column independently.}
 \label{tab:mcnemar}
 \scriptsize
 \begin{tabular}{lllrrrrlll}
@@ -208,7 +208,7 @@ Qwen3.8-27B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 
 Qwen3.8-27B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.429 & 0 & 21 & $9.54 \times 10^{-7}$ (***) & $3.43 \times 10^{-5}$ (***) & $9.06 \times 10^{-6}$ (***) \\
 Qwen3.8-27B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.750 & 21 & 0 & $9.54 \times 10^{-7}$ (***) & $3.43 \times 10^{-5}$ (***) & $9.06 \times 10^{-6}$ (***) \\
 \midrule
-\multicolumn{10}{l}{\textit{Zero-discordance pairs collapsed ($b=0, c=0, \Delta=0.000, p=1.0000, p_{\text{Holm}}=1.0000$): Gemini-4-Hydrogen* (12 pairs).}} \\
+\multicolumn{10}{l}{\textit{Zero-discordance pairs collapsed ($b=0, c=0, \Delta=0.000, p=1.0000, p_{\text{Holm}}=1.0000, q_{\text{BH}}=1.0000$): Gemini-4-Hydrogen* (12 pairs).}} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -216,34 +216,34 @@ Qwen3.8-27B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 &
 % Table 3: Per-Archetype Breakdown (Gate 1 Acc / Gate 3 PCAOB Acc)
 \begin{table*}[t]
 \centering
-\caption{Per-archetype accuracy (\textit{Gate 1 / Gate 3 PCAOB}, $n = 7$ per archetype). Columns: Clean Base: \texttt{clean\_control\_baseline}, UTC Cutoff: \texttt{trap\_utc\_cutoff}, Inner Join: \texttt{trap\_inner\_join\_orphan}, Admin Filter: \texttt{trap\_stale\_admin\_filter}, Screenshot: \texttt{trap\_screenshot\_mismatch}, SoD Change: \texttt{ctrl\_dev\_to\_prod\_sod}, Post-Term: \texttt{ctrl\_post\_term\_and\_uar}.}
+\caption{Per-archetype accuracy (\textit{Gate 1 / Gate 3 PCAOB}, $n = 7$ per archetype) and full-archetype pass counts (\texttt{Arch 1.00 (G1/G3 of 7)}: archetypes scoring 1.00 on Gate~1 / Gate~3). Columns: Clean Base: \texttt{clean\_control\_baseline}, UTC Cutoff: \texttt{trap\_utc\_cutoff}, Inner Join: \texttt{trap\_inner\_join\_orphan}, Admin Filter: \texttt{trap\_stale\_admin\_filter}, Screenshot: \texttt{trap\_screenshot\_mismatch}, SoD Change: \texttt{ctrl\_dev\_to\_prod\_sod}, Post-Term: \texttt{ctrl\_post\_term\_and\_uar}.}
 \label{tab:per_archetype}
 \scriptsize
-\begin{tabular}{llccccccc}
+\begin{tabular}{llcccccccc}
 \toprule
-Model & Regime & Clean Base & UTC Cutoff & Inner Join & Admin Filter & Screenshot & SoD Change & Post-Term \\
+Model & Regime & Arch 1.00 (G1/G3 of 7) & Clean Base & UTC Cutoff & Inner Join & Admin Filter & Screenshot & SoD Change & Post-Term \\
 \midrule
-\multicolumn{9}{l}{\textit{Automated HTTP API Models}} \\
-GPT-OSS-120B & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/1.00 \\
-DeepSeek-V4.1-Flash & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/0.86 \\
-Nemotron-3-Ultra-550B & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/0.86 \\
-Llama-3.3-70B & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 & 1.00/0.71 \\
-Qwen3.8-27B & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 & 1.00/0.71 \\
-Nemotron-3-Ultra-550B & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 1.00/0.71 & 1.00/1.00 \\
-Qwen3.8-27B & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 1.00/0.57 & 1.00/0.71 \\
-DeepSeek-V4.1-Flash & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.14/0.14 & 0.86/0.57 & 1.00/1.00 \\
-Llama-3.3-70B & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 0.86/0.86 & 1.00/1.00 & 0.00/0.00 & 1.00/1.00 & 1.00/0.71 \\
-GPT-OSS-120B & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 0.86/0.71 & 1.00/1.00 \\
-Nemotron-3-Ultra-550B & \texttt{text\_only} & 1.00/1.00 & 1.00/1.00 & 0.57/0.57 & 1.00/1.00 & 0.00/0.00 & 1.00/0.29 & 1.00/0.43 \\
-GPT-OSS-120B & \texttt{text\_only} & 0.86/0.86 & 0.00/0.00 & 1.00/1.00 & 0.00/0.00 & 0.43/0.43 & 1.00/0.43 & 1.00/0.71 \\
-Qwen3.8-27B & \texttt{text\_only} & 1.00/1.00 & 0.00/0.00 & 1.00/1.00 & 0.00/0.00 & 0.00/0.00 & 1.00/0.71 & 1.00/0.57 \\
-Llama-3.3-70B & \texttt{text\_only} & 1.00/1.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 1.00/0.29 & 1.00/0.43 \\
+\multicolumn{10}{l}{\textit{Automated HTTP API Models}} \\
+GPT-OSS-120B & \texttt{duckdb\_tool} & 7 / 6 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/1.00 \\
+DeepSeek-V4.1-Flash & \texttt{duckdb\_tool} & 7 / 5 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/0.86 \\
+Nemotron-3-Ultra-550B & \texttt{duckdb\_tool} & 7 / 5 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/0.86 \\
+Llama-3.3-70B & \texttt{duckdb\_tool} & 7 / 5 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 & 1.00/0.71 \\
+Qwen3.8-27B & \texttt{duckdb\_tool} & 7 / 5 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 & 1.00/0.71 \\
+Nemotron-3-Ultra-550B & \texttt{checklist\_cot} & 6 / 5 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 1.00/0.71 & 1.00/1.00 \\
+Qwen3.8-27B & \texttt{checklist\_cot} & 6 / 4 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 1.00/0.57 & 1.00/0.71 \\
+DeepSeek-V4.1-Flash & \texttt{checklist\_cot} & 5 / 5 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.14/0.14 & 0.86/0.57 & 1.00/1.00 \\
+Llama-3.3-70B & \texttt{checklist\_cot} & 5 / 4 & 1.00/1.00 & 1.00/1.00 & 0.86/0.86 & 1.00/1.00 & 0.00/0.00 & 1.00/1.00 & 1.00/0.71 \\
+GPT-OSS-120B & \texttt{checklist\_cot} & 5 / 5 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 0.86/0.71 & 1.00/1.00 \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} & 5 / 3 & 1.00/1.00 & 1.00/1.00 & 0.57/0.57 & 1.00/1.00 & 0.00/0.00 & 1.00/0.29 & 1.00/0.43 \\
+GPT-OSS-120B & \texttt{text\_only} & 3 / 1 & 0.86/0.86 & 0.00/0.00 & 1.00/1.00 & 0.00/0.00 & 0.43/0.43 & 1.00/0.43 & 1.00/0.71 \\
+Qwen3.8-27B & \texttt{text\_only} & 4 / 2 & 1.00/1.00 & 0.00/0.00 & 1.00/1.00 & 0.00/0.00 & 0.00/0.00 & 1.00/0.71 & 1.00/0.57 \\
+Llama-3.3-70B & \texttt{text\_only} & 3 / 1 & 1.00/1.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 1.00/0.29 & 1.00/0.43 \\
 \midrule
-\multicolumn{9}{l}{\textit{Blinded Interactive Session Reference}} \\
-Gemini-4-Hydrogen* & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
-Gemini-4-Hydrogen* & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
-Gemini-4-Hydrogen* & \texttt{sql\_authoring} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
-Gemini-4-Hydrogen* & \texttt{text\_only} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 \\
+\multicolumn{10}{l}{\textit{Blinded Interactive Session Reference}} \\
+Gemini-4-Hydrogen* & \texttt{checklist\_cot} & 7 / 7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
+Gemini-4-Hydrogen* & \texttt{duckdb\_tool} & 7 / 7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
+Gemini-4-Hydrogen* & \texttt{sql\_authoring} & 7 / 7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
+Gemini-4-Hydrogen* & \texttt{text\_only} & 7 / 6 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 \\
 \bottomrule
 \end{tabular}
 \end{table*}

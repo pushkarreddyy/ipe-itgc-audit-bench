@@ -711,9 +711,10 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
         r"\centering",
         (
             rf"\caption{{Audit benchmark performance across evaluation regimes ($n = {total_packets}$ packets; "
-            rf"FCAR computed over $n = {reject_packets}$ \texttt{{REJECT\_IPE}} trap packets; Cond.\ G3 and "
-            r"Macro-F1 restricted to the $n = 14$ actionable deficiency packets; G3~Det reflects Step-5 "
-            r"detective-review sensitivity allowing \texttt{MATERIAL\_WEAKNESS} on \texttt{v02}/\texttt{v06}) "
+            rf"FCAR computed over $n = {reject_packets}$ \texttt{{REJECT\_IPE}} trap packets; \texttt{{G3 Cond}} "
+            r"and \texttt{G3 mF1} evaluate only the $n = 14$ actionable deficiency packets, whereas "
+            r"\texttt{G3 All} and \texttt{G3 Det} evaluate all $n = 49$ packets with \texttt{G3 Det} reflecting "
+            r"Step-5 detective-review sensitivity allowing \texttt{MATERIAL\_WEAKNESS} on \texttt{v02}/\texttt{v06}) "
             r"with 95\% Wilson score CIs.}"
         ),
         r"\label{tab:main_results}",
@@ -784,7 +785,8 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
                 r"\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; "
                 r"$b$: event in A only; $c$: event in B only; exact binomial $p$-value alongside Holm--Bonferroni "
                 r"($p_{\text{Holm}}$) and Benjamini--Hochberg FDR ($q_{\text{BH}}$) adjustments across all "
-                rf"{len(mcnemar)} tests).}}"
+                rf"{len(mcnemar)} tests). Significance markers (* $< 0.05$, ** $< 0.01$, *** $< 0.001$, "
+                r"ns $\ge 0.05$) evaluate each column independently.}"
             ),
             r"\label{tab:mcnemar}",
             r"\scriptsize",
@@ -819,7 +821,7 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
         )
         out.append(r"\midrule")
         out.append(
-            rf"\multicolumn{{10}}{{l}}{{\textit{{Zero-discordance pairs collapsed ($b=0, c=0, \Delta=0.000, p=1.0000, p_{{\text{{Holm}}}}=1.0000$): {summary_str}.}}}} \\"
+            rf"\multicolumn{{10}}{{l}}{{\textit{{Zero-discordance pairs collapsed ($b=0, c=0, \Delta=0.000, p=1.0000, p_{{\text{{Holm}}}}=1.0000, q_{{\text{{BH}}}}=1.0000$): {summary_str}.}}}} \\"
         )
 
     out.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""])
@@ -833,7 +835,7 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
         "ctrl_dev_to_prod_sod": "SoD Change",
         "ctrl_post_term_and_uar": "Post-Term",
     }
-    col_spec = "ll" + "c" * len(archetypes)
+    col_spec = "llc" + "c" * len(archetypes)
     arch_headers = " & ".join(_escape_latex(arch_short.get(a, a)) for a in archetypes)
     arch_legend = ", ".join(
         f"{_escape_latex(arch_short.get(a, a))}: \\texttt{{{_escape_latex(a)}}}" for a in archetypes
@@ -845,20 +847,22 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
             r"\begin{table*}[t]",
             r"\centering",
             (
-                r"\caption{Per-archetype accuracy (\textit{Gate 1 / Gate 3 PCAOB}, $n = 7$ per archetype). "
-                f"Columns: {arch_legend}.}}"
+                r"\caption{Per-archetype accuracy (\textit{Gate 1 / Gate 3 PCAOB}, $n = 7$ per archetype) "
+                r"and full-archetype pass counts (\texttt{Arch 1.00 (G1/G3 of 7)}: archetypes scoring 1.00 on "
+                rf"Gate~1 / Gate~3). Columns: {arch_legend}.}}"
             ),
             r"\label{tab:per_archetype}",
             r"\scriptsize",
             rf"\begin{{tabular}}{{{col_spec}}}",
             r"\toprule",
-            f"Model & Regime & {arch_headers} \\\\",
+            f"Model & Regime & Arch 1.00 (G1/G3 of {len(archetypes)}) & {arch_headers} \\\\",
             r"\midrule",
         ]
     )
 
     def _arch_row_latex(run: dict[str, Any]) -> str:
         pa = run["metrics"].get("per_archetype_accuracy") or {}
+        g1_full, g3_full = _archetype_pass_count(run["metrics"], archetypes)
         cells = []
         for arch in archetypes:
             stats = pa.get(arch) or {}
@@ -867,23 +871,24 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
             cells.append(f"{g1:.2f}/{g3:.2f}")
         return (
             f"{_escape_latex(_display_model_name(str(run['model'])))} & \\texttt{{{_escape_latex(run['regime'])}}} & "
+            f"{g1_full} / {g3_full} & "
             + " & ".join(cells)
             + r" \\"
         )
 
     if http_runs and session_runs:
-        out.append(rf"\multicolumn{{{2 + len(archetypes)}}}{{l}}{{\textit{{Automated HTTP API Models}}}} \\")
+        out.append(rf"\multicolumn{{{3 + len(archetypes)}}}{{l}}{{\textit{{Automated HTTP API Models}}}} \\")
         for run in http_runs:
             out.append(_arch_row_latex(run))
         out.append(r"\midrule")
-        out.append(rf"\multicolumn{{{2 + len(archetypes)}}}{{l}}{{\textit{{Blinded Interactive Session Reference}}}} \\")
+        out.append(rf"\multicolumn{{{3 + len(archetypes)}}}{{l}}{{\textit{{Blinded Interactive Session Reference}}}} \\")
         for run in session_runs:
             out.append(_arch_row_latex(run))
     elif runs:
         for run in runs:
             out.append(_arch_row_latex(run))
     else:
-        out.append(rf"\multicolumn{{{2 + len(archetypes)}}}{{c}}{{\textit{{No completed runs found}}}} \\")
+        out.append(rf"\multicolumn{{{3 + len(archetypes)}}}{{c}}{{\textit{{No completed runs found}}}} \\")
 
     out.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])
     return "\n".join(out)

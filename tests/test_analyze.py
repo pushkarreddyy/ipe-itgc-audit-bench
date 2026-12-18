@@ -387,3 +387,5 @@ def test_markdown_latex_escaping_and_cli_roundtrip(tmp_path: Path) -> None:
     assert "N/A (0/0)" in text
     assert "--- (0/0)" in latex_block
     assert "Arch 1.00 (G1/G3)" in text
+    assert "Arch 1.00 (G1/G3 of 7)" in latex_block
+    assert r"q_{\text{BH}}=1.0000" in latex_block
