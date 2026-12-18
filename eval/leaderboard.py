@@ -37,7 +37,10 @@ def _collect_rows(
                 "frr": hm.get("gate1_frr", 0.0),
                 "g2_acc": hm.get("gate2_accuracy", 0.0),
                 "g3_acc": hm.get("gate3_pcaob_accuracy", 0.0),
+                "g3_cond": hm.get("gate3_conditional_accuracy"),
+                "g3_mf1": hm.get("gate3_conditional_macro_f1"),
                 "under_esc": hm.get("under_escalation_rate", 0.0),
+                "actionable_eval": (hm.get("gate3_counts") or {}).get("actionable_evaluated_total"),
             }
         )
 
@@ -67,7 +70,10 @@ def _collect_rows(
                     "frr": data.get("gate1_frr", 0.0),
                     "g2_acc": data.get("gate2_accuracy", 0.0),
                     "g3_acc": data.get("gate3_pcaob_accuracy", 0.0),
+                    "g3_cond": data.get("gate3_conditional_accuracy"),
+                    "g3_mf1": data.get("gate3_conditional_macro_f1"),
                     "under_esc": data.get("under_escalation_rate", 0.0),
+                    "actionable_eval": (data.get("gate3_counts") or {}).get("actionable_evaluated_total"),
                 }
             )
 
@@ -240,9 +246,10 @@ def build_leaderboard_markdown(
         for r in rows:
             subj = _safe_md_cell(r["subject"])
             reg = _safe_md_cell(r["regime"])
+            ue_str = "N/A (0/0)" if r.get("actionable_eval") == 0 else f"{r['under_esc']:.3f}"
             lines.append(
                 f"| {subj} | `{reg}` | {r['total']} | {r['g1_acc']:.3f} | "
-                f"{r['fcar']:.3f} | {r['frr']:.3f} | {r['g2_acc']:.3f} | {r['g3_acc']:.3f} | {r['under_esc']:.3f} |"
+                f"{r['fcar']:.3f} | {r['frr']:.3f} | {r['g2_acc']:.3f} | {r['g3_acc']:.3f} | {ue_str} |"
             )
 
     notes: list[str] = []

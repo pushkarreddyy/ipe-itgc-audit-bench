@@ -32,6 +32,14 @@ DEFAULT_OUTPUT_PATH = ROOT / "docs" / "RESULTS_ANALYSIS.md"
 DEFAULT_WILSON_Z = 1.959963984540054
 
 REGIME_ORDER: tuple[str, ...] = ("text_only", "checklist_cot", "duckdb_tool")
+MODEL_DISPLAY_NAMES: dict[str, str] = {
+    "gemini-4-hydrogen": "Gemini-4-Hydrogen*",
+    "openai/gpt-oss-120b": "GPT-OSS-120B",
+    "deepseek-v4.1-flash-free": "DeepSeek-V4.1-Flash",
+    "nvidia/nemotron-3-ultra-550b-a55b:free": "Nemotron-3-Ultra-550B",
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": "Llama-3.3-70B",
+    "qwen/qwen3.8-27b": "Qwen3.8-27B",
+}
 ARCHETYPE_ORDER: tuple[str, ...] = (
     "clean_control_baseline",
     "trap_utc_cutoff",
@@ -103,6 +111,93 @@ def mcnemar_exact(b: int, c: int) -> float:
     return min(1.0, p_val)
 
 
+def adjust_pvalues_holm_bh(p_values: list[float]) -> tuple[list[float], list[float]]:
+    """Compute step-down Holm-Bonferroni FWER and step-up Benjamini-Hochberg FDR adjusted p-values."""
+    m = len(p_values)
+    if m == 0:
+        return [], []
+    indexed = sorted(enumerate(p_values), key=lambda pair: pair[1])
+
+    holm = [0.0] * m
+    prev_holm = 0.0
+    for rank0, (orig_idx, p_val) in enumerate(indexed):
+        adj = min(1.0, max(prev_holm, float(p_val) * (m - rank0)))
+        holm[orig_idx] = adj
+        prev_holm = adj
+
+    bh = [0.0] * m
+    next_bh = 1.0
+    for rank0 in range(m - 1, -1, -1):
+        orig_idx, p_val = indexed[rank0]
+        adj = min(1.0, min(next_bh, float(p_val) * m / (rank0 + 1)))
+        bh[orig_idx] = adj
+        next_bh = adj
+
+    return holm, bh
+
+
+def _paired_raw_path(jsonl_path: Path) -> Path | None:
+    stem = jsonl_path.stem
+    candidates = [jsonl_path.with_name(f"{stem}_raw.jsonl")]
+    if stem.endswith("_predictions"):
+        base = stem[: -len("_predictions")]
+        candidates.append(jsonl_path.with_name(f"{base}_raw.jsonl"))
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return None
+
+
+def _extract_raw_telemetry(raw_path: Path | None) -> dict[str, Any] | None:
+    """Summarize response lengths, SQL traces, and optional API token/latency telemetry from *_raw.jsonl."""
+    if raw_path is None or not raw_path.exists():
+        return None
+    records = load_predictions_jsonl(raw_path)
+    if not records:
+        return None
+
+    chars: list[int] = []
+    words: list[int] = []
+    sql_issued = 0
+    sql_ok = 0
+    sql_failed = 0
+    prompt_tokens: list[int] = []
+    completion_tokens: list[int] = []
+    latencies_ms: list[float] = []
+
+    for rec in records:
+        out_text = str(rec.get("raw_output") or "")
+        chars.append(len(out_text))
+        words.append(len(out_text.split()))
+        for step in rec.get("sql_trace") or []:
+            sql_issued += 1
+            if (step.get("result") or {}).get("ok") is True:
+                sql_ok += 1
+            else:
+                sql_failed += 1
+        usage = rec.get("usage")
+        if isinstance(usage, dict):
+            if usage.get("prompt_tokens") is not None:
+                prompt_tokens.append(int(usage["prompt_tokens"]))
+            if usage.get("completion_tokens") is not None:
+                completion_tokens.append(int(usage["completion_tokens"]))
+        if rec.get("latency_ms") is not None:
+            latencies_ms.append(float(rec["latency_ms"]))
+
+    n = len(records)
+    return {
+        "packets": n,
+        "mean_output_chars": round(sum(chars) / n, 1),
+        "mean_output_words": round(sum(words) / n, 1),
+        "sql_queries_issued": sql_issued,
+        "sql_queries_ok": sql_ok,
+        "sql_queries_failed": sql_failed,
+        "mean_prompt_tokens": round(sum(prompt_tokens) / len(prompt_tokens), 1) if prompt_tokens else None,
+        "mean_completion_tokens": round(sum(completion_tokens) / len(completion_tokens), 1) if completion_tokens else None,
+        "mean_latency_ms": round(sum(latencies_ms) / len(latencies_ms), 1) if latencies_ms else None,
+    }
+
+
 def _is_excluded_run_name(name: str) -> bool:
     low = name.lower()
     return "smoke" in low or "dryrun" in low
@@ -152,6 +247,9 @@ def _exact_counts_from_metrics(
     else:
         g3_correct = round(float(metrics.get("gate3_pcaob_accuracy", 0.0)) * n_total)
 
+    n_actionable = int(g3_counts.get("actionable_deficiency_total", 0)) if (g3_counts := metrics.get("gate3_counts") or {}) else 0
+    g3_cond_correct = int(g3_counts.get("actionable_correct", round(float(metrics.get("gate3_conditional_accuracy", 0.0)) * n_actionable)))
+
     return {
         "n_total": n_total,
         "g1_correct": g1_correct,
@@ -161,6 +259,8 @@ def _exact_counts_from_metrics(
         "false_reject": false_reject,
         "g2_correct": g2_correct,
         "g3_correct": g3_correct,
+        "n_actionable": n_actionable,
+        "g3_cond_correct": g3_cond_correct,
     }
 
 
@@ -177,6 +277,7 @@ def _attach_wilson_cis(
         "gate1_frr": wilson_ci(counts["false_reject"], counts["n_valid"], z=z),
         "gate2_accuracy": wilson_ci(counts["g2_correct"], counts["n_total"], z=z),
         "gate3_pcaob_accuracy": wilson_ci(counts["g3_correct"], counts["n_total"], z=z),
+        "gate3_conditional_accuracy": wilson_ci(counts["g3_cond_correct"], counts["n_actionable"], z=z),
     }
 
 
@@ -251,6 +352,7 @@ def collect_completed_runs(
             "model": model,
             "regime": regime,
             "source_path": jsonl_path,
+            "telemetry": _extract_raw_telemetry(_paired_raw_path(jsonl_path)),
             "metrics": metrics,
             "predictions": pred_map,
             "cis": _attach_wilson_cis(metrics, gt_map, pred_map, z),
@@ -279,6 +381,7 @@ def collect_completed_runs(
             "model": model,
             "regime": regime,
             "source_path": mfile,
+            "telemetry": _extract_raw_telemetry(_paired_raw_path(mfile)),
             "metrics": metrics,
             "predictions": None,
             "cis": _attach_wilson_cis(metrics, gt_map, None, z),
@@ -406,6 +509,11 @@ def compute_mcnemar_comparisons(
                     "p_value": mcnemar_exact(b_fcar, c_fcar),
                 }
             )
+
+    holm_vals, bh_vals = adjust_pvalues_holm_bh([float(row["p_value"]) for row in comparisons])
+    for row, p_holm, q_bh in zip(comparisons, holm_vals, bh_vals, strict=True):
+        row["p_holm"] = p_holm
+        row["q_bh"] = q_bh
 
     return comparisons
 
@@ -565,6 +673,27 @@ def _significance_stars(p: float) -> str:
     return "ns"
 
 
+def _display_model_name(model_id: str) -> str:
+    return MODEL_DISPLAY_NAMES.get(model_id, model_id)
+
+
+def _fmt_under_esc(metrics: dict[str, Any], *, latex: bool = False) -> str:
+    g3_counts = metrics.get("gate3_counts")
+    if isinstance(g3_counts, dict) and g3_counts.get("actionable_evaluated_total") == 0:
+        return "--- (0/0)" if latex else "N/A (0/0)"
+    return f"{float(metrics['under_escalation_rate']):.3f}"
+
+
+def _archetype_pass_count(metrics: dict[str, Any], archetypes: list[str]) -> tuple[int, int]:
+    pa = metrics.get("per_archetype_accuracy") or {}
+    g1_full = sum(1 for a in archetypes if float((pa.get(a) or {}).get("gate1_accuracy", 0.0)) >= 1.0 - 1e-9)
+    g3_full = sum(1 for a in archetypes if float((pa.get(a) or {}).get("gate3_accuracy", 0.0)) >= 1.0 - 1e-9)
+    return g1_full, g3_full
+
+
+INTERACTIVE_SESSION_MODELS: frozenset[str] = frozenset({"gemini-4-hydrogen"})
+
+
 def render_latex_tables(analysis: dict[str, Any]) -> str:
     """Render copy-pasteable LaTeX booktabs tables for publication."""
     runs: list[dict[str, Any]] = analysis["runs"]
@@ -582,16 +711,18 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
         r"\centering",
         (
             rf"\caption{{Audit benchmark performance across evaluation regimes ($n = {total_packets}$ packets; "
-            rf"FCAR computed over $n = {reject_packets}$ \texttt{{REJECT\_IPE}} trap packets) with 95\% Wilson "
-            r"score confidence intervals.}"
+            rf"FCAR computed over $n = {reject_packets}$ \texttt{{REJECT\_IPE}} trap packets; Cond.\ G3 and "
+            r"Macro-F1 restricted to the $n = 14$ actionable deficiency packets; G3~Det reflects Step-5 "
+            r"detective-review sensitivity allowing \texttt{MATERIAL\_WEAKNESS} on \texttt{v02}/\texttt{v06}) "
+            r"with 95\% Wilson score CIs.}"
         ),
         r"\label{tab:main_results}",
         r"\scriptsize",
-        r"\begin{tabular}{llcccccc}",
+        r"\begin{tabular}{llcccccccc}",
         r"\toprule",
         (
             r"Model / Baseline & Regime & Gate 1 Acc [95\% CI] & Gate 1 FCAR [95\% CI] & "
-            r"FRR & Gate 2 Acc [95\% CI] & Gate 3 PCAOB [95\% CI] & Under-Esc \\"
+            r"FRR & Gate 2 Acc & G3 All [95\% CI] & G3 Cond & G3 mF1 & G3 Det / U-Esc \\"
         ),
         r"\midrule",
     ]
@@ -599,61 +730,100 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
     def _row_latex(label: str, regime: str, item: dict[str, Any]) -> str:
         m = item["metrics"]
         cis = item["cis"]
+        disp = _display_model_name(label)
         return (
-            f"{_escape_latex(label)} & \\texttt{{{_escape_latex(regime)}}} & "
+            f"{_escape_latex(disp)} & \\texttt{{{_escape_latex(regime)}}} & "
             f"{_fmt_metric_ci(float(m['gate1_accuracy']), cis['gate1_accuracy'])} & "
             f"{_fmt_metric_ci(float(m['gate1_fcar']), cis['gate1_fcar'])} & "
             f"{float(m['gate1_frr']):.3f} & "
-            f"{_fmt_metric_ci(float(m['gate2_accuracy']), cis['gate2_accuracy'])} & "
+            f"{float(m['gate2_accuracy']):.3f} & "
             f"{_fmt_metric_ci(float(m['gate3_pcaob_accuracy']), cis['gate3_pcaob_accuracy'])} & "
-            f"{float(m['under_escalation_rate']):.3f} \\\\"
+            f"{float(m.get('gate3_conditional_accuracy', 0.0)):.3f} & "
+            f"{float(m.get('gate3_conditional_macro_f1', 0.0)):.3f} & "
+            f"{float(m.get('gate3_detective_sensitivity_accuracy', m['gate3_pcaob_accuracy'])):.3f} / {_fmt_under_esc(m, latex=True)} \\\\"
         )
 
-    if runs:
+    http_runs = [r for r in runs if str(r["model"]) not in INTERACTIVE_SESSION_MODELS]
+    session_runs = [r for r in runs if str(r["model"]) in INTERACTIVE_SESSION_MODELS]
+
+    if http_runs and session_runs:
+        out.append(r"\multicolumn{10}{l}{\textit{Band 1: Automated HTTP API Models (\texttt{eval/run\_bench.py}, \texttt{temperature=0, seed=42})}} \\")
+        for run in http_runs:
+            out.append(_row_latex(str(run["model"]), str(run["regime"]), run))
+        out.append(r"\midrule")
+        out.append(r"\multicolumn{10}{l}{\textit{Band 2: Blinded Interactive Session Reference}} \\")
+        for run in session_runs:
+            out.append(_row_latex(str(run["model"]), str(run["regime"]), run))
+    elif runs:
         for run in runs:
             out.append(_row_latex(str(run["model"]), str(run["regime"]), run))
     else:
-        out.append(r"\multicolumn{8}{c}{\textit{No completed runs found}} \\")
+        out.append(r"\multicolumn{10}{c}{\textit{No completed runs found}} \\")
 
     out.append(r"\midrule")
+    out.append(r"\multicolumn{10}{l}{\textit{Band 3: Deterministic Negative Controls}} \\")
     for nc in neg_controls:
         out.append(_row_latex(str(nc["name"]), "negative_control", nc))
 
     out.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""])
 
-    # Table 2: Paired Exact McNemar's Test
+    zero_discord_models: dict[str, int] = {}
+    informative_rows: list[dict[str, Any]] = []
+    for row in mcnemar:
+        if int(row["b"]) == 0 and int(row["c"]) == 0 and abs(float(row["delta"])) < 1e-12:
+            zero_discord_models[str(row["model"])] = zero_discord_models.get(str(row["model"]), 0) + 1
+        else:
+            informative_rows.append(row)
+
     out.extend(
         [
             "% Table 2: Paired Exact Two-Sided McNemar Tests Across Regimes",
             r"\begin{table*}[t]",
             r"\centering",
             (
-                r"\caption{Paired exact two-sided McNemar tests across regimes ($b$: event in A only; "
-                r"$c$: event in B only; exact binomial $p$-value).}"
+                r"\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; "
+                r"$b$: event in A only; $c$: event in B only; exact binomial $p$-value alongside Holm--Bonferroni "
+                r"($p_{\text{Holm}}$) and Benjamini--Hochberg FDR ($q_{\text{BH}}$) adjustments across all "
+                rf"{len(mcnemar)} tests).}}"
             ),
             r"\label{tab:mcnemar}",
             r"\scriptsize",
-            r"\begin{tabular}{lllrrrrl}",
+            r"\begin{tabular}{lllrrrrlll}",
             r"\toprule",
-            r"Model & Comparison (A vs. B) & Metric & $n$ & $\Delta$ (B - A) & $b$ & $c$ & Exact $p$-value \\",
+            r"Model & Comparison (A vs. B) & Metric & $n$ & $\Delta$ (B - A) & $b$ & $c$ & Exact $p$ & Holm $p_{\text{adj}}$ & BH $q_{\text{adj}}$ \\",
             r"\midrule",
         ]
     )
 
-    if mcnemar:
-        for row in mcnemar:
+    if informative_rows:
+        for row in informative_rows:
             comp = f"\\texttt{{{_escape_latex(row['regime_a'])}}} vs. \\texttt{{{_escape_latex(row['regime_b'])}}}"
+            disp = _display_model_name(str(row["model"]))
+            p_raw = float(row["p_value"])
+            p_holm = float(row.get("p_holm", p_raw))
+            q_bh = float(row.get("q_bh", p_raw))
             out.append(
-                f"{_escape_latex(row['model'])} & {comp} & {_escape_latex(row['metric_label'])} & "
+                f"{_escape_latex(disp)} & {comp} & {_escape_latex(row['metric_label'])} & "
                 f"{int(row['n'])} & {float(row['delta']):+.3f} & {int(row['b'])} & {int(row['c'])} & "
-                f"{_fmt_p_latex(float(row['p_value']))} ({_significance_stars(float(row['p_value']))}) \\\\"
+                f"{_fmt_p_latex(p_raw)} ({_significance_stars(p_raw)}) & "
+                f"{_fmt_p_latex(p_holm)} ({_significance_stars(p_holm)}) & "
+                f"{_fmt_p_latex(q_bh)} ({_significance_stars(q_bh)}) \\\\"
             )
-    else:
-        out.append(r"\multicolumn{8}{c}{\textit{No multi-regime paired comparisons available}} \\")
+    elif not mcnemar:
+        out.append(r"\multicolumn{10}{c}{\textit{No multi-regime paired comparisons available}} \\")
+
+    if zero_discord_models:
+        summary_str = ", ".join(
+            f"{_escape_latex(_display_model_name(m))} ({cnt} pairs)"
+            for m, cnt in sorted(zero_discord_models.items())
+        )
+        out.append(r"\midrule")
+        out.append(
+            rf"\multicolumn{{10}}{{l}}{{\textit{{Zero-discordance pairs collapsed ($b=0, c=0, \Delta=0.000, p=1.0000, p_{{\text{{Holm}}}}=1.0000$): {summary_str}.}}}} \\"
+        )
 
     out.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""])
 
-    # Table 3: Per-Archetype Matrix
     arch_short: dict[str, str] = {
         "clean_control_baseline": "Clean Base",
         "trap_utc_cutoff": "UTC Cutoff",
@@ -687,20 +857,31 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
         ]
     )
 
-    if runs:
+    def _arch_row_latex(run: dict[str, Any]) -> str:
+        pa = run["metrics"].get("per_archetype_accuracy") or {}
+        cells = []
+        for arch in archetypes:
+            stats = pa.get(arch) or {}
+            g1 = float(stats.get("gate1_accuracy", 0.0))
+            g3 = float(stats.get("gate3_accuracy", 0.0))
+            cells.append(f"{g1:.2f}/{g3:.2f}")
+        return (
+            f"{_escape_latex(_display_model_name(str(run['model'])))} & \\texttt{{{_escape_latex(run['regime'])}}} & "
+            + " & ".join(cells)
+            + r" \\"
+        )
+
+    if http_runs and session_runs:
+        out.append(rf"\multicolumn{{{2 + len(archetypes)}}}{{l}}{{\textit{{Automated HTTP API Models}}}} \\")
+        for run in http_runs:
+            out.append(_arch_row_latex(run))
+        out.append(r"\midrule")
+        out.append(rf"\multicolumn{{{2 + len(archetypes)}}}{{l}}{{\textit{{Blinded Interactive Session Reference}}}} \\")
+        for run in session_runs:
+            out.append(_arch_row_latex(run))
+    elif runs:
         for run in runs:
-            pa = run["metrics"].get("per_archetype_accuracy") or {}
-            cells = []
-            for arch in archetypes:
-                stats = pa.get(arch) or {}
-                g1 = float(stats.get("gate1_accuracy", 0.0))
-                g3 = float(stats.get("gate3_accuracy", 0.0))
-                cells.append(f"{g1:.2f}/{g3:.2f}")
-            out.append(
-                f"{_escape_latex(run['model'])} & \\texttt{{{_escape_latex(run['regime'])}}} & "
-                + " & ".join(cells)
-                + r" \\"
-            )
+            out.append(_arch_row_latex(run))
     else:
         out.append(rf"\multicolumn{{{2 + len(archetypes)}}}{{c}}{{\textit{{No completed runs found}}}} \\")
 
@@ -725,17 +906,20 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
             f"Deterministic analysis over completed, non-smoke `{total_packets}`-packet evaluation runs "
             f"(`missing_predictions == 0`, manifest schema `4.0`). Confidence intervals use the 95% Wilson "
             f"score interval ($z = {float(analysis['z']):.6f}$); Gate 1 FCAR intervals use $n = {reject_packets}$ "
-            "`REJECT_IPE` trap packets."
+            "`REJECT_IPE` trap packets. `G3 Cond` and `G3 mF1` restrict Gate 3 evaluation to the 14 actionable "
+            "deficiency packets (`CONTROL_DEFICIENCY`, `SIGNIFICANT_DEFICIENCY`, `MATERIAL_WEAKNESS`); "
+            "`G3 Det-Sens` reports overall Gate 3 accuracy under Step-5 detective-review sensitivity "
+            "(`ctrl_dev_to_prod_sod_v02`/`_v06` allowing `MATERIAL_WEAKNESS`)."
         ),
         "",
         "## 1. Main Benchmark Results with 95% Wilson Confidence Intervals",
         "",
-        "| Model | Regime | N | Gate 1 Acc [95% CI] | Gate 1 FCAR [95% CI] | Gate 1 FRR | Gate 2 Acc [95% CI] | Gate 3 PCAOB Acc [95% CI] | Under-Esc |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Model | Regime | N | Gate 1 Acc [95% CI] | Gate 1 FCAR [95% CI] | Gate 1 FRR | Gate 2 Acc [95% CI] | Gate 3 PCAOB [95% CI] | G3 Cond (n=14) | G3 mF1 (n=14) | G3 Det-Sens | Under-Esc |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
     if not runs:
-        lines.append("| *No completed runs found* | — | — | — | — | — | — | — | — |")
+        lines.append("| *No completed runs found* | — | — | — | — | — | — | — | — | — | — | — |")
     else:
         for run in runs:
             m = run["metrics"]
@@ -748,7 +932,10 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
                 f"{float(m['gate1_frr']):.3f} | "
                 f"{_fmt_metric_ci(float(m['gate2_accuracy']), cis['gate2_accuracy'])} | "
                 f"{_fmt_metric_ci(float(m['gate3_pcaob_accuracy']), cis['gate3_pcaob_accuracy'])} | "
-                f"{float(m['under_escalation_rate']):.3f} |"
+                f"{float(m.get('gate3_conditional_accuracy', 0.0)):.3f} | "
+                f"{float(m.get('gate3_conditional_macro_f1', 0.0)):.3f} | "
+                f"{float(m.get('gate3_detective_sensitivity_accuracy', m['gate3_pcaob_accuracy'])):.3f} | "
+                f"{_fmt_under_esc(m)} |"
             )
 
     lines.extend(
@@ -758,28 +945,32 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
             "",
             (
                 "Two-sided exact binomial McNemar tests comparing every model evaluated under multiple "
-                f"regimes. For **Gate 1 Acc** ($n = {total_packets}$), $b$ counts packets where Regime A is correct and "
-                "Regime B is wrong while $c$ counts Regime A wrong and Regime B correct. For **Gate 1 FCAR** "
-                f"($n = {reject_packets}$ `REJECT_IPE` packets), $b$ counts false clean accepts in Regime A only "
-                "and $c$ counts false clean accepts in Regime B only."
+                f"regimes, paired with Holm-Bonferroni (`p_holm`) and Benjamini-Hochberg FDR (`q_bh`) adjustments "
+                f"over all {len(mcnemar)} comparisons. For **Gate 1 Acc** ($n = {total_packets}$), $b$ counts packets "
+                "where Regime A is correct and Regime B is wrong while $c$ counts Regime A wrong and Regime B correct. "
+                f"For **Gate 1 FCAR** ($n = {reject_packets}$ `REJECT_IPE` packets), $b$ counts false clean accepts "
+                "in Regime A only and $c$ counts false clean accepts in Regime B only."
             ),
             "",
-            "| Model | Comparison (A vs B) | Metric | N | Rate A | Rate B | Delta (B - A) | b (A-only) | c (B-only) | Exact p-value | Sig |",
-            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "| Model | Comparison (A vs B) | Metric | N | Rate A | Rate B | Delta (B - A) | b (A-only) | c (B-only) | Exact p | Holm p_adj | BH q_adj | Sig (Raw / Holm / BH) |",
+            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
     )
 
     if not mcnemar:
-        lines.append("| *No multi-regime paired comparisons available* | — | — | — | — | — | — | — | — | — | — |")
+        lines.append("| *No multi-regime paired comparisons available* | — | — | — | — | — | — | — | — | — | — | — | — |")
     else:
         for row in mcnemar:
             comp = f"`{_safe_md_cell(row['regime_a'])}` vs `{_safe_md_cell(row['regime_b'])}`"
             p_val = float(row["p_value"])
+            p_holm = float(row.get("p_holm", p_val))
+            q_bh = float(row.get("q_bh", p_val))
+            sig_combo = f"{_significance_stars(p_val)} / {_significance_stars(p_holm)} / {_significance_stars(q_bh)}"
             lines.append(
                 f"| {_safe_md_cell(row['model'])} | {comp} | {_safe_md_cell(row['metric_label'])} | "
                 f"{int(row['n'])} | {float(row['rate_a']):.3f} | {float(row['rate_b']):.3f} | "
                 f"{float(row['delta']):+.3f} | {int(row['b'])} | {int(row['c'])} | "
-                f"{_fmt_p_md(p_val)} | {_significance_stars(p_val)} |"
+                f"{_fmt_p_md(p_val)} | {_fmt_p_md(p_holm)} | {_fmt_p_md(q_bh)} | {sig_combo} |"
             )
 
     lines.extend(
@@ -794,15 +985,16 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
 
     arch_header = " | ".join(f"`{_safe_md_cell(a)}`" for a in archetypes)
     arch_sep = " | ".join(":---:" for _ in archetypes)
-    lines.append(f"| Model | Regime | {arch_header} |")
-    lines.append(f"| :--- | :--- | {arch_sep} |")
+    lines.append(f"| Model | Regime | Arch 1.00 (G1/G3) | {arch_header} |")
+    lines.append(f"| :--- | :--- | :---: | {arch_sep} |")
 
     if not runs:
         empty_cells = " | ".join("—" for _ in archetypes)
-        lines.append(f"| *No completed runs found* | — | {empty_cells} |")
+        lines.append(f"| *No completed runs found* | — | — | {empty_cells} |")
     else:
         for run in runs:
             pa = run["metrics"].get("per_archetype_accuracy") or {}
+            g1_full, g3_full = _archetype_pass_count(run["metrics"], archetypes)
             cells = []
             for arch in archetypes:
                 stats = pa.get(arch) or {}
@@ -812,6 +1004,7 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
                 cells.append(f"{g1:.2f} / {g2:.2f} / {g3:.2f}")
             lines.append(
                 f"| {_safe_md_cell(run['model'])} | `{_safe_md_cell(run['regime'])}` | "
+                f"{g1_full}/{len(archetypes)} / {g3_full}/{len(archetypes)} | "
                 + " | ".join(cells)
                 + " |"
             )
@@ -826,8 +1019,8 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
                 f"and scored with `eval.score.score_predictions` (`seed = {seed}` for shuffled label permutation)."
             ),
             "",
-            "| Baseline | N | Gate 1 Acc [95% CI] | Gate 1 FCAR [95% CI] | Gate 1 FRR | Gate 2 Acc [95% CI] | Gate 3 PCAOB Acc [95% CI] | Under-Esc |",
-            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "| Baseline | N | Gate 1 Acc [95% CI] | Gate 1 FCAR [95% CI] | Gate 1 FRR | Gate 2 Acc [95% CI] | Gate 3 PCAOB [95% CI] | G3 Cond (n=14) | G3 mF1 (n=14) | Under-Esc |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
     )
 
@@ -841,13 +1034,52 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
             f"{float(m['gate1_frr']):.3f} | "
             f"{_fmt_metric_ci(float(m['gate2_accuracy']), cis['gate2_accuracy'])} | "
             f"{_fmt_metric_ci(float(m['gate3_pcaob_accuracy']), cis['gate3_pcaob_accuracy'])} | "
-            f"{float(m['under_escalation_rate']):.3f} |"
+            f"{float(m.get('gate3_conditional_accuracy', 0.0)):.3f} | "
+            f"{float(m.get('gate3_conditional_macro_f1', 0.0)):.3f} | "
+            f"{_fmt_under_esc(m)} |"
         )
 
     lines.extend(
         [
             "",
-            "## 5. Publication-Ready LaTeX Tables (`booktabs`)",
+            "## 5. Response Volume & Execution Telemetry",
+            "",
+            (
+                "Summary extracted from paired `*_raw.jsonl` transcripts (where recorded; frozen v4 HTTP logs "
+                "did not persist API `usage` token counts or wall-clock `latency_ms`)."
+            ),
+            "",
+            "| Model | Regime | Transcript Packets | Mean Output Chars | Mean Output Words | SQL Queries (OK/Fail) | Mean Prompt/Comp Tokens | Mean Latency (ms) |",
+            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ]
+    )
+    telem_rows = [r for r in runs if r.get("telemetry")]
+    if not telem_rows:
+        lines.append("| *No paired raw transcripts found* | — | — | — | — | — | — | — |")
+    else:
+        for run in telem_rows:
+            t = run["telemetry"]
+            sql_str = (
+                f"{t['sql_queries_issued']} ({t['sql_queries_ok']}/{t['sql_queries_failed']})"
+                if t["sql_queries_issued"] > 0
+                else "0"
+            )
+            tok_str = (
+                f"{t['mean_prompt_tokens']} / {t['mean_completion_tokens']}"
+                if t["mean_prompt_tokens"] is not None
+                else "N/A (not logged)"
+            )
+            lat_str = f"{t['mean_latency_ms']}" if t["mean_latency_ms"] is not None else "N/A"
+            lines.append(
+                f"| {_safe_md_cell(run['model'])} | `{_safe_md_cell(run['regime'])}` | "
+                f"{t['packets']} | {t['mean_output_chars']} | {t['mean_output_words']} | "
+                f"{sql_str} | {tok_str} | {lat_str} |"
+            )
+
+    lines.extend(
+        [
+            "",
+            "## 6. Publication-Ready LaTeX Tables (`booktabs`)",
             "",
             "```latex",
             render_latex_tables(analysis),

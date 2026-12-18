@@ -372,3 +372,18 @@ def test_markdown_latex_escaping_and_cli_roundtrip(tmp_path: Path) -> None:
     empty_md = build_analysis_markdown(MANIFEST_PATH, empty_logs)
     assert "No completed runs found" in empty_md
     assert r"\toprule" in empty_md
+
+    from eval.analyze import adjust_pvalues_holm_bh
+
+    holm, bh = adjust_pvalues_holm_bh([0.001, 0.03, 0.50, 1.0])
+    assert math.isclose(holm[0], 0.004, abs_tol=1e-9)
+    assert math.isclose(holm[1], 0.09, abs_tol=1e-9)
+    assert math.isclose(bh[0], 0.004, abs_tol=1e-9)
+    assert math.isclose(bh[1], 0.06, abs_tol=1e-9)
+    assert "Zero-discordance pairs collapsed" in latex_block
+    assert "G3 Cond" in text
+    assert "Holm p_adj" in text
+    assert "Response Volume & Execution Telemetry" in text
+    assert "N/A (0/0)" in text
+    assert "--- (0/0)" in latex_block
+    assert "Arch 1.00 (G1/G3)" in text

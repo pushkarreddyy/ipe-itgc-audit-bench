@@ -587,7 +587,42 @@ def test_v4_packets_duckdb_tieout_security_and_negative_controls(tmp_path: Path)
     scored_reject = score_predictions(manifest, dict_preds)
     assert scored_reject["under_escalation_rate"] == 0.0
     assert scored_reject["gate3_counts"]["gate1_blocked_deficiencies"] == 14
+    assert scored_reject["gate3_conditional_accuracy"] == 0.0
+    assert scored_reject["gate3_conditional_macro_f1"] == 0.0
     assert scored_reject["model"] == "test-model"
+
+    # Detective-sensitivity check on ctrl_dev_to_prod_sod_v02 / _v06 + kappa functions
+    from eval.score import cohens_kappa, compute_inter_rater_agreement, fleiss_kappa
+
+    gt_list = list(manifest["packets"])
+    gt_with_mw_v02_v06 = [
+        {
+            "packet_id": entry["packet_id"],
+            "gate1_ipe_verdict": entry["ipe_verdict"],
+            "gate2_classification": entry["classification"],
+            "gate3_pcaob_rating": (
+                "MATERIAL_WEAKNESS"
+                if entry["packet_id"] in {"ctrl_dev_to_prod_sod_v02", "ctrl_dev_to_prod_sod_v06"}
+                else entry["pcaob_rating"]
+            ),
+        }
+        for entry in gt_list
+    ]
+    sens_res = score_predictions(manifest, gt_with_mw_v02_v06)
+    assert math.isclose(sens_res["gate3_pcaob_accuracy"], 47 / 49, abs_tol=1e-6)
+    assert math.isclose(sens_res["gate3_conditional_accuracy"], 12 / 14, abs_tol=1e-6)
+    assert math.isclose(sens_res["gate3_detective_sensitivity_accuracy"], 1.0, abs_tol=1e-6)
+    assert math.isclose(sens_res["gate3_conditional_detective_accuracy"], 1.0, abs_tol=1e-6)
+
+    assert math.isclose(cohens_kappa(["A", "B", "A"], ["A", "B", "A"]), 1.0, abs_tol=1e-9)
+    assert math.isclose(
+        fleiss_kappa([["VALID_IPE", "VALID_IPE"], ["REJECT_IPE", "REJECT_IPE"]], ("VALID_IPE", "REJECT_IPE")),
+        1.0,
+        abs_tol=1e-9,
+    )
+    ag = compute_inter_rater_agreement({"r1": gt_with_mw_v02_v06, "r2": gt_with_mw_v02_v06})
+    assert ag["shared_packets"] == 49
+    assert math.isclose(ag["gates"]["gate3_pcaob_rating"]["fleiss_kappa"], 1.0, abs_tol=1e-9)
 
     # Fail-closed runner leaves zero orphan files & rejects resume regime mismatch
     orphan_out = tmp_path / "orphan_preds.jsonl"

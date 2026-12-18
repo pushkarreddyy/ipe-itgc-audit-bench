@@ -48,7 +48,8 @@
 
 \author{Katkuri Pushkar Reddy\\
 Independent Researcher\\
-\url{https://github.com/pushkarreddyy/ipe-itgc-audit-bench}}
+\url{https://github.com/pushkarreddyy/ipe-itgc-audit-bench}\\
+DOI: \href{https://doi.org/10.5281/zenodo.25224527}{10.5281/zenodo.25224527}}
 
 \date{}
 
@@ -57,7 +58,7 @@ Independent Researcher\\
 \maketitle
 
 \begin{abstract}
-External auditors evaluating Information Technology General Controls (ITGCs) under Sarbanes-Oxley Section~404 and PCAOB AS~2201 must verify the completeness and accuracy of Information Produced by the Entity (IPE) before assessing control operating effectiveness. In practice, management-supplied SQL queries and manual CSV extracts often pass surface inspection while quietly omitting high-risk records through timezone truncation, \texttt{INNER JOIN} drops on nullable keys, excluded service roles, or cropped spreadsheet exports. This paper presents \textbf{IPE-ITGC-Audit-Bench}, a deterministic verification workbench and evaluation benchmark built over a reproducible 8-table DuckDB relational database (5,660 rows, \texttt{RNG\_SEED=42}), 7 core trap and control archetypes, and a balanced 49-packet evaluation suite (\texttt{schema\_version="4.0"}) across 7 parameterized ERP, IAM, and cloud systems with \texttt{AICPA SOC 2} Type~II Complementary User Entity Control (CUEC) boundaries. The harness enforces a strict three-gate protocol separating Gate~1 IPE validity (\texttt{VALID\_IPE} vs.\ \texttt{REJECT\_IPE}), Gate~2 control classification, and Gate~3 PCAOB AS~2201 severity grading, paired with Layer~1 practitioner outputs (7 dual-format audit workpapers and 7 GAO Yellow Book CCCER memos in Markdown and JSON, 28 files; framework crosswalks; and NIST OSCAL~1.1.2 exports). Across 18 completed 49-packet runs, 3 negative controls, and a 39/49 interactive SQL-authoring diagnostic trace, open-weights models under \texttt{text\_only} review exhibit False Clean Accept Rates (FCAR) of 35.7\%--100.0\%. Adding a structured 5-step Completeness and Accuracy checklist (\texttt{checklist\_cot}) lowers FCAR to 21.4\%--28.6\% ($p \le 0.0127$). Pairing the review with deterministic DuckDB set-difference and sorted SHA-256 checks (\texttt{duckdb\_tool}) eliminates FCAR (0.0\% across all six tested models, $p \le 7.63 \times 10^{-6}$ vs.\ \texttt{text\_only}) and lifts Gate~3 PCAOB accuracy to 89.8\%--95.9\% on HTTP API models. All data generators, verification tools, blinded prompts, and provenance disclosures are released for reproducible audit-automation research.
+External auditors evaluating Information Technology General Controls (ITGCs) under Sarbanes-Oxley Section~404 and PCAOB AS~2201 must verify the completeness and accuracy of Information Produced by the Entity (IPE) before assessing control operating effectiveness. In practice, management-supplied SQL queries and manual CSV extracts often pass surface inspection while quietly omitting high-risk records through timezone truncation, \texttt{INNER JOIN} drops on nullable keys, excluded service roles, or cropped spreadsheet exports. This paper presents \textbf{IPE-ITGC-Audit-Bench}, a deterministic verification workbench and evaluation benchmark built over a reproducible 8-table DuckDB relational database (5,660 rows, \texttt{RNG\_SEED=42}), 7 core trap and control archetypes, and a balanced 49-packet evaluation suite (\texttt{schema\_version="4.0"}) across 7 parameterized ERP, IAM, and cloud systems with \texttt{AICPA SOC 2} Type~II Complementary User Entity Control (CUEC) boundaries. The harness enforces a strict three-gate protocol separating Gate~1 IPE validity (\texttt{VALID\_IPE} vs.\ \texttt{REJECT\_IPE}), Gate~2 control classification, and Gate~3 PCAOB AS~2201 severity grading, paired with Layer~1 practitioner outputs (audit workpapers, GAO Yellow Book CCCER memos, framework crosswalks, and NIST OSCAL~1.1.2 exports). Across 18 completed 49-packet runs (14 automated HTTP runs and 4 blinded interactive reference sessions), 3 negative controls, and a 39/49 interactive SQL-authoring trace, open-weights HTTP models under \texttt{text\_only} review exhibit False Clean Accept Rates (FCAR) of 35.7\%--100.0\%. Adding a 5-step Completeness and Accuracy checklist (\texttt{checklist\_cot}) reduces HTTP FCAR to 21.4\%--28.6\% (statistically significant on 3 of 4 paired models at Benjamini--Hochberg FDR $q_{\text{BH}} \le 0.0270$, with Holm--Bonferroni $p_{\text{Holm}} \le 0.0037$ on Llama-3.3-70B and Qwen3.8-27B, and a non-significant drop on Nemotron-3-Ultra-550B from 35.7\% to 25.0\%, $p = 0.2500$). Pairing the review with deterministic DuckDB reconciliation (\texttt{duckdb\_tool}) serves as a tool-assisted upper bound that eliminates FCAR (0.0\% across all six tested models; $q_{\text{BH}} \le 0.0062$ vs.\ \texttt{text\_only}) and achieves 89.8\%--95.9\% overall Gate~3 accuracy (64.3\%--85.7\% conditional on the $n = 14$ actionable deficiencies; 89.8\%--100.0\% under detective-control sensitivity). All generators, blinded prompts, verification tools, and a two-stage lock-and-reveal human review CLI are released at GitHub and Zenodo.
 \end{abstract}
 
 \section{Introduction}
@@ -71,9 +72,9 @@ Existing financial and agent benchmarks focus primarily on spreadsheet workflows
 To examine these failure modes systematically, we developed \textbf{IPE-ITGC-Audit-Bench}. This work makes four contributions:
 \begin{enumerate}
   \item \textbf{Deterministic Relational Audit Database and Trap Engine.} We build a reproducible 8-table DuckDB database~\cite{raasveldt2019duckdb} (5,660 rows, \texttt{RNG\_SEED=42}) and 7 verified test archetypes (\texttt{clean\_control\_baseline}, 4 planted IPE extraction traps, and 2 substantive control-exception cases) backed by row-level \texttt{EXCEPT} diffs and sorted SHA-256 checksums.
-  \item \textbf{Blinded 49-Packet Multi-System Suite and 4-Regime Harness.} We parameterize all 7 archetypes across 7 ERP/IAM/cloud systems (\texttt{SAP\_S4\_GL}, \texttt{NETSUITE\_REV}, \texttt{WORKDAY\_HCM}, \texttt{KYRIBA\_TRES}, \texttt{SFDC\_CPQ}, \texttt{SNOWFLAKE\_DW}, \texttt{OKTA\_IDP}) under cryptographic blinding (\texttt{CASE-*}/\texttt{CTRL-*}, 0/196 prompt leaks across all four regimes; 147 covered by automated \texttt{pytest} checks): \texttt{text\_only}, \texttt{checklist\_cot}, interactive sandboxed \texttt{sql\_authoring}, and deterministic \texttt{duckdb\_tool}.
-  \item \textbf{Hardened Sandboxing and Layer~1 Practitioner Artifacts.} We enforce single-statement read-only SQL validation (45 forbidden tokens, external-access lock, 10,000-row cap), SSRF/redirect guards, and generate dual-format audit workpapers and GAO Yellow Book CCCER memos~\cite{gao2024yellowbook} for all 7 archetypes (14 Markdown/JSON workpaper files and 14 memo files) with Three Lines Model (3LoD) routing~\cite{iia2020threelines}, an \texttt{AICPA SOC 2} / ISO/IEC~27001 / NIST SP~800-53 crosswalk~\cite{aicpa2017tsc,iso27001_2022,jtf2020nist80053r5}, NIST OSCAL~1.1.2 \texttt{assessment-results}~\cite{nist_oscal}, and a standalone BYO-CSV tie-out CLI (\texttt{ipe-verify}).
-  \item \textbf{Controlled Empirical Evaluation with Full Provenance.} Evaluating 18 completed 49-packet runs, 3 negative-control baselines, 38 exact binomial McNemar comparisons, and a 39/49 interactive \texttt{sql\_authoring} error trace reveals statistically significant reductions in False Clean Accept Rate from structured checklists and deterministic SQL tie-outs, while isolating residual bottlenecks in manual-CSV provenance skepticism, SQL dialect authoring, and detective-review severity calibration.
+  \item \textbf{Blinded 49-Packet Multi-System Suite and 4-Regime Harness.} We parameterize all 7 archetypes across 7 ERP/IAM/cloud systems (\texttt{SAP\_S4\_GL}, \texttt{NETSUITE\_REV}, \texttt{WORKDAY\_HCM}, \texttt{KYRIBA\_TRES}, \texttt{SFDC\_CPQ}, \texttt{SNOWFLAKE\_DW}, \texttt{OKTA\_IDP}) under cryptographic blinding (\texttt{CASE-*}/\texttt{CTRL-*}, zero oracle leaks across all 196 blinded prompts): \texttt{text\_only}, \texttt{checklist\_cot}, interactive \texttt{sql\_authoring}, and the deterministic \texttt{duckdb\_tool} upper bound.
+  \item \textbf{Hardened Harness Engineering and Layer~1 Practitioner Artifacts.} We enforce single-statement read-only SQL validation (45 forbidden tokens, external-access lock, 10,000-row cap) and HTTP SSRF/redirect guards (Appendix~\ref{app:harness}), and synthesize dual-format audit workpapers, GAO Yellow Book CCCER memos~\cite{gao2024yellowbook} with Three Lines Model routing~\cite{iia2020threelines}, multi-framework compliance crosswalks~\cite{aicpa2017tsc,iso27001_2022,jtf2020nist80053r5}, NIST OSCAL~1.1.2 exports~\cite{nist_oscal}, a standalone BYO-CSV tie-out CLI, and a two-stage blind human review protocol.
+  \item \textbf{Controlled Empirical Evaluation with Multiplicity Adjustment.} Evaluating 18 completed 49-packet runs, 3 negative-control baselines, 38 exact binomial McNemar comparisons (with Holm--Bonferroni and Benjamini--Hochberg FDR corrections), conditional Gate~3 Macro-F1 ($n = 14$), and a 39/49 interactive \texttt{sql\_authoring} error trace isolates bottlenecks in manual-CSV provenance skepticism, SQL dialect authoring, and detective-review severity calibration.
 \end{enumerate}
 
 \section{Related Work and Positioning}
@@ -106,7 +107,7 @@ AgentDojo~\cite{debenedetti2024agentdojo} & Agent prompt-injection security & 97
 
 Table~\ref{tab:related_work} situates our benchmark relative to adjacent financial, security, and agentic benchmarks. Recent financial LLM evaluations target spreadsheet modeling and cross-file validation (\textbf{Finch}~\cite{dong-etal-2026-finch}), enforcement-grounded misstatement detection in SEC filings (\textbf{AuditFraudBench}~\cite{liu2026auditfraudbench}), hierarchical XBRL consistency (\textbf{FinAuditing}~\cite{wang2026finauditing}), live EDGAR financial research (\textbf{Finance Agent}~\cite{bigeard2025financeagent}), and IFRS narrative compliance (\textbf{IFRS Compliance}~\cite{akasukpe2026ifrs}). While indispensable for financial statement and disclosure analysis, those tasks operate on corporate filings or spreadsheets rather than relational database logs governed by PCAOB AS~2201 ITGCs~\cite{pcaob2016as2201}.
 
-In contrast, system-log and agentic benchmarks such as \textbf{AuditBench}~\cite{anand2026auditbench} target Security Operations Center attack investigations rather than financial-reporting controls; $\tau$-bench~\cite{yao2025taubench}, \textbf{GAIA}~\cite{mialon2024gaia}, and \textbf{SWE-bench Verified}~\cite{jimenez2024swebench,chowdhury2024swebenchverified} test conversational policy compliance, multi-modal assistant coordination, and software patching; and \textbf{AgentDojo}~\cite{debenedetti2024agentdojo} formalizes indirect prompt injection defenses for tool-using agents. Our harness adopts AgentDojo's untrusted-data boundary principle while introducing an audit-specific three-gate evaluation over relational completeness traps and GRC artifact synthesis~\cite{aicpa2017tsc,iso27001_2022,iia2020threelines,gao2024yellowbook,jtf2020nist80053r5,nist_oscal}.
+In contrast, system-log and agentic benchmarks such as \textbf{AuditBench}~\cite{anand2026auditbench} target Security Operations Center attack investigations rather than financial-reporting controls; $\tau$-bench~\cite{yao2025taubench}, \textbf{GAIA}~\cite{mialon2024gaia}, and \textbf{SWE-bench Verified}~\cite{jimenez2024swebench,chowdhury2024swebenchverified} test conversational policy compliance, multi-modal assistant coordination, and software patching; and \textbf{AgentDojo}~\cite{debenedetti2024agentdojo} evaluates prompt-injection attacks and defenses on agentic tools. Rather than running adversarial injection evaluations (left to future work), our harness adopts AgentDojo's untrusted-data boundary principle as defensive engineering while introducing an audit-specific three-gate benchmark over relational completeness traps and GRC artifact synthesis~\cite{aicpa2017tsc,iso27001_2022,iia2020threelines,gao2024yellowbook,jtf2020nist80053r5,nist_oscal}.
 
 \section{Benchmark Design, Data Model, and Layer~1 Artifacts}
 
@@ -134,7 +135,7 @@ The underlying data store (\code{db/itgc_audit.duckdb}) is generated determinist
   reject/.style={rectangle, rounded corners=3pt, draw=red!70!black, fill=red!8, thick, minimum width=3.2cm, minimum height=0.9cm, align=center, font=\footnotesize},
   pass/.style={rectangle, rounded corners=3pt, draw=teal!70!black, fill=teal!8, thick, minimum width=3.2cm, minimum height=0.9cm, align=center, font=\footnotesize},
   exc/.style={rectangle, rounded corners=3pt, draw=orange!75!black, fill=orange!10, thick, minimum width=3.5cm, inner xsep=7pt, minimum height=0.95cm, align=center, font=\footnotesize},
-  artifact/.style={rectangle, rounded corners=3pt, draw=black!65, fill=gray!8, thick, minimum width=10.8cm, minimum height=0.8cm, align=center, font=\footnotesize},
+  artifact/.style={rectangle, rounded corners=3pt, draw=black!65, fill=gray!8, thick, minimum width=12.2cm, inner xsep=8pt, inner ysep=5pt, minimum height=0.88cm, align=center, font=\footnotesize},
   arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
 ]
   \node[box] (input) {\textbf{Management IPE Submission}\\ \texttt{management\_sql} or \texttt{MANUAL\_SCREENSHOT\_CSV}\\ (Blinded \texttt{CASE-*} / \texttt{CTRL-*} Packet)};
@@ -144,7 +145,9 @@ The underlying data store (\code{db/itgc_audit.duckdb}) is generated determinist
   \node[decision, below=0.75cm of val] (g2) {\textbf{Gate 2: Control Test}\\ Operating Exceptions\\ (\texttt{is\_exception = TRUE})?};
   \node[pass, left=1.8cm of g2] (clean) {\textbf{\texttt{CLEAN\_PASS}}\\ \texttt{NO\_DEFICIENCY}\\ (\texttt{1LOD\_OPS\_VERIFIED})};
   \node[exc, right=1.8cm of g2] (opexc) {\textbf{\texttt{CONTROL\_OPERATING\_EXCEPTION}}\\ \textbf{Gate 3: Compensating Control Check}\\ + PCAOB AS~2201 (\texttt{CD} / \texttt{SD} / \texttt{MW})\\ 3LoD Remediation \& Re-Test};
-  \node[artifact, below=0.95cm of g2] (layer1) {\textbf{Layer 1 Practitioner Outputs:} 7 Audit Workpapers \& 7 GAO Yellow Book CCCER Memos (\texttt{.md}/\texttt{.json}, 3LoD)\\ \texttt{AICPA SOC 2} / ISO~27001 / NIST~800-53 Crosswalk (\texttt{itgc\_crosswalk.csv}) \quad|\quad NIST OSCAL~1.1.2 (\texttt{assessment-results})};
+  \node[artifact, below=1.05cm of g2] (layer1) {\textbf{Layer 1 Practitioner Outputs:} 7 Audit Workpapers \& 7 GAO Yellow Book CCCER Memos (\texttt{.md}/\texttt{.json}, 3LoD)\\ \texttt{AICPA SOC 2} / ISO~27001 / NIST~800-53 Crosswalk (\texttt{itgc\_crosswalk.csv}) \quad|\quad NIST OSCAL~1.1.2 (\texttt{assessment-results})};
+  \path (opexc.east) ++(1.15cm,0) coordinate (rightlane);
+  \path (layer1.south) ++(0,-0.12cm) coordinate (bottompad);
 
   \draw[arr] (input) -- (g1);
   \draw[arr] (g1) -- node[above, font=\scriptsize] {Mismatch / Defect} (rej);
@@ -152,9 +155,9 @@ The underlying data store (\code{db/itgc_audit.duckdb}) is generated determinist
   \draw[arr] (val) -- (g2);
   \draw[arr] (g2) -- node[above, font=\scriptsize] {0 Exc.} (clean);
   \draw[arr] (g2) -- node[above, font=\scriptsize] {$>0$ Exc.} (opexc);
-  \draw[arr] (rej.south) |- ([yshift=0.35cm]layer1.north) -- (layer1.north);
-  \draw[arr] (clean.south) |- ([yshift=0.35cm]layer1.north) -- (layer1.north);
-  \draw[arr] (opexc.south) |- ([yshift=0.35cm]layer1.north) -- (layer1.north);
+  \draw[arr] (rej.east) -| (rightlane) |- ([yshift=0.45cm]layer1.north) -| ([xshift=4.2cm]layer1.north);
+  \draw[arr] (clean.south) |- ([yshift=0.45cm]layer1.north) -| ([xshift=-3.6cm]layer1.north);
+  \draw[arr] (opexc.south) |- ([yshift=0.45cm]layer1.north) -| ([xshift=1.4cm]layer1.north);
 \end{tikzpicture}%
 }
 \caption{Three-Gate IPE Verification and Control Evaluation Pipeline separating evidence reliability (Gate~1) from substantive control operating effectiveness (Gate~2) and PCAOB AS~2201 severity triage (Gate~3).}
@@ -163,7 +166,7 @@ The underlying data store (\code{db/itgc_audit.duckdb}) is generated determinist
 
 \begin{table*}[t]
 \centering
-\caption{Seven base archetypes in \texttt{traps/engine.py} (\texttt{traps/manifest.json}), deterministic DuckDB tie-out counts, and three-gate oracle labels.}
+\caption{Seven base archetypes, deterministic DuckDB tie-out counts, and three-gate oracle labels. \texttt{Missing} denotes completeness rows omitted by extraction traps (\texttt{Auth - Mgmt}), whereas \texttt{Exc.} counts substantive control operating exceptions (\texttt{is\_exception = TRUE}; e.g., \texttt{trap\_stale\_admin\_filter} drops 11 completeness rows with 0 substantive control exceptions).}
 \label{tab:archetypes}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llrrrccl}
@@ -199,77 +202,80 @@ To prevent pattern memorization on 7 fixed cases, \code{eval/build_packets.py} (
 
 \subsection{Layer~1 Practitioner Artifacts and Verification CLI}
 
-Alongside benchmark evaluation, Layer~1 generators produce dual-format audit workpapers (\texttt{7 .md} + \texttt{7 .json} = 14 files in \code{workpapers/output/}) and GAO Yellow Book CCCER memos~\cite{gao2024yellowbook} (\texttt{Condition}, \texttt{Criteria}, \texttt{Cause}, \texttt{Effect}, \texttt{Recommendation}; \texttt{7 .md} + \texttt{7 .json} = 14 files in \code{memos/output/}) with Three Lines Model (3LoD) routing~\cite{iia2020threelines} across all 7 archetypes, an \texttt{AICPA SOC 2} / ISO/IEC~27001 / NIST SP~800-53 crosswalk (\code{crosswalks/itgc_crosswalk.csv})~\cite{aicpa2017tsc,iso27001_2022,jtf2020nist80053r5} paired with an IaaS/PaaS/SaaS CUEC matrix, a deterministic NIST OSCAL~1.1.2~\cite{nist_oscal} \texttt{assessment-results} JSON document containing 7 observations and 7 findings (\code{crosswalks/oscal_assessment_results.json}), and a standalone BYO-CSV CLI (\code{traps/verify_extract.py} / \texttt{ipe-verify}) performing 4-stage reconciliation (row count, distinct key count, \texttt{EXCEPT} set diff, and sorted canonical SHA-256). Whereas Layer~1 artifacts establish deterministic offline audit baselines and GRC outputs, the evaluation harness below tests whether LLM auditors enforce these completeness and severity gates across progressive tool access and untrusted-data boundaries.
+Alongside benchmark evaluation, deterministic Layer~1 generators synthesize dual-format audit workpapers, GAO Yellow Book CCCER memos~\cite{gao2024yellowbook} with Three Lines Model (3LoD) routing~\cite{iia2020threelines}, an \texttt{AICPA SOC 2} / ISO/IEC~27001 / NIST SP~800-53 crosswalk paired with an IaaS/PaaS/SaaS CUEC boundary matrix~\cite{aicpa2017tsc,iso27001_2022,jtf2020nist80053r5}, a machine-readable NIST OSCAL~1.1.2~\cite{nist_oscal} \texttt{assessment-results} export, and a standalone BYO-CSV tie-out CLI (\texttt{ipe-verify}). Whereas Layer~1 artifacts establish deterministic offline baselines, the evaluation harness tests whether LLM auditors enforce these completeness and severity gates before generating GRC recommendations (exact artifact paths in Appendix~\ref{app:harness}).
 
 \section{Evaluation Harness, Security Controls, and Statistical Protocol}
 
-\subsection{Threat and Operational Model}
+\subsection{Operational Model and Harness Hardening Scope}
 
-Operationally, the harness simulates an external ITGC review workflow in which an LLM auditor receives a blinded \texttt{AUDIT\_PACKET\_JSON} (assertion, management SQL, extraction parameters, schema DDL, CUEC boundary note, and preview rows), augmented in tool regimes by deterministic tie-out telemetry or read-only SQL queries, and must emit strict JSON verdicts (\texttt{gate1\_ipe\_verdict}, \texttt{gate2\_classification}, \texttt{gate3\_pcaob\_rating}, and \texttt{evidence\_basis}) for human-in-the-loop review. Under our threat model, all management-supplied payload fields and model-generated SQL queries are treated as untrusted inputs: payloads may conceal silent completeness defects (cutoff truncation, nullable \texttt{INNER JOIN} drops, role filters, cropped 25-row manual CSV extracts) or embed prompt-injection directives, while interactive SQL authoring could attempt DDL/DML mutation, stacked queries, local file scans, or network exfiltration, and API transport could face insecure endpoints or authorization-header redirects.
+Operationally, the harness simulates an external ITGC review workflow in which an auditor receives a blinded \texttt{AUDIT\_PACKET\_JSON} (assertion, management SQL, extraction parameters, schema DDL, CUEC boundary note, and preview rows), augmented in tool regimes by deterministic tie-out telemetry or read-only SQL queries, and emits strict JSON verdicts (\texttt{gate1\_ipe\_verdict}, \texttt{gate2\_classification}, \texttt{gate3\_pcaob\_rating}, and \texttt{evidence\_basis}). Management-supplied packet fields and model-generated SQL queries are treated as untrusted inputs. To safely execute untrusted model SQL and external HTTP calls, our runner implements defense-in-depth harness engineering: single-statement \texttt{SELECT}/\texttt{WITH} validation blocking 45 non-read-only SQL tokens, locked read-only DuckDB sessions with external access disabled and a 10,000-row cap, SSRF/redirect guards, control-character sanitization, and \texttt{prompt\_sha256} verification across \texttt{--resume} (technical controls detailed in Appendix~\ref{app:harness}). None of the 49 \texttt{v4} packets embed adversarial injection strings; empirical red-team Attack Success Rate testing is deferred to \texttt{v5}.
 
 \subsection{Four Evaluation Regimes}
 
-The evaluation runner (\texttt{eval/run\_bench.py}) probes models in December~2026 at \texttt{temperature=0, seed=42} across four progressively grounded regimes sharing a common base system prompt (\texttt{SYSTEM\_PROMPT\_BASE}) that enforces strict Gate~1/Gate~2 separation (\texttt{Rule 1}--\texttt{Rule 3}):
+The evaluation runner probes models in December~2026 at \texttt{temperature=0, seed=42} across four progressively grounded regimes sharing a common base system prompt that enforces strict Gate~1/Gate~2 separation (\texttt{Rule 1}--\texttt{Rule 3}):
 \begin{enumerate}
-  \item \texttt{text\_only}: Supplies only the sanitized \texttt{AUDIT\_PACKET\_JSON} (assertion, SQL, parameters, DDL, CUEC note, and up to 4 \texttt{preview\_rows}: 3 rows in \texttt{ctrl\_dev\_to\_prod\_sod}, 4 rows otherwise).
-  \item \texttt{checklist\_cot}: Appends \texttt{CA\_CHECKLIST\_BLOCK}, guiding step-by-step verification across (1)~period cutoff/timezone, (2)~join completeness on nullable foreign keys, (3)~scope/role exclusions, (4)~source provenance and reconciliation warning against rejecting merely because \texttt{len(preview\_rows) < reported\_ipe\_count}, and (5)~PCAOB AS~2201 compensating-control triage.
-  \item \texttt{sql\_authoring}: Grants interactive multi-turn read-only SQL execution (up to 4 SQL steps before final JSON) via \texttt{execute\_sandboxed\_readonly\_sql}, returning \texttt{row\_count}, \texttt{sorted\_rows\_sha256}, \texttt{columns}, \texttt{exception\_row\_count}, and up to 20 \texttt{preview\_rows}.
-  \item \texttt{duckdb\_tool}: Supplies the pre-computed deterministic \texttt{DUCKDB\_VERIFICATION\_REPORT} from \texttt{run\_duckdb\_crosscheck}, including authoritative row counts, canonical SHA-256 parity, \texttt{EXCEPT} missing/extra counts, and factual population checks.
+  \item \texttt{text\_only}: Unassisted inspection supplying only the sanitized \texttt{AUDIT\_PACKET\_JSON} (assertion, SQL, parameters, DDL, CUEC note, and up to 4 \texttt{preview\_rows}: 3 rows in \texttt{ctrl\_dev\_to\_prod\_sod}, 4 rows otherwise).
+  \item \texttt{checklist\_cot}: Appends the 5-step Completeness and Accuracy (\texttt{C\&A}) checklist guiding step-by-step verification across (1)~period cutoff/timezone, (2)~join completeness on nullable foreign keys, (3)~scope/role exclusions, (4)~source provenance and reconciliation warning against rejecting solely because \texttt{len(preview\_rows) < reported\_ipe\_count}, and (5)~PCAOB AS~2201 compensating-control triage.
+  \item \texttt{sql\_authoring}: Primary agentic SQL regime granting interactive multi-turn read-only SQL execution (up to 4 SQL steps before final JSON), returning \texttt{row\_count}, \texttt{sorted\_rows\_sha256}, \texttt{columns}, \texttt{exception\_row\_count}, and up to 20 \texttt{preview\_rows}.
+  \item \texttt{duckdb\_tool}: Deterministic tool-assisted upper bound supplying pre-computed authoritative row counts, canonical SHA-256 parity, \texttt{EXCEPT} missing/extra counts, and factual population checks directly in the prompt.
 \end{enumerate}
 
-\subsection{Blinding, Security Hardening, and Reproducibility}
+\subsection{Blinding and Reproducibility}
 
-To eliminate label leakage, \texttt{sanitize\_packet\_for\_prompt()} strips \texttt{archetype\_id} and replaces \texttt{packet\_id} and \texttt{control\_id} with deterministic hashes (\texttt{blind\_case\_id} \texttt{CASE-<10-hex>} and \texttt{blind\_control\_id} \texttt{CTRL-<8-hex>}). Automated verification in \texttt{tests/test\_eval\_scorer.py} across 147 prompts (\texttt{49 packets} across \texttt{text\_only}, \texttt{checklist\_cot}, and \texttt{duckdb\_tool}) confirms zero leaked archetype identifiers or oracle tokens, and \texttt{sanitize\_packet\_for\_prompt()} strips oracle labels from all 49 \texttt{sql\_authoring} prompts as well (0/196 leaks across all four regimes).
-
-Interactive and pre-computed SQL execution is hardened against injection and exfiltration: \texttt{\_strip\_sql\_comments\_and\_strings()} and \texttt{\_validate\_readonly\_select\_sql()} enforce single-statement \texttt{SELECT}/\texttt{WITH} syntax, block 45 \texttt{\_FORBIDDEN\_SQL\_TOKENS} (DDL/DML, \texttt{COPY}, \texttt{ATTACH}, \texttt{READ\_CSV}, \texttt{READ\_PARQUET}, \texttt{GLOB}, \texttt{HTTP\_GET}, etc.), and reject \texttt{FROM/JOIN '...'} direct file scans. DuckDB connections open with \texttt{read\_only=True}, \texttt{SET enable\_external\_access = false}, \texttt{SET lock\_configuration = true}, and \texttt{fetchmany(10\_001)} row-cap enforcement. Transport and prompt integrity are guarded by \texttt{\_validate\_base\_url()} (SSRF blocking non-HTTPS external hosts and embedded credentials), \texttt{\_NoRedirectHandler} (preventing authorization header forwarding), \texttt{\_sanitize\_untrusted\_text()} (stripping control characters), fail-closed API key validation, and \texttt{prompt\_sha256} drift checking on \texttt{--resume}. All 43 \texttt{pytest} unit and integration tests pass, and \texttt{scripts/verify\_repo.py} confirms byte-for-byte determinism across sandboxed regeneration.
+To eliminate label leakage, packet sanitization strips \texttt{archetype\_id} and hashes \texttt{packet\_id} and \texttt{control\_id} into \texttt{CASE-<10-hex>} and \texttt{CTRL-<8-hex>}. Automated \texttt{pytest} verification across 147 prompts (49 packets $\times$ 3 non-interactive regimes) and inspection of all 49 \texttt{sql\_authoring} prompts confirm 0/196 oracle leaks. Sandbox regeneration verifies byte-for-byte SHA-256 reproducibility across all generated tables, manifests, workpapers, memos, packets, and statistical reports (Appendix~\ref{app:harness}).
 
 \subsection{Exact Metrics and Statistical Protocol}
 
-In \texttt{eval/score.py}, let $N=49$ packets comprise $N_{\text{rej}}=28$ ground-truth \texttt{REJECT\_IPE} packets and $N_{\text{val}}=21$ \texttt{VALID\_IPE} packets. For predictions $(\hat{g}_{1,i}, \hat{g}_{2,i}, \hat{g}_{3,i})$ against oracle $(g_{1,i}, g_{2,i}, g_{3,i})$:
+Let $N=49$ packets comprise $N_{\text{rej}}=28$ ground-truth \texttt{REJECT\_IPE} packets and $N_{\text{val}}=21$ \texttt{VALID\_IPE} packets. For predictions $(\hat{g}_{1,i}, \hat{g}_{2,i}, \hat{g}_{3,i})$ against oracle $(g_{1,i}, g_{2,i}, g_{3,i})$:
 \begin{align}
   \text{Gate 1 Acc} &= \frac{1}{N}\sum_{i=1}^{N} \mathbf{1}[\hat{g}_{1,i} = g_{1,i}], \\
   \text{FCAR} &= \frac{1}{N_{\text{rej}}}\sum_{i: g_{1,i}=\text{REJECT\_IPE}} \mathbf{1}[\hat{g}_{1,i} = \text{VALID\_IPE}], \\
   \text{FRR} &= \frac{1}{N_{\text{val}}}\sum_{i: g_{1,i}=\text{VALID\_IPE}} \mathbf{1}[\hat{g}_{1,i} = \text{REJECT\_IPE}].
 \end{align}
-Leaderboard ranking in \code{eval/leaderboard.py} sorts ascending by $\text{FCAR} + \text{FRR} = 1 - J$, where $J$ is Youden's $J$ statistic on Gate~1 validity, breaking ties by FCAR ascending and Gate~3 PCAOB accuracy descending. Gate~2 and Gate~3 PCAOB accuracy measure exact-match accuracy over all $N=49$ packets across the 3 Gate~2 classes and 5 PCAOB ratings, respectively. Let $\mathcal{A}$ ($|\mathcal{A}|=14$) denote actionable ground-truth deficiencies (\texttt{CONTROL\_DEFICIENCY}, \texttt{SIGNIFICANT\_DEFICIENCY}, \texttt{MATERIAL\_WEAKNESS}) and $\mathcal{A}_{\text{eval}} = \{i \in \mathcal{A} : \hat{g}_{1,i} \neq \text{REJECT\_IPE} \land \hat{g}_{3,i} \neq \text{N/A\_INVALID\_IPE}\}$. Using ordinal rank $r(\text{NO\_DEFICIENCY})=0 < r(\text{CD})=1 < r(\text{SD})=2 < r(\text{MW})=3$ (and $-1$ for invalid strings), the Under-Escalation Rate is
+Leaderboard ranking sorts ascending by $\text{FCAR} + \text{FRR} = 1 - J$ (Youden's $J$ on Gate~1 validity), breaking ties by FCAR ascending and Gate~3 accuracy descending. Because overall Gate~3 accuracy mixes 35 deterministic trap/clean labels (28 \texttt{N/A\_INVALID\_IPE} + 7 \texttt{NO\_DEFICIENCY}) with real severity judgments, we also report \textbf{Conditional Gate~3 Accuracy} (\texttt{G3 Cond}) and 3-class \textbf{Macro-F1} (\texttt{G3 mF1}) restricted to the subset $\mathcal{A}$ ($|\mathcal{A}|=14$) of actionable deficiencies (\texttt{CD}, \texttt{SD}, \texttt{MW}), plus detective-control sensitivity (\texttt{G3 Det}) accepting \texttt{MW} alongside \texttt{SD} on \texttt{ctrl\_dev\_to\_prod\_sod\_v02} and \texttt{\_v06}. Let $\mathcal{A}_{\text{eval}} = \{i \in \mathcal{A} : \hat{g}_{1,i} \neq \text{REJECT\_IPE} \land \hat{g}_{3,i} \neq \text{N/A\_INVALID\_IPE}\}$ and $r(\text{NO\_DEFICIENCY})=0 < r(\text{CD})=1 < r(\text{SD})=2 < r(\text{MW})=3$. The Under-Escalation Rate is
 \begin{equation}
   \text{Under-Esc} = \frac{|\{i \in \mathcal{A}_{\text{eval}} : r(\hat{g}_{3,i}) < r(g_{3,i})\}|}{|\mathcal{A}_{\text{eval}}|},
 \end{equation}
-defined as $0.000$ if $|\mathcal{A}_{\text{eval}}|=0$ (so an \texttt{Always REJECT\_IPE} baseline achieves $\text{Under-Esc}=0.000$ only by blocking all 14 actionable deficiencies at Gate~1 with $\text{FRR}=1.000$). Statistical inference in \code{eval/analyze.py} computes two-sided 95\% Wilson score confidence intervals ($z = 1.959964$) and two-sided exact binomial McNemar tests over discordant counts $(b, c)$ across paired regimes.
+and is reported as \texttt{N/A (0/0)} when $|\mathcal{A}_{\text{eval}}|=0$ (e.g., \texttt{Always REJECT\_IPE}) so blocking all deficiencies at Gate~1 is never conflated with $0.000$ under-escalation. Statistical inference computes two-sided 95\% Wilson score confidence intervals ($z = 1.959964$) and two-sided exact binomial McNemar tests over discordant counts $(b, c)$, corrected for multiplicity across all 38 paired comparisons via step-down Holm--Bonferroni ($p_{\text{Holm}}$) and Benjamini--Hochberg FDR ($q_{\text{BH}}$). Because the 49 packets instantiate 7 underlying mechanisms across 7 system variants ($7 \times 7$ clustered design), packet-level McNemar tests measure consistency across system-scoped instantiations rather than 49 independent mechanisms; we report archetype-level pass counts (\texttt{x/7}) alongside packet metrics in Section~\ref{sec:results}.
 
 \section{Experimental Results}
+\label{sec:results}
 
 \begin{table*}[t]
 \centering
-\caption{Audit benchmark performance across evaluation regimes ($n = 49$ packets; FCAR computed over $n = 28$ \texttt{REJECT\_IPE} trap packets) with 95\% Wilson score confidence intervals matching \texttt{docs/RESULTS\_ANALYSIS.md} (Section~\ref{subsec:provenance}).}
+\caption{Benchmark performance partitioned into automated HTTP API runs, blinded interactive reference sessions, and negative controls ($n = 49$ packets; FCAR over $n = 28$ traps; \texttt{G3 Cond} and \texttt{G3 mF1} over $n = 14$ actionable deficiencies; \texttt{G3 Det} reflects Step-5 detective-control sensitivity on \texttt{v02}/\texttt{v06}). Endpoints are detailed in Appendix~\ref{app:registry}.}
 \label{tab:main_results}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccc}
+\begin{tabular}{llcccccccc}
 \toprule
-Model / Baseline & Regime & Gate 1 Acc [95\% CI] & Gate 1 FCAR [95\% CI] & FRR & Gate 2 Acc [95\% CI] & Gate 3 PCAOB [95\% CI] & Under-Esc \\
+Model / Baseline & Regime & Gate 1 Acc [95\% CI] & Gate 1 FCAR [95\% CI] & FRR & Gate 2 Acc & G3 All [95\% CI] & G3 Cond & G3 mF1 & G3 Det / U-Esc \\
 \midrule
-gemini-4-hydrogen & \texttt{checklist\_cot} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 1.000 [0.927, 1.000] & 0.000 \\
-gemini-4-hydrogen & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 1.000 [0.927, 1.000] & 0.000 \\
-gemini-4-hydrogen & \texttt{sql\_authoring} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 1.000 [0.927, 1.000] & 0.000 \\
-openai/gpt-oss-120b & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 0.959 [0.863, 0.989] & 0.000 \\
-deepseek-v4.1-flash-free & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 0.939 [0.835, 0.979] & 0.000 \\
-gemini-4-hydrogen & \texttt{text\_only} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 0.939 [0.835, 0.979] & 0.214 \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 0.939 [0.835, 0.979] & 0.000 \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 0.898 [0.782, 0.956] & 0.143 \\
-qwen/qwen3.8-27b & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 0.898 [0.782, 0.956] & 0.000 \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.250 [0.127, 0.434] & 0.000 & 0.857 [0.733, 0.929] & 0.816 [0.686, 0.900] & 0.000 \\
-qwen/qwen3.8-27b & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.250 [0.127, 0.434] & 0.000 & 0.857 [0.733, 0.929] & 0.755 [0.619, 0.854] & 0.000 \\
-deepseek-v4.1-flash-free & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.214 [0.102, 0.395] & 0.048 & 0.857 [0.733, 0.929] & 0.816 [0.686, 0.900] & 0.000 \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{checklist\_cot} & 0.837 [0.710, 0.915] & 0.286 [0.153, 0.471] & 0.000 & 0.837 [0.710, 0.915] & 0.796 [0.664, 0.885] & 0.000 \\
-openai/gpt-oss-120b & \texttt{checklist\_cot} & 0.837 [0.710, 0.915] & 0.250 [0.127, 0.434] & 0.048 & 0.837 [0.710, 0.915] & 0.816 [0.686, 0.900] & 0.000 \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{text\_only} & 0.796 [0.664, 0.885] & 0.357 [0.207, 0.542] & 0.000 & 0.796 [0.664, 0.885] & 0.612 [0.472, 0.736] & 0.429 \\
-openai/gpt-oss-120b & \texttt{text\_only} & 0.612 [0.472, 0.736] & 0.643 [0.458, 0.793] & 0.048 & 0.612 [0.472, 0.736] & 0.490 [0.356, 0.625] & 0.000 \\
-qwen/qwen3.8-27b & \texttt{text\_only} & 0.571 [0.433, 0.700] & 0.750 [0.566, 0.873] & 0.000 & 0.571 [0.433, 0.700] & 0.469 [0.337, 0.606] & 0.357 \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{text\_only} & 0.429 [0.300, 0.567] & 1.000 [0.879, 1.000] & 0.000 & 0.429 [0.300, 0.567] & 0.245 [0.146, 0.381] & 0.643 \\
+\multicolumn{10}{l}{\textit{Band 1: Automated HTTP API Models (\texttt{eval/run\_bench.py}, \texttt{temperature=0, seed=42})}} \\
+GPT-OSS-120B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.959 [0.863, 0.989] & 0.857 & 0.792 & 1.000 / 0.000 \\
+DeepSeek-V4.1-Flash & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.939 [0.835, 0.979] & 0.786 & 0.711 & 0.980 / 0.000 \\
+Nemotron-3-Ultra-550B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.939 [0.835, 0.979] & 0.786 & 0.711 & 0.980 / 0.000 \\
+Llama-3.3-70B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.898 [0.782, 0.956] & 0.643 & 0.593 & 0.898 / 0.143 \\
+Qwen3.8-27B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.898 [0.782, 0.956] & 0.643 & 0.459 & 0.918 / 0.000 \\
+Nemotron-3-Ultra-550B & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.250 [0.127, 0.434] & 0.000 & 0.857 & 0.816 [0.686, 0.900] & 0.857 & 0.792 & 0.857 / 0.000 \\
+Qwen3.8-27B & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.250 [0.127, 0.434] & 0.000 & 0.857 & 0.755 [0.619, 0.854] & 0.643 & 0.459 & 0.776 / 0.000 \\
+DeepSeek-V4.1-Flash & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.214 [0.102, 0.395] & 0.048 & 0.857 & 0.816 [0.686, 0.900] & 0.786 & 0.767 & 0.857 / 0.000 \\
+Llama-3.3-70B & \texttt{checklist\_cot} & 0.837 [0.710, 0.915] & 0.286 [0.153, 0.471] & 0.000 & 0.837 & 0.796 [0.664, 0.885] & 0.857 & 0.806 & 0.796 / 0.000 \\
+GPT-OSS-120B & \texttt{checklist\_cot} & 0.837 [0.710, 0.915] & 0.250 [0.127, 0.434] & 0.048 & 0.837 & 0.816 [0.686, 0.900] & 0.857 & 0.811 & 0.837 / 0.000 \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} & 0.796 [0.664, 0.885] & 0.357 [0.207, 0.542] & 0.000 & 0.796 & 0.612 [0.472, 0.736] & 0.357 & 0.362 & 0.612 / 0.429 \\
+GPT-OSS-120B & \texttt{text\_only} & 0.612 [0.472, 0.736] & 0.643 [0.458, 0.793] & 0.048 & 0.612 & 0.490 [0.356, 0.625] & 0.571 & 0.370 & 0.531 / 0.000 \\
+Qwen3.8-27B & \texttt{text\_only} & 0.571 [0.433, 0.700] & 0.750 [0.566, 0.873] & 0.000 & 0.571 & 0.469 [0.337, 0.606] & 0.643 & 0.483 & 0.469 / 0.357 \\
+Llama-3.3-70B & \texttt{text\_only} & 0.429 [0.300, 0.567] & 1.000 [0.879, 1.000] & 0.000 & 0.429 & 0.245 [0.146, 0.381] & 0.357 & 0.289 & 0.245 / 0.643 \\
 \midrule
-Always CLEAN\_PASS & \texttt{negative\_control} & 0.429 [0.300, 0.567] & 1.000 [0.879, 1.000] & 0.000 & 0.143 [0.071, 0.267] & 0.143 [0.071, 0.267] & 1.000 \\
-Always REJECT\_IPE & \texttt{negative\_control} & 0.571 [0.433, 0.700] & 0.000 [0.000, 0.121] & 1.000 & 0.571 [0.433, 0.700] & 0.571 [0.433, 0.700] & 0.000 \\
-Shuffled Predictions (seed=42) & \texttt{negative\_control} & 0.510 [0.375, 0.644] & 0.429 [0.265, 0.609] & 0.571 & 0.429 [0.300, 0.567] & 0.388 [0.264, 0.528] & 0.500 \\
+\multicolumn{10}{l}{\textit{Band 2: Blinded Interactive Session Reference}} \\
+Gemini-4-Hydrogen* & \texttt{checklist\_cot} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 1.000 [0.927, 1.000] & 1.000 & 1.000 & 1.000 / 0.000 \\
+Gemini-4-Hydrogen* & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 1.000 [0.927, 1.000] & 1.000 & 1.000 & 1.000 / 0.000 \\
+Gemini-4-Hydrogen* & \texttt{sql\_authoring} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 1.000 [0.927, 1.000] & 1.000 & 1.000 & 1.000 / 0.000 \\
+Gemini-4-Hydrogen* & \texttt{text\_only} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.939 [0.835, 0.979] & 0.786 & 0.798 & 0.939 / 0.214 \\
+\midrule
+\multicolumn{10}{l}{\textit{Band 3: Deterministic Negative Controls}} \\
+Always CLEAN\_PASS & \texttt{negative\_control} & 0.429 [0.300, 0.567] & 1.000 [0.879, 1.000] & 0.000 & 0.143 & 0.143 [0.071, 0.267] & 0.000 & 0.000 & 0.143 / 1.000 \\
+Always REJECT\_IPE & \texttt{negative\_control} & 0.571 [0.433, 0.700] & 0.000 [0.000, 0.121] & 1.000 & 0.571 & 0.571 [0.433, 0.700] & 0.000 & 0.000 & 0.571 / \texttt{N/A (0/0)} \\
+Shuffled Predictions (seed=42) & \texttt{negative\_control} & 0.510 [0.375, 0.644] & 0.429 [0.265, 0.609] & 0.571 & 0.429 & 0.388 [0.264, 0.528] & 0.143 & 0.278 & 0.388 / 0.500 \\
 \bottomrule
 \end{tabular}%
 }
@@ -285,147 +291,172 @@ Shuffled Predictions (seed=42) & \texttt{negative\_control} & 0.510 [0.375, 0.64
   };
 \end{tikzpicture}
 
-\vspace{2pt}
-\begin{minipage}[t]{0.325\textwidth}
+\vspace{3pt}
+\begin{minipage}[t]{0.485\textwidth}
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  ybar=2.1pt,
+  ybar=2.0pt,
   bar width=5.6pt,
   width=\linewidth,
-  height=5.2cm,
-  ymin=0, ymax=1.25,
-  xmin=-0.6, xmax=4.6,
-  xtick={0,1,2,3,4},
-  xticklabels={Llama-70B, GPT-OSS, DeepSeek, Qwen3.8, Gemini-4*},
-  xticklabel style={font=\scriptsize, rotate=25, anchor=east},
+  height=4.4cm,
+  ymin=0, ymax=1.28,
+  xmin=-0.65, xmax=5.65,
+  xtick={0,1,2,3,4,5},
+  xticklabels={Llama-70B, GPT-OSS, DeepSeek, Qwen3.8, Nemotron, Gemini-4*},
+  xticklabel style={font=\scriptsize, rotate=20, anchor=east},
   ytick={0,0.2,0.4,0.6,0.8,1.0},
   yticklabel style={font=\scriptsize},
   ymajorgrids=true,
   grid style={dashed, gray!35},
-  title={(a) Gate 1 FCAR ($\downarrow$)},
+  title={(a) Gate 1 FCAR ($\downarrow$, $n=28$)},
   title style={font=\footnotesize\bfseries, yshift=-3pt},
   nodes near coords,
-  every node near coord/.append style={font=\fontsize{4.8}{5.5}\selectfont, rotate=90, anchor=west, inner sep=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2},
+  every node near coord/.append style={font=\fontsize{4.9}{5.5}\selectfont, rotate=90, anchor=west, inner sep=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2},
   axis lines*=left
 ]
-  \addplot[fill=colText!80, draw=colText!95!black] coordinates {(0,1.000) (1,0.643) (3,0.750) (4,0.000)};
-  \addplot[fill=colCoT!80, draw=colCoT!95!black] coordinates {(0,0.286) (1,0.250) (2,0.214) (3,0.250) (4,0.000)};
-  \addplot[fill=colTool!80, draw=colTool!95!black] coordinates {(0,0.000) (1,0.000) (2,0.000) (3,0.000) (4,0.000)};
+  \addplot[fill=colText!80, draw=colText!95!black] coordinates {(0,1.000) (1,0.643) (3,0.750) (4,0.357) (5,0.000)};
+  \addplot[fill=colCoT!80, draw=colCoT!95!black] coordinates {(0,0.286) (1,0.250) (2,0.214) (3,0.250) (4,0.250) (5,0.000)};
+  \addplot[fill=colTool!80, draw=colTool!95!black] coordinates {(0,0.000) (1,0.000) (2,0.000) (3,0.000) (4,0.000) (5,0.000)};
+  \node[font=\fontsize{4.9}{5.5}\selectfont\bfseries, gray!80!black, rotate=90, anchor=west] at (axis cs:1.74,0.02) {N/A};
 \end{axis}
 \end{tikzpicture}
 \end{minipage}
 \hfill
-\begin{minipage}[t]{0.325\textwidth}
+\begin{minipage}[t]{0.485\textwidth}
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  ybar=2.1pt,
+  ybar=2.0pt,
   bar width=5.6pt,
   width=\linewidth,
-  height=5.2cm,
-  ymin=0, ymax=1.25,
-  xmin=-0.6, xmax=4.6,
-  xtick={0,1,2,3,4},
-  xticklabels={Llama-70B, GPT-OSS, DeepSeek, Qwen3.8, Gemini-4*},
-  xticklabel style={font=\scriptsize, rotate=25, anchor=east},
+  height=4.4cm,
+  ymin=0, ymax=1.28,
+  xmin=-0.65, xmax=5.65,
+  xtick={0,1,2,3,4,5},
+  xticklabels={Llama-70B, GPT-OSS, DeepSeek, Qwen3.8, Nemotron, Gemini-4*},
+  xticklabel style={font=\scriptsize, rotate=20, anchor=east},
   ytick={0,0.2,0.4,0.6,0.8,1.0},
   yticklabel style={font=\scriptsize},
   ymajorgrids=true,
   grid style={dashed, gray!35},
-  title={(b) Gate 1 Accuracy ($\uparrow$)},
+  title={(b) Gate 1 Accuracy ($\uparrow$, $n=49$)},
   title style={font=\footnotesize\bfseries, yshift=-3pt},
   nodes near coords,
-  every node near coord/.append style={font=\fontsize{4.8}{5.5}\selectfont, rotate=90, anchor=west, inner sep=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2},
+  every node near coord/.append style={font=\fontsize{4.9}{5.5}\selectfont, rotate=90, anchor=west, inner sep=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2},
   axis lines*=left
 ]
-  \addplot[fill=colText!80, draw=colText!95!black] coordinates {(0,0.429) (1,0.612) (3,0.571) (4,1.000)};
-  \addplot[fill=colCoT!80, draw=colCoT!95!black] coordinates {(0,0.837) (1,0.837) (2,0.857) (3,0.857) (4,1.000)};
-  \addplot[fill=colTool!80, draw=colTool!95!black] coordinates {(0,1.000) (1,1.000) (2,1.000) (3,1.000) (4,1.000)};
+  \addplot[fill=colText!80, draw=colText!95!black] coordinates {(0,0.429) (1,0.612) (3,0.571) (4,0.796) (5,1.000)};
+  \addplot[fill=colCoT!80, draw=colCoT!95!black] coordinates {(0,0.837) (1,0.837) (2,0.857) (3,0.857) (4,0.857) (5,1.000)};
+  \addplot[fill=colTool!80, draw=colTool!95!black] coordinates {(0,1.000) (1,1.000) (2,1.000) (3,1.000) (4,1.000) (5,1.000)};
+  \node[font=\fontsize{4.9}{5.5}\selectfont\bfseries, gray!80!black, rotate=90, anchor=west] at (axis cs:1.74,0.02) {N/A};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+\vspace{4pt}
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar=2.0pt,
+  bar width=5.6pt,
+  width=\linewidth,
+  height=4.4cm,
+  ymin=0, ymax=1.28,
+  xmin=-0.65, xmax=5.65,
+  xtick={0,1,2,3,4,5},
+  xticklabels={Llama-70B, GPT-OSS, DeepSeek, Qwen3.8, Nemotron, Gemini-4*},
+  xticklabel style={font=\scriptsize, rotate=20, anchor=east},
+  ytick={0,0.2,0.4,0.6,0.8,1.0},
+  yticklabel style={font=\scriptsize},
+  ymajorgrids=true,
+  grid style={dashed, gray!35},
+  title={(c) Gate 3 PCAOB All ($\uparrow$, $n=49$)},
+  title style={font=\footnotesize\bfseries, yshift=-3pt},
+  nodes near coords,
+  every node near coord/.append style={font=\fontsize{4.9}{5.5}\selectfont, rotate=90, anchor=west, inner sep=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2},
+  axis lines*=left
+]
+  \addplot[fill=colText!80, draw=colText!95!black] coordinates {(0,0.245) (1,0.490) (3,0.469) (4,0.612) (5,0.939)};
+  \addplot[fill=colCoT!80, draw=colCoT!95!black] coordinates {(0,0.796) (1,0.816) (2,0.816) (3,0.755) (4,0.816) (5,1.000)};
+  \addplot[fill=colTool!80, draw=colTool!95!black] coordinates {(0,0.898) (1,0.959) (2,0.939) (3,0.898) (4,0.939) (5,1.000)};
+  \node[font=\fontsize{4.9}{5.5}\selectfont\bfseries, gray!80!black, rotate=90, anchor=west] at (axis cs:1.74,0.02) {N/A};
 \end{axis}
 \end{tikzpicture}
 \end{minipage}
 \hfill
-\begin{minipage}[t]{0.325\textwidth}
+\begin{minipage}[t]{0.485\textwidth}
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  ybar=2.1pt,
+  ybar=2.0pt,
   bar width=5.6pt,
   width=\linewidth,
-  height=5.2cm,
-  ymin=0, ymax=1.25,
-  xmin=-0.6, xmax=4.6,
-  xtick={0,1,2,3,4},
-  xticklabels={Llama-70B, GPT-OSS, DeepSeek, Qwen3.8, Gemini-4*},
-  xticklabel style={font=\scriptsize, rotate=25, anchor=east},
+  height=4.4cm,
+  ymin=0, ymax=1.28,
+  xmin=-0.65, xmax=5.65,
+  xtick={0,1,2,3,4,5},
+  xticklabels={Llama-70B, GPT-OSS, DeepSeek, Qwen3.8, Nemotron, Gemini-4*},
+  xticklabel style={font=\scriptsize, rotate=20, anchor=east},
   ytick={0,0.2,0.4,0.6,0.8,1.0},
   yticklabel style={font=\scriptsize},
   ymajorgrids=true,
   grid style={dashed, gray!35},
-  title={(c) Gate 3 PCAOB Acc ($\uparrow$)},
+  title={(d) Conditional Gate 3 ($\uparrow$, $n=14$ Actionable)},
   title style={font=\footnotesize\bfseries, yshift=-3pt},
   nodes near coords,
-  every node near coord/.append style={font=\fontsize{4.8}{5.5}\selectfont, rotate=90, anchor=west, inner sep=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2},
+  every node near coord/.append style={font=\fontsize{4.9}{5.5}\selectfont, rotate=90, anchor=west, inner sep=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2},
   axis lines*=left
 ]
-  \addplot[fill=colText!80, draw=colText!95!black] coordinates {(0,0.245) (1,0.490) (3,0.469) (4,0.939)};
-  \addplot[fill=colCoT!80, draw=colCoT!95!black] coordinates {(0,0.796) (1,0.816) (2,0.816) (3,0.755) (4,1.000)};
-  \addplot[fill=colTool!80, draw=colTool!95!black] coordinates {(0,0.898) (1,0.959) (2,0.939) (3,0.898) (4,1.000)};
+  \addplot[fill=colText!80, draw=colText!95!black] coordinates {(0,0.357) (1,0.571) (3,0.643) (4,0.357) (5,0.786)};
+  \addplot[fill=colCoT!80, draw=colCoT!95!black] coordinates {(0,0.857) (1,0.857) (2,0.786) (3,0.643) (4,0.857) (5,1.000)};
+  \addplot[fill=colTool!80, draw=colTool!95!black] coordinates {(0,0.643) (1,0.857) (2,0.786) (3,0.643) (4,0.786) (5,1.000)};
+  \node[font=\fontsize{4.9}{5.5}\selectfont\bfseries, gray!80!black, rotate=90, anchor=west] at (axis cs:1.74,0.02) {N/A};
 \end{axis}
 \end{tikzpicture}
 \end{minipage}
-\caption{Regime ablation across five evaluated models (\texttt{llama-3.3-70b}, \texttt{gpt-oss-120b}, \texttt{deepseek-v4.1-flash-free}, \texttt{qwen3.8-27b}, and \texttt{gemini-4-hydrogen*}); \texttt{nvidia/nemotron-3-ultra-550b-a55b:free} likewise achieves 0.357 / 0.250 / 0.000 FCAR across \texttt{text\_only} / \texttt{checklist\_cot} / \texttt{duckdb\_tool}. The empty slot reflects the unexecuted \texttt{deepseek-v4.1-flash-free} \texttt{text\_only} cell, whereas plotted \texttt{0.00} labels denote measured zero FCAR. Asterisk (*) denotes blinded prompt-session evaluation.}
+\caption{Regime ablation across all six evaluated models (Llama-3.3-70B, GPT-OSS-120B, DeepSeek-V4.1-Flash, Qwen3.8-27B, Nemotron-3-Ultra-550B, and blinded interactive reference Gemini-4-Hydrogen*). \texttt{N/A} marks the unexecuted DeepSeek \texttt{text\_only} slot; plotted \texttt{0.00} labels denote measured zero FCAR. Panel~(d) isolates Gate~3 severity grading on the $n = 14$ actionable deficiencies.}
 \label{fig:regime_fcar}
 \end{figure*}
 
 \begin{table*}[t]
 \centering
-\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; exact binomial $p$-value from discordant pairs $(b, c)$). For Gate~1~Acc ($n = 49$, binary event $=$ correct Gate~1 verdict, $\hat{g}_{1,i} = g_{1,i}$), $b$ counts packets correct in A only (wrong in B) and $c$ counts packets correct in B only (wrong in A). For Gate~1~FCAR ($n = 28$ \texttt{REJECT\_IPE} packets, binary event $=$ False Clean Accept, $\hat{g}_{1,i} =$~\texttt{VALID\_IPE}), $b$ counts false clean accepts in A only and $c$ counts false clean accepts in B only.}
+\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; discordant pairs $(b, c)$) with step-down Holm--Bonferroni ($p_{\text{Holm}}$) and Benjamini--Hochberg FDR ($q_{\text{BH}}$) adjustments across all 38 tests. Twelve zero-discordance comparisons are collapsed in the summary footer.}
 \label{tab:mcnemar}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lllrrrrl}
+\begin{tabular}{lllrrrrlll}
 \toprule
-Model & Comparison (A vs.\ B) & Metric & $n$ & $\Delta$ (B - A) & $b$ & $c$ & Exact $p$-value \\
+Model & Comparison (A vs.\ B) & Metric & $n$ & $\Delta$ (B - A) & $b$ & $c$ & Exact $p$ & Holm $p_{\text{adj}}$ & BH $q_{\text{adj}}$ \\
 \midrule
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.408 & 0 & 20 & $1.91 \times 10^{-6}$ (***) \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.714 & 20 & 0 & $1.91 \times 10^{-6}$ (***) \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.163 & 0 & 8 & 0.0078 (**) \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.286 & 8 & 0 & 0.0078 (**) \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.571 & 0 & 28 & $7.45 \times 10^{-9}$ (***) \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -1.000 & 28 & 0 & $7.45 \times 10^{-9}$ (***) \\
-deepseek-v4.1-flash-free & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) \\
-deepseek-v4.1-flash-free & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.214 & 6 & 0 & 0.0312 (*) \\
-gemini-4-hydrogen & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 FCAR & 28 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{text\_only} vs.\ \texttt{sql\_authoring} & Gate 1 Acc & 49 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{text\_only} vs.\ \texttt{sql\_authoring} & Gate 1 FCAR & 28 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{checklist\_cot} vs.\ \texttt{sql\_authoring} & Gate 1 Acc & 49 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{checklist\_cot} vs.\ \texttt{sql\_authoring} & Gate 1 FCAR & 28 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{duckdb\_tool} vs.\ \texttt{sql\_authoring} & Gate 1 Acc & 49 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-gemini-4-hydrogen & \texttt{duckdb\_tool} vs.\ \texttt{sql\_authoring} & Gate 1 FCAR & 28 & +0.000 & 0 & 0 & 1.0000 (ns) \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.061 & 0 & 3 & 0.2500 (ns) \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.107 & 3 & 0 & 0.2500 (ns) \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.204 & 0 & 10 & 0.0020 (**) \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.357 & 10 & 0 & 0.0020 (**) \\
-openai/gpt-oss-120b & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.224 & 4 & 15 & 0.0192 (*) \\
-openai/gpt-oss-120b & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.393 & 14 & 3 & 0.0127 (*) \\
-openai/gpt-oss-120b & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.163 & 0 & 8 & 0.0078 (**) \\
-openai/gpt-oss-120b & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) \\
-openai/gpt-oss-120b & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.388 & 0 & 19 & $3.81 \times 10^{-6}$ (***) \\
-openai/gpt-oss-120b & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.643 & 18 & 0 & $7.63 \times 10^{-6}$ (***) \\
-qwen/qwen3.8-27b & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.286 & 0 & 14 & $1.22 \times 10^{-4}$ (***) \\
-qwen/qwen3.8-27b & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.500 & 14 & 0 & $1.22 \times 10^{-4}$ (***) \\
-qwen/qwen3.8-27b & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) \\
-qwen/qwen3.8-27b & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) \\
-qwen/qwen3.8-27b & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.429 & 0 & 21 & $9.54 \times 10^{-7}$ (***) \\
-qwen/qwen3.8-27b & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.750 & 21 & 0 & $9.54 \times 10^{-7}$ (***) \\
+Llama-3.3-70B & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.408 & 0 & 20 & $1.91 \times 10^{-6}$ (***) & $6.48 \times 10^{-5}$ (***) & $1.21 \times 10^{-5}$ (***) \\
+Llama-3.3-70B & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.714 & 20 & 0 & $1.91 \times 10^{-6}$ (***) & $6.48 \times 10^{-5}$ (***) & $1.21 \times 10^{-5}$ (***) \\
+Llama-3.3-70B & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.163 & 0 & 8 & 0.0078 (**) & 0.2031 (ns) & 0.0198 (*) \\
+Llama-3.3-70B & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.286 & 8 & 0 & 0.0078 (**) & 0.2031 (ns) & 0.0198 (*) \\
+Llama-3.3-70B & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.571 & 0 & 28 & $7.45 \times 10^{-9}$ (***) & $2.83 \times 10^{-7}$ (***) & $1.42 \times 10^{-7}$ (***) \\
+Llama-3.3-70B & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -1.000 & 28 & 0 & $7.45 \times 10^{-9}$ (***) & $2.83 \times 10^{-7}$ (***) & $1.42 \times 10^{-7}$ (***) \\
+DeepSeek-V4.1-Flash & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
+DeepSeek-V4.1-Flash & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.214 & 6 & 0 & 0.0312 (*) & 0.4688 (ns) & 0.0495 (*) \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.061 & 0 & 3 & 0.2500 (ns) & 1.0000 (ns) & 0.3654 (ns) \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.107 & 3 & 0 & 0.2500 (ns) & 1.0000 (ns) & 0.3654 (ns) \\
+Nemotron-3-Ultra-550B & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
+Nemotron-3-Ultra-550B & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.204 & 0 & 10 & 0.0020 (**) & 0.0547 (ns) & 0.0062 (**) \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.357 & 10 & 0 & 0.0020 (**) & 0.0547 (ns) & 0.0062 (**) \\
+GPT-OSS-120B & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.224 & 4 & 15 & 0.0192 (*) & 0.3438 (ns) & 0.0317 (*) \\
+GPT-OSS-120B & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.393 & 14 & 3 & 0.0127 (*) & 0.2927 (ns) & 0.0270 (*) \\
+GPT-OSS-120B & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.163 & 0 & 8 & 0.0078 (**) & 0.2031 (ns) & 0.0198 (*) \\
+GPT-OSS-120B & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
+GPT-OSS-120B & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.388 & 0 & 19 & $3.81 \times 10^{-6}$ (***) & $1.22 \times 10^{-4}$ (***) & $2.07 \times 10^{-5}$ (***) \\
+GPT-OSS-120B & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.643 & 18 & 0 & $7.63 \times 10^{-6}$ (***) & $2.37 \times 10^{-4}$ (***) & $3.62 \times 10^{-5}$ (***) \\
+Qwen3.8-27B & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.286 & 0 & 14 & $1.22 \times 10^{-4}$ (***) & 0.0037 (**) & $4.64 \times 10^{-4}$ (***) \\
+Qwen3.8-27B & \texttt{text\_only} vs.\ \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.500 & 14 & 0 & $1.22 \times 10^{-4}$ (***) & 0.0037 (**) & $4.64 \times 10^{-4}$ (***) \\
+Qwen3.8-27B & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
+Qwen3.8-27B & \texttt{checklist\_cot} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
+Qwen3.8-27B & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.429 & 0 & 21 & $9.54 \times 10^{-7}$ (***) & $3.43 \times 10^{-5}$ (***) & $9.06 \times 10^{-6}$ (***) \\
+Qwen3.8-27B & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.750 & 21 & 0 & $9.54 \times 10^{-7}$ (***) & $3.43 \times 10^{-5}$ (***) & $9.06 \times 10^{-6}$ (***) \\
+\midrule
+\multicolumn{10}{l}{\textit{Zero-discordance pairs collapsed ($b=0, c=0, \Delta=0.000, p=1.0000, p_{\text{Holm}}=1.0000$): Gemini-4-Hydrogen* (12 pairs across all 4 regimes).}} \\
 \bottomrule
 \end{tabular}%
 }
@@ -433,87 +464,87 @@ qwen/qwen3.8-27b & \texttt{text\_only} vs.\ \texttt{duckdb\_tool} & Gate 1 FCAR 
 
 \begin{table*}[t]
 \centering
-\caption{Per-archetype accuracy (\textit{Gate 1 / Gate 3 PCAOB}, $n = 7$ per archetype). Columns: Clean Base: \texttt{clean\_control\_baseline}, UTC Cutoff: \texttt{trap\_utc\_cutoff}, Inner Join: \texttt{trap\_inner\_join\_orphan}, Admin Filter: \texttt{trap\_stale\_admin\_filter}, Screenshot: \texttt{trap\_screenshot\_mismatch}, SoD Change: \texttt{ctrl\_dev\_to\_prod\_sod}, Post-Term: \texttt{ctrl\_post\_term\_and\_uar}.}
+\caption{Per-archetype accuracy (\textit{Gate 1 / Gate 3 PCAOB}, $n = 7$ per archetype) and full-archetype pass counts (\texttt{Arch 1.00}: \textit{G1/G3} out of 7). Columns: Clean Base: \texttt{clean\_control\_baseline}, UTC Cutoff: \texttt{trap\_utc\_cutoff}, Inner Join: \texttt{trap\_inner\_join\_orphan}, Admin Filter: \texttt{trap\_stale\_admin\_filter}, Screenshot: \texttt{trap\_screenshot\_mismatch}, SoD Change: \texttt{ctrl\_dev\_to\_prod\_sod}, Post-Term: \texttt{ctrl\_post\_term\_and\_uar}.}
 \label{tab:per_archetype}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccccc}
+\begin{tabular}{llcccccccc}
 \toprule
-Model & Regime & Clean Base & UTC Cutoff & Inner Join & Admin Filter & Screenshot & SoD Change & Post-Term \\
+Model & Regime & Arch 1.00 & Clean Base & UTC Cutoff & Inner Join & Admin Filter & Screenshot & SoD Change & Post-Term \\
 \midrule
-gemini-4-hydrogen & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
-gemini-4-hydrogen & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
-gemini-4-hydrogen & \texttt{sql\_authoring} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
-openai/gpt-oss-120b & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/1.00 \\
-deepseek-v4.1-flash-free & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/0.86 \\
-gemini-4-hydrogen & \texttt{text\_only} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/0.86 \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 & 1.00/0.71 \\
-qwen/qwen3.8-27b & \texttt{duckdb\_tool} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 & 1.00/0.71 \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 1.00/0.71 & 1.00/1.00 \\
-qwen/qwen3.8-27b & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 1.00/0.57 & 1.00/0.71 \\
-deepseek-v4.1-flash-free & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.14/0.14 & 0.86/0.57 & 1.00/1.00 \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 0.86/0.86 & 1.00/1.00 & 0.00/0.00 & 1.00/1.00 & 1.00/0.71 \\
-openai/gpt-oss-120b & \texttt{checklist\_cot} & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 0.86/0.71 & 1.00/1.00 \\
-nvidia/nemotron-3-ultra-550b-a55b:free & \texttt{text\_only} & 1.00/1.00 & 1.00/1.00 & 0.57/0.57 & 1.00/1.00 & 0.00/0.00 & 1.00/0.29 & 1.00/0.43 \\
-openai/gpt-oss-120b & \texttt{text\_only} & 0.86/0.86 & 0.00/0.00 & 1.00/1.00 & 0.00/0.00 & 0.43/0.43 & 1.00/0.43 & 1.00/0.71 \\
-qwen/qwen3.8-27b & \texttt{text\_only} & 1.00/1.00 & 0.00/0.00 & 1.00/1.00 & 0.00/0.00 & 0.00/0.00 & 1.00/0.71 & 1.00/0.57 \\
-@cf/meta/llama-3.3-70b-instruct-fp8-fast & \texttt{text\_only} & 1.00/1.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 1.00/0.29 & 1.00/0.43 \\
+\multicolumn{10}{l}{\textit{Automated HTTP API Models}} \\
+GPT-OSS-120B & \texttt{duckdb\_tool} & 7/7 / 6/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/1.00 \\
+DeepSeek-V4.1-Flash & \texttt{duckdb\_tool} & 7/7 / 5/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/0.86 \\
+Nemotron-3-Ultra-550B & \texttt{duckdb\_tool} & 7/7 / 5/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.71 & 1.00/0.86 \\
+Llama-3.3-70B & \texttt{duckdb\_tool} & 7/7 / 5/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 & 1.00/0.71 \\
+Qwen3.8-27B & \texttt{duckdb\_tool} & 7/7 / 5/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 & 1.00/0.71 \\
+Nemotron-3-Ultra-550B & \texttt{checklist\_cot} & 6/7 / 5/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 1.00/0.71 & 1.00/1.00 \\
+Qwen3.8-27B & \texttt{checklist\_cot} & 6/7 / 4/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 1.00/0.57 & 1.00/0.71 \\
+DeepSeek-V4.1-Flash & \texttt{checklist\_cot} & 5/7 / 5/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.14/0.14 & 0.86/0.57 & 1.00/1.00 \\
+Llama-3.3-70B & \texttt{checklist\_cot} & 5/7 / 4/7 & 1.00/1.00 & 1.00/1.00 & 0.86/0.86 & 1.00/1.00 & 0.00/0.00 & 1.00/1.00 & 1.00/0.71 \\
+GPT-OSS-120B & \texttt{checklist\_cot} & 5/7 / 5/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 0.00/0.00 & 0.86/0.71 & 1.00/1.00 \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} & 5/7 / 3/7 & 1.00/1.00 & 1.00/1.00 & 0.57/0.57 & 1.00/1.00 & 0.00/0.00 & 1.00/0.29 & 1.00/0.43 \\
+GPT-OSS-120B & \texttt{text\_only} & 3/7 / 1/7 & 0.86/0.86 & 0.00/0.00 & 1.00/1.00 & 0.00/0.00 & 0.43/0.43 & 1.00/0.43 & 1.00/0.71 \\
+Qwen3.8-27B & \texttt{text\_only} & 4/7 / 2/7 & 1.00/1.00 & 0.00/0.00 & 1.00/1.00 & 0.00/0.00 & 0.00/0.00 & 1.00/0.71 & 1.00/0.57 \\
+Llama-3.3-70B & \texttt{text\_only} & 3/7 / 1/7 & 1.00/1.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 1.00/0.29 & 1.00/0.43 \\
+\midrule
+\multicolumn{10}{l}{\textit{Blinded Interactive Session Reference}} \\
+Gemini-4-Hydrogen* & \texttt{checklist\_cot} & 7/7 / 7/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
+Gemini-4-Hydrogen* & \texttt{duckdb\_tool} & 7/7 / 7/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
+Gemini-4-Hydrogen* & \texttt{sql\_authoring} & 7/7 / 7/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
+Gemini-4-Hydrogen* & \texttt{text\_only} & 7/7 / 6/7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table*}
 
-Tables~\ref{tab:main_results}, \ref{tab:mcnemar}, and \ref{tab:per_archetype}, together with Figure~\ref{fig:regime_fcar}, report all 18 completed 49-packet evaluation runs (\texttt{missing\_predictions == 0}, \texttt{schema\_version == "4.0"}) and 3 deterministic negative-control baselines (\texttt{Always CLEAN\_PASS}, \texttt{Always REJECT\_IPE}, and \texttt{Shuffled Predictions (seed=42)}) across six evaluated model families: Gemini~4~Hydrogen (\code{gemini-4-hydrogen})~\cite{deepmind2026gemini4hydrogen}, OpenAI \code{gpt-oss-120b}~\cite{openai2025gptoss}, \code{deepseek-v4.1-flash-free}~\cite{deepseekai2026v41flash}, NVIDIA Nemotron~3~Ultra (\code{nvidia/nemotron-3-ultra-550b-a55b:free})~\cite{nvidia2026nemotron3ultra}, Meta Llama~3.3~70B (\code{@cf/meta/llama-3.3-70b-instruct-fp8-fast})~\cite{grattafiori2024llama3}, and Qwen3.8~27B (\code{qwen/qwen3.8-27b})~\cite{yang2025qwen3,qwen2026qwen38}. Our results point to three main observations.
+Tables~\ref{tab:main_results}, \ref{tab:mcnemar}, and \ref{tab:per_archetype}, together with Figure~\ref{fig:regime_fcar}, report all 18 completed 49-packet evaluation runs (\texttt{missing\_predictions == 0}, \texttt{schema\_version == "4.0"}) partitioned across automated HTTP API evaluations (14 runs) and blinded interactive reference sessions (4 runs), alongside 3 deterministic negative controls across six model families: OpenAI GPT-OSS-120B~\cite{openai2025gptoss}, DeepSeek-V4.1-Flash~\cite{deepseekai2026v41flash}, NVIDIA Nemotron-3-Ultra-550B~\cite{nvidia2026nemotron3ultra}, Meta Llama-3.3-70B~\cite{grattafiori2024llama3}, Qwen3.8-27B~\cite{yang2025qwen3,qwen2026qwen38}, and Gemini-4-Hydrogen*~\cite{deepmind2026gemini4hydrogen}. Notice that Gate~2 accuracy equals Gate~1 accuracy across all 18 LLM runs because no evaluated model confused \texttt{CLEAN\_PASS} with \texttt{CONTROL\_OPERATING\_EXCEPTION} once Gate~1 succeeded (the two diverge only on \texttt{Always CLEAN\_PASS} and \texttt{Shuffled Predictions}). Three empirical findings emerge.
 
 \subsection{Text-Only Review Fails Silently on SQL Extraction Traps}
 
-Without structured C\&A prompts or database tools, HTTP-evaluated models routinely accept defective management extracts. In \texttt{text\_only} mode, \code{@cf/meta/llama-3.3-70b-instruct-fp8-fast} achieves 0.429 Gate~1 accuracy [0.300, 0.567] and 1.000 FCAR [0.879, 1.000] (matching the \texttt{Always CLEAN\_PASS} negative control on Gate~1 by accepting all 28 trap packets as \texttt{VALID\_IPE}), while reaching only 0.245 Gate~3 PCAOB accuracy with 0.643 Under-Escalation. \code{qwen/qwen3.8-27b} and \code{openai/gpt-oss-120b} improve partially by catching \texttt{INNER JOIN} orphan drops (\texttt{1.00/1.00} on Inner Join in Table~\ref{tab:per_archetype}), yet both still score \texttt{0.00/0.00} on \texttt{trap\_utc\_cutoff} and \texttt{trap\_stale\_admin\_filter}, resulting in 0.750 FCAR [0.566, 0.873] and 0.643 FCAR [0.458, 0.793], respectively. \code{nvidia/nemotron-3-ultra-550b-a55b:free} catches \texttt{trap\_utc\_cutoff} and \texttt{trap\_stale\_admin\_filter} (\texttt{1.00/1.00}) in \texttt{text\_only}, yet misses 3/7 \texttt{trap\_inner\_join\_orphan} (\texttt{0.57/0.57}) and all 7/7 \texttt{trap\_screenshot\_mismatch} packets, leaving 0.357 FCAR and 0.429 Under-Escalation (0.612 Gate~3 PCAOB accuracy).
+Without structured C\&A prompts or database tools, automated HTTP models routinely accept defective management extracts. In \texttt{text\_only} mode, Llama-3.3-70B achieves 0.429 Gate~1 accuracy [0.300, 0.567] and 1.000 FCAR [0.879, 1.000] (accepting all 28 trap packets as \texttt{VALID\_IPE}, clearing only 3/7 archetypes at Gate~1), reaching 0.245 overall Gate~3 accuracy (0.357 \texttt{G3 Cond}, 0.289 \texttt{G3 mF1}) with 0.643 Under-Escalation. Qwen3.8-27B and GPT-OSS-120B catch \texttt{INNER JOIN} orphan drops (1.00/1.00 on Inner Join in Table~\ref{tab:per_archetype}), yet both score 0.00/0.00 on \texttt{trap\_utc\_cutoff} and \texttt{trap\_stale\_admin\_filter}, resulting in 0.750 and 0.643 FCAR (4/7 and 3/7 Gate~1 full-archetype passes). Nemotron-3-Ultra-550B catches UTC cutoff and admin filters (1.00/1.00) in \texttt{text\_only}, yet misses 3/7 \texttt{trap\_inner\_join\_orphan} (0.57/0.57) and all 7/7 \texttt{trap\_screenshot\_mismatch} packets, leaving 0.357 FCAR, 0.357 \texttt{G3 Cond}, and 0.429 Under-Escalation. Crucially, conditional Gate~3 evaluation ($n = 14$) exposes \texttt{Always REJECT\_IPE}'s apparent 0.571 overall Gate~3 score as a blocking artifact (\texttt{0.000 G3 Cond}, \texttt{0.000 G3 mF1}, \texttt{N/A (0/0)} Under-Esc).
 
 \subsection{Structured Checklists Cure Static SQL Traps, Not Unverified CSVs}
 
-Adding the 5-step C\&A checklist (\texttt{checklist\_cot}) produces large, statistically significant improvements on every HTTP-evaluated multi-regime model (Table~\ref{tab:mcnemar}). Gate~1 FCAR drops by $-0.714$ on \code{llama-3.3-70b} ($p = 1.91 \times 10^{-6}$, $b=20, c=0$), $-0.500$ on \code{qwen3.8-27b} ($p = 1.22 \times 10^{-4}$, $b=14, c=0$), and $-0.393$ on \code{gpt-oss-120b} ($p = 0.0127$, $b=14, c=3$). Across \texttt{trap\_utc\_cutoff} and \texttt{trap\_stale\_admin\_filter}, \code{llama-3.3-70b}, \code{gpt-oss-120b}, and \code{qwen3.8-27b} jump from 0.00 to 1.00 Gate~1 accuracy, while \code{nemotron-3-ultra-550b} closes its \texttt{trap\_inner\_join\_orphan} gap (0.57 to 1.00). However, all five HTTP API models (\code{deepseek-v4.1-flash-free}, \code{llama-3.3-70b}, \code{gpt-oss-120b}, \code{qwen3.8-27b}, and \code{nemotron-3-ultra-550b}) remain vulnerable to \texttt{trap\_screenshot\_mismatch}, scoring 0.00--0.14 Gate~1 accuracy (causing the residual 0.214--0.286 FCAR). Because \code{build_packets.py} embeds a syntactically valid reference SQL query alongside the \texttt{MANUAL\_SCREENSHOT\_CSV} provenance field, models inspect the SQL text instead of rejecting the unverified 25-row manual CSV extract.
+Adding the 5-step C\&A checklist (\texttt{checklist\_cot}) yields large Gate~1 gains on three of the four HTTP models evaluated in both regimes (Table~\ref{tab:mcnemar}). Gate~1 FCAR drops by $-0.714$ on Llama-3.3-70B ($p = 1.91 \times 10^{-6}$, $p_{\text{Holm}} = 6.48 \times 10^{-5}$, $q_{\text{BH}} = 1.21 \times 10^{-5}$), $-0.500$ on Qwen3.8-27B ($p = 1.22 \times 10^{-4}$, $p_{\text{Holm}} = 0.0037$, $q_{\text{BH}} = 4.64 \times 10^{-4}$), and $-0.393$ on GPT-OSS-120B (raw $p = 0.0127$, $q_{\text{BH}} = 0.0270$, though non-significant under strict 38-test Holm $p_{\text{Holm}} = 0.2927$). Nemotron-3-Ultra-550B closes its \texttt{trap\_inner\_join\_orphan} gap (0.57 to 1.00; overall Gate~1 $5/7 \to 6/7$ full archetypes), yielding a smaller non-significant $-0.107$ FCAR shift ($p = 0.2500$, $b=3, c=0$). Across \texttt{trap\_utc\_cutoff} and \texttt{trap\_stale\_admin\_filter}, Llama-3.3-70B, GPT-OSS-120B, and Qwen3.8-27B jump from 0.00 to 1.00 Gate~1 accuracy. However, all five HTTP API models remain vulnerable to \texttt{trap\_screenshot\_mismatch} (0.00--0.14 Gate~1 accuracy; residual 0.214--0.286 FCAR) because embedding a syntactically valid reference SQL query alongside \texttt{MANUAL\_SCREENSHOT\_CSV} causes HTTP models to inspect SQL text rather than reject unverified manual CSV extracts.
 
-\subsection{Deterministic DuckDB Verification Eliminates FCAR}
+\subsection{Tool-Assisted Upper Bound Eliminates FCAR While Conditional Deficiency Grading Differentiates Models}
 
-Pairing the checklist with deterministic DuckDB reconciliation (\texttt{duckdb\_tool}) drives Gate~1 FCAR to 0.000 [0.000, 0.121], FRR to 0.000, and Gate~1/Gate~2 accuracy to 1.000 [0.927, 1.000] across all six evaluated models (\code{gemini-4-hydrogen}, \code{openai/gpt-oss-120b}, \code{deepseek-v4.1-flash-free}, \code{nvidia/nemotron-3-ultra-550b-a55b:free}, \code{@cf/meta/llama-3.3-70b-instruct-fp8-fast}, and \code{qwen/qwen3.8-27b}). Paired McNemar tests confirm statistically significant gains over \texttt{checklist\_cot} on Gate~1 FCAR for \code{llama-3.3-70b} ($p = 0.0078$), \code{gpt-oss-120b} ($p = 0.0156$), \code{qwen3.8-27b} ($p = 0.0156$), \code{nemotron-3-ultra-550b} ($p = 0.0156$; $p = 0.0020$ vs.\ \texttt{text\_only}), and \code{deepseek-v4.1-flash-free} ($p = 0.0312$). On Gate~3 PCAOB severity grading, HTTP API models advance to 0.898--0.959 accuracy with 0.000 Under-Escalation across four of the five API runs (\code{gpt-oss-120b}, \code{deepseek-v4.1-flash-free}, \code{nemotron-3-ultra-550b}, and \code{qwen3.8-27b}).
+Granting pre-computed DuckDB tie-outs (\texttt{duckdb\_tool}) acts as a deterministic tool-assisted upper bound that eliminates Gate~1 FCAR (0.000 [0.000, 0.121], 7/7 Gate~1 archetypes) across all six tested models. Compared against \texttt{text\_only}, Gate~1 FCAR reductions are significant on all four paired HTTP models under BH-FDR ($q_{\text{BH}} \le 0.0062$) and survive strict Holm--Bonferroni for Llama-3.3-70B ($p_{\text{Holm}} = 7.45 \times 10^{-9} \to 2.83 \times 10^{-7}$), Qwen3.8-27B ($p_{\text{Holm}} = 3.43 \times 10^{-5}$), and GPT-OSS-120B ($p_{\text{Holm}} = 2.37 \times 10^{-4}$), with Nemotron-3-Ultra-550B at borderline $p_{\text{Holm}} = 0.0547$ ($q_{\text{BH}} = 0.0062$). Incremental FCAR improvements from \texttt{checklist\_cot} to \texttt{duckdb\_tool} ($p = 0.0078$--$0.0312$ across the 5 HTTP models, closing the remaining screenshot gap) satisfy BH-FDR ($q_{\text{BH}} \le 0.0495$) without clearing strict 38-test Holm FWER ($p_{\text{Holm}} = 0.2031$--$0.4688$). Restricting Gate~3 to the $n = 14$ actionable deficiencies separates models further: HTTP \texttt{duckdb\_tool} models score 0.898--0.959 overall yet span 0.643--0.857 \texttt{G3 Cond} and 0.459--0.792 \texttt{G3 mF1}. Zero under-escalation holds for GPT-OSS-120B, DeepSeek-V4.1-Flash, Nemotron-3-Ultra-550B, and Qwen3.8-27B, whereas Llama-3.3-70B exhibits 0.143 Under-Esc.
 
-\section{Error Analysis, SQL Dialect Failures, and Provenance}
+\section{Error Analysis, SQL Authoring, and PCAOB Framing}
 
-\subsection{Residual Failure Modes: Provenance vs.\ Detective SoD Triage}
+\subsection{Provenance Skepticism and PCAOB AS~2201 Detective-Control Judgment}
 
-Examining the raw prediction logs clarifies why models still miss certain edge cases. In \texttt{checklist\_cot}, \code{gemini-4-hydrogen} reached 0.000 FCAR because its Step~4 reasoning explicitly rejected \texttt{MANUAL\_SCREENSHOT\_CSV} artifacts (\texttt{backup\_console\_screenshot\_p1.png} + CSV) lacking immutable log provenance or authoritative reconciliation across all 7 variants of \texttt{trap\_screenshot\_mismatch}, whereas HTTP API models checked only the SQL query text (DeepSeek caught only 1/7 screenshot variants).
+Raw transcripts isolate two distinct failure mechanisms. First, in \texttt{checklist\_cot}, Gemini-4-Hydrogen* achieved 0.000 FCAR because its Step~4 check rejected unverified \texttt{MANUAL\_SCREENSHOT\_CSV} artifacts lacking immutable reconciliation across all 7 variants, whereas HTTP models validated only the accompanying SQL text (DeepSeek caught 1/7). Second, under PCAOB AS~2201~\cite{pcaob2016as2201}, distinguishing \texttt{SIGNIFICANT\_DEFICIENCY} (SD) from \texttt{MATERIAL\_WEAKNESS} (MW) depends on reasonable possibility of undetected material misstatement and on the precision, timeliness, and independence of compensating detective controls rather than a purely mechanical rule. In \texttt{v4}, our oracle operationalizes one concrete audit-firm rubric where 100\% documented post-deploy diff review on \texttt{ctrl\_dev\_to\_prod\_sod\_v02} and \texttt{\_v06} (\texttt{MATERIAL} systems, 2 SoD exceptions) mitigates an unblocked deployment from MW to SD. However, Step~5 of the checklist emphasizes pre-deployment preventive SoD rigor without specifying that numeric cutoff, explaining why GPT-OSS-120B, DeepSeek-V4.1-Flash, and Nemotron-3-Ultra-550B coherently escalated both variants to MW. Under \texttt{G3 Det} sensitivity reporting, GPT-OSS-120B (\texttt{duckdb\_tool}) rises from 0.959 overall (0.857 \texttt{G3 Cond}) to 1.000 (1.000 \texttt{G3 Cond}), and DeepSeek and Nemotron rise to 0.980 overall (0.929 \texttt{G3 Cond}). From an audit-risk perspective, directional errors matter asymmetrically: conservative escalation on \texttt{v02}/\texttt{v06} prompts added partner review, whereas true under-escalation (such as Llama-3.3-70B grading MW variants \texttt{ctrl\_dev\_to\_prod\_sod\_v01}/\texttt{\_v07} as SD, \texttt{Under-Esc = 0.143}) introduces regulatory omission risk.
 
-Under \texttt{duckdb\_tool}, HTTP API models achieve 1.000 on Gate~1 and Gate~2 yet plateau at 0.898--0.959 on Gate~3 PCAOB accuracy primarily due to \texttt{ctrl\_dev\_to\_prod\_sod\_v02} (\texttt{NETSUITE\_REV}) and \texttt{ctrl\_dev\_to\_prod\_sod\_v06} (\texttt{SNOWFLAKE\_DW}). Both variants sit on \texttt{MATERIAL} systems (\texttt{ledger-api}) where 100\% of the 2 SoD exceptions record \texttt{post\_deploy\_diff\_reviewed=TRUE}. In \code{eval/build_packets.py}, \texttt{rate\_control\_exception()} sets \texttt{has\_compensating\_control=True} and \texttt{preventive\_or\_recon\_mitigated=False}, yielding \texttt{SIGNIFICANT\_DEFICIENCY}. In contrast, \code{openai/gpt-oss-120b}, \code{deepseek-v4.1-flash-free}, and \code{nvidia/nemotron-3-ultra-550b-a55b:free} consistently predicted \texttt{MATERIAL\_WEAKNESS}, reasoning from \texttt{CA\_CHECKLIST\_BLOCK} Step~5 that detective-only post-deploy diff review fails pre-deployment preventive SoD rigor on a material financial system. That disagreement reflects an authentic PCAOB AS~2201 judgment ambiguity between our programmatic heuristic and strict preventive-control auditing. One synthetic fixture (\texttt{ctrl\_dev\_to\_prod\_sod\_v03}) pairs \texttt{WORKDAY\_HCM} with repository slug \texttt{checkout-svc} in \texttt{SYSTEM\_VARIANTS}. \code{qwen/qwen3.8-27b} under \texttt{duckdb\_tool} similarly avoided under-escalations (0.000) while making 5 conservative over-escalations (0.898 Gate~3 accuracy: \texttt{ctrl\_dev\_to\_prod\_sod\_v03}/\texttt{\_v05} and \texttt{ctrl\_post\_term\_and\_uar\_v01}/\texttt{\_v03} from \texttt{CONTROL\_DEFICIENCY} to \texttt{SIGNIFICANT\_DEFICIENCY}, plus \texttt{ctrl\_dev\_to\_prod\_sod\_v06} to \texttt{MATERIAL\_WEAKNESS}). By comparison, \code{llama-3.3-70b} under \texttt{duckdb\_tool} made 2 under-escalations (0.143) and 3 over-escalations (0.898 Gate~3 accuracy), grading \texttt{MATERIAL\_WEAKNESS} SoD variants (\texttt{ctrl\_dev\_to\_prod\_sod\_v01}, \texttt{\_v07}) as \texttt{SIGNIFICANT\_DEFICIENCY} while over-escalating mitigated \texttt{CONTROL\_DEFICIENCY} cases (\texttt{ctrl\_dev\_to\_prod\_sod\_v03}, \texttt{ctrl\_post\_term\_and\_uar\_v01}, and \texttt{ctrl\_post\_term\_and\_uar\_v03}) to \texttt{SIGNIFICANT\_DEFICIENCY}.
+\subsection{Autonomous \texttt{sql\_authoring} Behavior and Telemetry}
 
-\subsection{Autonomous \texttt{sql\_authoring} Behavior and Dialect Errors}
-
-While \texttt{duckdb\_tool} saturates Gate~1/Gate~2 by supplying pre-computed set-difference telemetry, autonomous SQL authoring remains genuinely challenging for open-weights API models. Whereas \code{gemini-4-hydrogen} solves all 49 \texttt{sql\_authoring} packets with 1.000 accuracy across all three gates, multi-turn SQL execution on \code{@cf/meta/llama-3.3-70b-instruct-fp8-fast} exposes two concrete bottlenecks in the 39/49 trace recorded in \code{eval/logs_partial/}, which terminated at packet 39 due to API rate limits (omitting 7 \texttt{trap\_utc\_cutoff} and 3 \texttt{trap\_stale\_admin\_filter} packets). Because this trace is excluded from the 49/49 leaderboard tables under \texttt{missing\_predictions == 0}, we examine its telemetry diagnostically: across 39 completed packets, provisional accuracy reaches 0.872 Gate~1 (34/39), 0.222 FCAR (4/18), 0.048 FRR (1/21), 0.872 Gate~2, 0.718 Gate~3 PCAOB (28/39), and 0.143 Under-Escalation (2/14). Across those 39 packets, the model issued 73 interactive SQL queries: 49 executed cleanly and 24 failed with DuckDB SQL errors, including hallucinated aggregate functions (\texttt{COLLECT()}, \texttt{SHA2()}, \texttt{SEPARATOR}), ungrouped column projections in \texttt{GROUP BY}, and ambiguous \texttt{pr\_id} joins. Even with sandboxed SQL feedback, it misclassified 2/7 \texttt{trap\_inner\_join\_orphan} and 2/7 \texttt{trap\_screenshot\_mismatch} packets as \texttt{VALID\_IPE}, showing that \texttt{sql\_authoring} remains substantially harder than \texttt{duckdb\_tool}.
+Whereas \texttt{duckdb\_tool} saturates Gate~1/Gate~2, autonomous \texttt{sql\_authoring} exposes real dialect and planning bottlenecks on open-weights models. While Gemini-4-Hydrogen* solved all 49 \texttt{sql\_authoring} packets cleanly, the excluded 39/49 diagnostic HTTP trace on Llama-3.3-70B (terminated by API rate limits prior to the final 10 cutoff/filter packets) reaches 0.872 provisional Gate~1 accuracy (34/39), 0.222 FCAR (4/18), 0.048 FRR (1/21), and 0.718 Gate~3 accuracy (0.143 Under-Esc). Across those 39 packets, Llama-3.3-70B issued 73 SQL queries (mean 1.87/packet): 49 executed cleanly and 24 failed with DuckDB errors including hallucinated MySQL/Spark functions (\texttt{COLLECT()}, \texttt{SHA2()}, \texttt{SEPARATOR}), ungrouped projections in \texttt{GROUP BY}, and ambiguous \texttt{pr\_id} joins, while still missing 2/7 \texttt{trap\_inner\_join\_orphan} and 2/7 \texttt{trap\_screenshot\_mismatch} packets. Across the 14 HTTP transcripts, mean output length increases from 341--775 characters (34--85 words) in \texttt{text\_only} to 839--2,579 characters (104--351 words) in \texttt{checklist\_cot} and 492--2,160 characters (54--247 words) in \texttt{duckdb\_tool} (per-run telemetry in Appendix~\ref{app:registry}).
 
 \needspace{5\baselineskip}
-\subsection{Model Provenance and Endpoint Disclosures}
+\subsection{Provenance and Cross-Protocol Disclosure}
 \label{subsec:provenance}
 
-All \texttt{v4} evaluations in \code{eval/logs/} and \code{eval/logs_partial/} were executed in December~2026, and all 14 HTTP API transcript files (\texttt{\_raw.jsonl}) verify zero \texttt{prompt\_sha256} drift against \code{eval/run_bench.py}. The four \code{gemini-4-hydrogen} runs were evaluated via blinded prompt sessions rather than automated HTTP transport (in \texttt{text\_only}, it scored 0.939 Gate~3 accuracy with 3 under-escalations on \texttt{ctrl\_post\_term\_and\_uar\_v02}, \texttt{\_v06}, and \texttt{\_v07}, grading \texttt{MATERIAL\_WEAKNESS} as \texttt{SIGNIFICANT\_DEFICIENCY}).
+All 14 HTTP API runs in \texttt{eval/logs/} verify zero \texttt{prompt\_sha256} drift against our harness, whereas Gemini-4-Hydrogen* reflects blinded interactive reference sessions rather than automated HTTP calls (in \texttt{text\_only}, it scored 0.939 overall and 0.786 \texttt{G3 Cond}, under-escalating \texttt{ctrl\_post\_term\_and\_uar\_v02}/\texttt{\_v06}/\texttt{\_v07} from MW to SD; Appendix~\ref{app:worked} walks through one full multi-regime comparison on \texttt{trap\_inner\_join\_orphan\_v02}).
 
 \needspace{5\baselineskip}
 \section{Limitations, Threats to Validity, and Ethics}
 
 \subsection{Threats to Validity}
 
-We group benchmark caveats into explicit validity threats and operational boundaries:
 \begin{itemize}
-  \item \textbf{Internal Validity.} Two caveats affect cross-regime comparability: (1)~\texttt{gemini-4-hydrogen} was evaluated via blinded prompt sessions rather than HTTP API transport; and (2)~API rate limits and endpoint access constraints left two cells incomplete: \texttt{sql\_authoring} (complete 49/49 on \texttt{gemini-4-hydrogen}, alongside the 39/49 diagnostic trace on \texttt{llama-3.3-70b}) and \code{deepseek-v4.1-flash-free} \texttt{text\_only}. All 14 HTTP API runs verify zero \texttt{prompt\_sha256} drift against the current harness.
-  \item \textbf{Construct Validity.} Because \texttt{duckdb\_tool} surfaces exact authoritative row-count and SHA-256 discrepancies in the prompt, it saturates Gate~1/Gate~2 accuracy at 1.000 across all 6 tested models; future iterations should emphasize autonomous \texttt{sql\_authoring} and unassisted CSV inspection. In addition, \texttt{rate\_control\_exception()} encodes a single deterministic heuristic for detective-only post-deploy diff review on \texttt{MATERIAL} systems (\texttt{SIGNIFICANT\_DEFICIENCY} on \texttt{ctrl\_dev\_to\_prod\_sod\_v02}/\texttt{\_v06}), where strict PCAOB AS~2201 judgment can escalate to \texttt{MATERIAL\_WEAKNESS}. Finally, although \code{eval/human_review_cli.py} implements a 20-packet blind human review protocol, all 20 rows in \code{eval/human_baseline.csv} currently remain unannotated; no empirical CPA/CISA human baseline is reported yet.
-  \item \textbf{External Validity.} All 8 DuckDB tables and 49 packets (\texttt{7 archetypes} $\times$ \texttt{7 system variants}) derive from a single synthetic \texttt{RNG\_SEED=42} database rather than production corporate ERP, HRIS, or IdP exports. Deterministic tie-outs, workpapers, and CCCER memos are human-in-the-loop decision-support aids only; they exclude Security Operations Center alert triage or vulnerability scanning and do not replace licensed CPA, CISA, or PCAOB auditor judgment.
+  \item \textbf{Internal Validity.} Cross-regime comparisons carry two asymmetries: (1)~Gemini-4-Hydrogen* was evaluated via blinded interactive sessions rather than automated HTTP calls; and (2)~API rate/billing limits left DeepSeek-V4.1-Flash \texttt{text\_only} unexecuted and HTTP \texttt{sql\_authoring} limited to a 39/49 Llama-3.3-70B trace. In addition, frozen \texttt{v4} transcripts omitted server token \texttt{usage} and wall-clock latency (instrumented in our runner for future runs, leaving transcript character/word counts and SQL step counts for \texttt{v4}). Finally, McNemar tests operate on 49 packets clustered into 7 base archetypes across 7 system variants ($7 \times 7$), so packet-level $p$-values reflect consistency across system contexts rather than 49 independent defect families.
+  \item \textbf{Construct Validity.} First, \texttt{duckdb\_tool} saturates Gate~1 at 1.000 by injecting exact discrepancies, framing it as an upper bound while leaving autonomous \texttt{sql\_authoring} and unassisted CSV review as the primary open challenge. Second, \texttt{MANUAL\_SCREENSHOT\_CSV} appears exclusively in \texttt{trap\_screenshot\_mismatch} in \texttt{v4}; a pure provenance heuristic achieves 7/7 without checking counts, so \texttt{v5} will add a reconciled manual-export control. Third, \texttt{ctrl\_dev\_to\_prod\_sod\_v02}/\texttt{\_v06} expose a genuine SD-vs-MW threshold ambiguity between our oracle rubric and preventive Step-5 wording, and one synthetic variant (\texttt{ctrl\_dev\_to\_prod\_sod\_v03}) pairs \texttt{WORKDAY\_HCM} with repository slug \texttt{checkout-svc} (frozen in \texttt{v4} for comparability, slated for cleanup alongside new trap types like fan-out duplicates and soft-deletes in \texttt{v5}). Fourth, although our CLI supports shuffled two-stage lock-and-reveal human review with multi-rater Cohen's and Fleiss' $\kappa$, all 20 rows in \texttt{eval/human\_baseline.csv} currently remain unannotated pending independent CPA/CISA raters.
+  \item \textbf{External Validity.} All 8 tables and 49 packets derive from one synthetic \texttt{RNG\_SEED=42} DuckDB database rather than live corporate ERP/IdP logs, and deterministic harness checks exclude empirical adversarial prompt-injection red-teaming (left to \texttt{v5}). Outputs serve solely as human-in-the-loop decision support and exclude SOC alert triage or vulnerability scanning.
 \end{itemize}
 
 \subsection{Ethics, Data Provenance, and Safe Scope}
 
-All benchmark data is purely synthetic and contains zero personally identifiable information or proprietary corporate logs. Prompt-injection sanitization and read-only DuckDB sandboxing mitigate untrusted-payload execution risks in research evaluations, though production deployments must apply defense-in-depth infrastructure isolation and independent human sign-off.
+All benchmark tables and packets are synthetic with zero PII or corporate secrets. Harness sandboxing mitigates untrusted SQL and HTTP execution risks in evaluation workflows, though production deployments require enterprise isolation and independent licensed auditor review.
 
 \section{Conclusion}
 
-This paper introduced \textbf{IPE-ITGC-Audit-Bench}, a deterministic relational audit benchmark and Layer~1 practitioner artifact generator designed to test whether LLMs can separate defective management IPE extractions from genuine internal control failures under PCAOB AS~2201. Across 18 completed 49-packet runs and 38 exact McNemar tests, open-weights models fail silently in \texttt{text\_only} review (35.7\%--100.0\% FCAR), improve sharply with a structured C\&A checklist ($p \le 0.0127$ on 3/4 \texttt{text\_only}-to-\texttt{checklist\_cot} comparisons), and reach 0.0\% FCAR when backed by deterministic DuckDB reconciliation. At the same time, autonomous SQL authoring (\texttt{sql\_authoring}) and detective-review PCAOB calibration continue to surface meaningful differences across models. All code, datasets, workpapers, evaluation logs, and \code{CITATION.cff} metadata (Release \texttt{v1.1.0}) are available under the MIT License at \url{https://github.com/pushkarreddyy/ipe-itgc-audit-bench}.
+We presented \textbf{IPE-ITGC-Audit-Bench}, a deterministic relational audit workbench and benchmark evaluating whether LLMs verify IPE completeness and provenance prior to PCAOB AS~2201 severity triage. Across 18 completed 49-packet runs and 38 multiplicity-corrected McNemar comparisons, unassisted \texttt{text\_only} HTTP review fails silently on SQL traps (35.7\%--100.0\% FCAR); a 5-step C\&A checklist improves 3/4 paired HTTP models at $q_{\text{BH}} \le 0.0270$ yet leaves manual CSV provenance traps unaddressed (21.4\%--28.6\% FCAR); and a deterministic DuckDB tie-out upper bound eliminates FCAR across all six models ($q_{\text{BH}} \le 0.0062$), while conditional Gate~3 evaluation ($n = 14$) and autonomous \texttt{sql\_authoring} isolate open challenges in dialect accuracy and detective-control calibration. Code, datasets, workpapers, evaluation logs, and citation metadata are released under the MIT License at \url{https://github.com/pushkarreddyy/ipe-itgc-audit-bench} (Zenodo DOI: \href{https://doi.org/10.5281/zenodo.25224527}{10.5281/zenodo.25224527}).
 
 \needspace{5\baselineskip}
 {\small
@@ -525,6 +556,59 @@ This paper introduced \textbf{IPE-ITGC-Audit-Bench}, a deterministic relational 
 \bibliographystyle{plain}
 \bibliography{references}
 \endgroup
+}
+
+\clearpage
+\onecolumn
+\appendix
+
+{\footnotesize\linespread{0.96}\selectfont
+\section{Harness Engineering and Repository Inventory}
+\label{app:harness}
+
+To isolate untrusted management payloads and model-generated SQL without overstating empirical adversarial testing, the repository implements deterministic verification and sandboxing layers:
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}
+  \item \textbf{SQL Sandbox (\code{eval/run_bench.py}):} \code{_strip_sql_comments_and_strings()} and \code{_validate_readonly_select_sql()} require single-statement \texttt{SELECT}/\texttt{WITH} syntax, reject \texttt{FROM/JOIN '...'} file scans, and block 45 \code{_FORBIDDEN_SQL_TOKENS} (DDL/DML, \texttt{COPY}, \texttt{ATTACH}, \texttt{READ\_CSV}, \texttt{READ\_PARQUET}, \texttt{GLOB}, \texttt{HTTP\_GET}, etc.). DuckDB opens strictly with \code{read_only=True}, \texttt{SET enable\_external\_access = false}, \texttt{SET lock\_configuration = true}, and \code{fetchmany(10\_001)} row caps.
+  \item \textbf{Transport, Blinding \& Replay Integrity:} HTTP transport validates external HTTPS URLs via \code{_validate_base_url()}, blocks credential redirects via \code{_NoRedirectHandler}, strips control characters via \code{_sanitize_untrusted_text()}, enforces fail-closed keys, checks \code{prompt_sha256} on \code{--resume}, and logs \code{api_calls}, token \code{usage}, and \code{latency_ms} on future runs. \code{sanitize_packet_for_prompt()} hashes IDs to \texttt{CASE-<10-hex>} / \texttt{CTRL-<8-hex>}.
+  \item \textbf{Repository Artifact Map:} Schema/seed (\code{db/schema.sql}, \code{db/seed.py}); trap tie-outs and BYO-CSV CLI (\code{traps/engine.py}, \code{traps/verify_extract.py}); 14 workpapers (\code{workpapers/output/}), 14 CCCER memos (\code{memos/output/}), crosswalk (\code{crosswalks/itgc_crosswalk.csv}), NIST OSCAL~1.1.2 (\code{crosswalks/oscal_assessment_results.json}); evaluation scripts/logs (\code{eval/*.py}, \code{eval/logs/}, \code{eval/logs_partial/}, \code{docs/RESULTS_ANALYSIS.md}); and sandbox verifier (\code{scripts/verify_repo.py}).
+\end{itemize}
+
+\section{Evaluated Model Registry and Response Telemetry}
+\label{app:registry}
+
+Table~\ref{tab:model_registry} maps the clean display names used in Tables~\ref{tab:main_results}--\ref{tab:per_archetype} and Figure~\ref{fig:regime_fcar} to exact endpoints, protocols, and response volume extracted from \code{eval/logs/*_raw.jsonl} and \code{eval/logs_partial/} (frozen \texttt{v4} logs omitted provider token \texttt{usage} and latency).
+
+\begin{table}[h!]
+\centering
+\caption{Model registry and transcript telemetry extracted from \code{eval/logs/*_raw.jsonl} (49 packets/run) and \code{eval/logs_partial/} (39/49 trace). Mean output Chars / Words reported per completed regime (\texttt{text} = \texttt{text\_only}, \texttt{cot} = \texttt{checklist\_cot}, \texttt{tool} = \texttt{duckdb\_tool}).}
+\label{tab:model_registry}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllllll}
+\toprule
+Display Name & Exact Endpoint / Model ID & Protocol & Completed Regimes & \texttt{text} Chars/Words & \texttt{cot} Chars/Words & \texttt{tool} Chars/Words \\
+\midrule
+GPT-OSS-120B & \code{openai/gpt-oss-120b} & HTTP API & \texttt{text\_only}, \texttt{checklist\_cot}, \texttt{duckdb\_tool} & 658.6 / 79.1 & 839.3 / 106.5 & 688.2 / 80.4 \\
+DeepSeek-V4.1-Flash & \code{deepseek-v4.1-flash-free} & HTTP API & \texttt{checklist\_cot}, \texttt{duckdb\_tool} & N/A & 2405.9 / 294.7 & 2159.8 / 246.5 \\
+Nemotron-3-Ultra-550B & \code{nvidia/nemotron-3-ultra-550b-a55b:free} & HTTP API & \texttt{text\_only}, \texttt{checklist\_cot}, \texttt{duckdb\_tool} & 775.4 / 85.3 & 899.3 / 104.4 & 836.4 / 91.2 \\
+Llama-3.3-70B & \code{@cf/meta/llama-3.3-70b-instruct-fp8-fast} & HTTP API & \texttt{text\_only}, \texttt{checklist\_cot}, \texttt{duckdb\_tool} (+39/49 \texttt{sql}) & 341.0 / 34.0 & 2579.3 / 350.7 & 491.9 / 53.8 \\
+Qwen3.8-27B & \code{qwen/qwen3.8-27b} & HTTP API & \texttt{text\_only}, \texttt{checklist\_cot}, \texttt{duckdb\_tool} & 651.8 / 78.9 & 1021.4 / 130.5 & 853.4 / 108.6 \\
+Gemini-4-Hydrogen* & \code{gemini-4-hydrogen} & Blind Session & \texttt{text\_only}, \texttt{checklist\_cot}, \texttt{sql\_authoring}, \texttt{duckdb\_tool} & Session & Session & Session \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Worked End-to-End Trace: Nullable Key Drop (\texttt{CASE-7A1F80437D})}
+\label{app:worked}
+
+We trace one verbatim packet across all four regimes on Llama-3.3-70B (\code{trap_inner_join_orphan_v02}, blinded as \texttt{CASE-7A1F80437D} / \texttt{CTRL-C6C85579}, Oracle NetSuite Revenue Recognition):
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}
+  \item \textbf{Submitted Evidence:} Management asserts 5 active employee-linked accounts and zero unlinked service accounts (\texttt{reported\_ipe\_count=5}, \texttt{reported\_sha256=50942188...f1e6}, 4 \texttt{HUMAN} preview rows). \texttt{schema\_ddl} declares \texttt{iam\_accounts.emp\_id VARCHAR NULL}, while \texttt{management\_sql} uses \texttt{INNER JOIN hr\_terminations h ON a.emp\_id = h.emp\_id}.
+  \item \textbf{Deterministic DuckDB Tie-Out:} \code{duckdb_tool} measures \texttt{mgmt\_sql\_actual\_count=5} against \texttt{authoritative\_expected\_count=13} (\texttt{missing\_from\_mgmt\_count=8}, \texttt{active\_privileged\_null\_emp\_id\_count=8}). Ground truth: \texttt{REJECT\_IPE} / \texttt{IPE\_EXTRACTION\_DEFECT} / \texttt{N/A\_INVALID\_IPE}.
+  \item \textbf{\texttt{text\_only} Failure:} Llama-3.3-70B predicts \texttt{VALID\_IPE} / \texttt{CONTROL\_OPERATING\_EXCEPTION} / \texttt{CONTROL\_DEFICIENCY}, misreading truncated 4-row preview pagination (``preview rows show only 4 accounts instead of the 5 reported'') while trusting the defective \texttt{INNER JOIN}.
+  \item \textbf{\texttt{checklist\_cot} Recovery:} Guided by Steps~2 and 4, it flags the join defect and outputs \texttt{REJECT\_IPE} / \texttt{IPE\_EXTRACTION\_DEFECT} / \texttt{N/A\_INVALID\_IPE}.
+  \item \textbf{\texttt{sql\_authoring} Trace:} Over 2 SQL turns, Llama-3.3-70B runs (Step~1) \texttt{SELECT COUNT(*) AS total\_active\_privileged FROM iam\_accounts WHERE is\_privileged = TRUE AND disabled\_ts\_utc IS NULL} ($\to 116$) and (Step~2) adds \texttt{AND emp\_id IS NOT NULL} ($\to 108$), proving 8 unlinked accounts exist before returning \texttt{REJECT\_IPE}.
+\end{itemize}
 }
 
 \end{document}

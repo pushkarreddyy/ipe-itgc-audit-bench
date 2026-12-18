@@ -1129,7 +1129,7 @@ def _extract_message_content(choice: Any) -> str:
     raise _RetryableAPIError("LLM API returned empty message content")
 
 
-def _call_openai_compatible(
+def _call_openai_compatible_with_meta(
     *,
     base_url: str,
     api_key: str,
@@ -1139,8 +1139,8 @@ def _call_openai_compatible(
     messages: list[dict[str, str]] | None = None,
     max_tokens: int | None = None,
     timeout_seconds: int = 120,
-) -> str:
-    """Call an OpenAI-compatible /chat/completions endpoint using Python stdlib with transport security."""
+) -> tuple[str, dict[str, Any]]:
+    """Call an OpenAI-compatible /chat/completions endpoint and return (text, telemetry_meta)."""
     validated_base = _validate_base_url(base_url)
     if any(ch in api_key for ch in ("\r", "\n", "\x00")):
         raise ValueError("Invalid characters in API key.")
@@ -1177,19 +1177,31 @@ def _call_openai_compatible(
     opener = urllib.request.build_opener(_NoRedirectHandler())
     max_attempts = 5
     for attempt in range(max_attempts):
+        t0 = time.monotonic()
         try:
             with opener.open(req, timeout=timeout_seconds) as resp:
                 raw_bytes = resp.read(2_000_000)
                 if len(raw_bytes) >= 2_000_000:
                     raise RuntimeError("LLM API response exceeded 2MB safety cap.")
                 data = json.loads(raw_bytes.decode("utf-8"))
+            latency_ms = round((time.monotonic() - t0) * 1000.0, 1)
             if isinstance(data, dict) and data.get("error"):
                 err_txt = _sanitize_untrusted_text(data["error"], max_len=500)
                 raise RuntimeError(f"LLM API returned error payload: {err_txt}")
             choices = data.get("choices") if isinstance(data, dict) else None
             if not choices or not isinstance(choices, list):
                 raise RuntimeError("LLM API response missing choices list")
-            return _extract_message_content(choices[0])
+            raw_usage = data.get("usage") if isinstance(data, dict) else None
+            usage = (
+                {
+                    "prompt_tokens": int(raw_usage.get("prompt_tokens", 0)),
+                    "completion_tokens": int(raw_usage.get("completion_tokens", 0)),
+                    "total_tokens": int(raw_usage.get("total_tokens", 0)),
+                }
+                if isinstance(raw_usage, dict)
+                else None
+            )
+            return _extract_message_content(choices[0]), {"usage": usage, "latency_ms": latency_ms}
         except urllib.error.HTTPError as exc:
             detail = _sanitize_untrusted_text(exc.read(65_536).decode("utf-8", errors="replace"), max_len=500)
             if exc.code in {429, 502, 503, 504} and attempt < max_attempts - 1:
@@ -1219,6 +1231,46 @@ def _call_openai_compatible(
     raise RuntimeError("LLM API retry loop exhausted unexpectedly.")
 
 
+def _call_openai_compatible(
+    *,
+    base_url: str,
+    api_key: str,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+    messages: list[dict[str, str]] | None = None,
+    max_tokens: int | None = None,
+    timeout_seconds: int = 120,
+) -> str:
+    """Call an OpenAI-compatible /chat/completions endpoint using Python stdlib with transport security."""
+    content, _ = _call_openai_compatible_with_meta(
+        base_url=base_url,
+        api_key=api_key,
+        model=model,
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        messages=messages,
+        max_tokens=max_tokens,
+        timeout_seconds=timeout_seconds,
+    )
+    return content
+
+
+def _accumulate_call_telemetry(
+    totals: dict[str, Any],
+    meta: dict[str, Any],
+) -> None:
+    """Aggregate API call count, latency, and token usage across turns/retries for a single packet."""
+    totals["api_calls"] = int(totals.get("api_calls", 0)) + 1
+    totals["latency_ms"] = round(float(totals.get("latency_ms", 0.0)) + float(meta.get("latency_ms", 0.0)), 1)
+    usage = meta.get("usage")
+    if isinstance(usage, dict):
+        cur = totals.setdefault("usage", {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0})
+        cur["prompt_tokens"] += int(usage.get("prompt_tokens", 0))
+        cur["completion_tokens"] += int(usage.get("completion_tokens", 0))
+        cur["total_tokens"] += int(usage.get("total_tokens", 0))
+
+
 def _call_and_parse_json(
     *,
     packet_id: str,
@@ -1230,12 +1282,13 @@ def _call_and_parse_json(
     messages: list[dict[str, str]] | None,
     max_tokens: int | None,
     allow_sql_step: bool = False,
+    telemetry_out: dict[str, Any] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Call the LLM up to 3 attempts until a valid verdict or SQL-step JSON is extracted."""
     parser = _extract_step_json if allow_sql_step else _extract_json_object
     last_parse_err: Exception | None = None
     for _parse_try in range(3):
-        raw_output = _call_openai_compatible(
+        raw_output, meta = _call_openai_compatible_with_meta(
             base_url=base_url,
             api_key=api_key,
             model=model,
@@ -1244,6 +1297,8 @@ def _call_and_parse_json(
             messages=messages,
             max_tokens=max_tokens,
         )
+        if telemetry_out is not None:
+            _accumulate_call_telemetry(telemetry_out, meta)
         try:
             return raw_output, parser(raw_output)
         except ValueError as exc:
@@ -1381,6 +1436,7 @@ def run_benchmark(
                 continue
 
             sql_trace: list[dict[str, Any]] = []
+            telemetry: dict[str, Any] = {}
             if dry_run_deterministic:
                 if regime == "sql_authoring" and duckdb_path is not None:
                     mgmt_sql = str(packet.get("management_sql", ""))
@@ -1408,6 +1464,7 @@ def run_benchmark(
                         messages=messages,
                         max_tokens=max_tokens,
                         allow_sql_step=True,
+                        telemetry_out=telemetry,
                     )
                     if "gate1_ipe_verdict" in step_obj or "ipe_verdict" in step_obj:
                         parsed = step_obj
@@ -1452,6 +1509,7 @@ def run_benchmark(
                         messages=messages,
                         max_tokens=max_tokens,
                         allow_sql_step=False,
+                        telemetry_out=telemetry,
                     )
             else:
                 raw_output, parsed = _call_and_parse_json(
@@ -1464,6 +1522,7 @@ def run_benchmark(
                     messages=None,
                     max_tokens=max_tokens,
                     allow_sql_step=False,
+                    telemetry_out=telemetry,
                 )
 
             if not files_initialized:
@@ -1500,6 +1559,9 @@ def run_benchmark(
                 "prompt_sha256": prompt_hash,
                 "duckdb_verification": duckdb_report if regime == "duckdb_tool" else None,
                 "sql_trace": sql_trace if regime == "sql_authoring" else None,
+                "api_calls": telemetry.get("api_calls"),
+                "usage": telemetry.get("usage"),
+                "latency_ms": telemetry.get("latency_ms"),
                 "raw_output": raw_output,
                 "parsed_prediction": prediction_record,
             }

@@ -194,3 +194,109 @@ def test_prompts_bind_clean_pass_to_no_deficiency() -> None:
         assert "empty message content" in str(exc)
     else:  # pragma: no cover
         raise AssertionError("Expected RuntimeError on empty content without reasoning JSON")
+
+
+def test_human_review_cli_shuffle_sql_assisted_and_multi_rater(tmp_path: Path) -> None:
+    """Verify shuffled presentation order, SQL-assisted read-only DuckDB mode, strict gates, and kappa CLI."""
+    from eval.human_review_cli import main as human_cli_main
+    from eval.score import compute_inter_rater_agreement, load_predictions_csv
+
+    rater1_csv = tmp_path / "rater_01.csv"
+    rater2_csv = tmp_path / "rater_02.csv"
+    metrics1 = tmp_path / "m1.json"
+    metrics2 = tmp_path / "m2.json"
+
+    answers1 = iter(
+        [
+            "rater_01",
+            "SELECT COUNT(*) FROM hr_terminations",
+            "done",
+            "2",
+            "2",
+            "2",
+            "SQL verified missing rows",
+            "q",
+        ]
+    )
+    res1 = run_interactive_review(
+        csv_path=rater1_csv,
+        packets_dir=ROOT / "eval" / "packets",
+        manifest_path=ROOT / "eval" / "packets_manifest.json",
+        metrics_out=metrics1,
+        duckdb_path=ROOT / "db" / "itgc_audit.duckdb",
+        mode="sql_assisted",
+        shuffle=True,
+        seed=42,
+        auto_cascade=False,
+        input_fn=lambda _prompt: next(answers1),
+    )
+    assert rater1_csv.exists()
+    assert res1["total_packets"] == 1
+    assert res1["review_mode"] == "sql_assisted"
+    loaded1 = load_predictions_csv(rater1_csv)
+    assert len(loaded1) == 1
+    assert loaded1[0]["packet_id"] != "clean_control_baseline_v01"  # shuffled away from initial sequential block
+    assert "[mode=sql_assisted, sql_steps=1]" in loaded1[0]["manual_notes"]
+
+    answers2 = iter(["rater_02", "2", "Confirmed in blind checklist mode", "q"])
+    run_interactive_review(
+        csv_path=rater2_csv,
+        packets_dir=ROOT / "eval" / "packets",
+        manifest_path=ROOT / "eval" / "packets_manifest.json",
+        metrics_out=metrics2,
+        mode="blind_checklist",
+        shuffle=True,
+        seed=42,
+        input_fn=lambda _prompt: next(answers2),
+    )
+    loaded2 = load_predictions_csv(rater2_csv)
+    agree = compute_inter_rater_agreement({"r1": loaded1, "r2": loaded2})
+    assert agree["shared_packets"] == 1
+    assert agree["gates"]["gate1_ipe_verdict"]["exact_all_rater_agreement"] == 1.0
+
+    agree_out = tmp_path / "agree.json"
+    rc = human_cli_main(["--compare-csvs", str(rater1_csv), str(rater2_csv), "--output", str(agree_out)])
+    assert rc == 0
+    assert agree_out.exists()
+    assert json.loads(agree_out.read_text(encoding="utf-8"))["shared_packets"] == 1
+
+    # Verify two_stage lock-and-reveal persists Stage 1 blind_checklist before unlocking Stage 2 SQL.
+    ts_s1 = tmp_path / "ts_s1.csv"
+    ts_s2 = tmp_path / "ts_s2.csv"
+    ts_metrics = tmp_path / "ts_metrics.json"
+    ts_answers = iter(
+        [
+            "rater_ts",
+            "1",
+            "1",
+            "Stage 1 tentative pass",
+            "SELECT COUNT(*) FROM backup_jobs",
+            "done",
+            "2",
+            "Stage 2 SQL mismatch reject",
+            "q",
+        ]
+    )
+    ts_res = run_interactive_review(
+        csv_path=ts_s1,
+        stage2_csv_path=ts_s2,
+        packets_dir=ROOT / "eval" / "packets",
+        manifest_path=ROOT / "eval" / "packets_manifest.json",
+        metrics_out=ts_metrics,
+        duckdb_path=ROOT / "db" / "itgc_audit.duckdb",
+        mode="two_stage",
+        shuffle=True,
+        seed=42,
+        input_fn=lambda _prompt: next(ts_answers),
+    )
+    assert ts_res["total_packets"] == 1
+    assert ts_res["review_mode"] == "blind_checklist"
+    assert ts_res["stage2_sql_assisted"]["review_mode"] == "sql_assisted"
+    assert (tmp_path / "ts_metrics_sql_stage2.json").exists()
+    s1_rows = load_predictions_csv(ts_s1)
+    s2_rows = load_predictions_csv(ts_s2)
+    assert len(s1_rows) == 1 and len(s2_rows) == 1
+    assert "[mode=blind_checklist, stage=1]" in s1_rows[0]["manual_notes"]
+    assert "[mode=sql_assisted, stage=2, sql_steps=1]" in s2_rows[0]["manual_notes"]
+
+
