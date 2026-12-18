@@ -171,6 +171,7 @@ Archetype ID & Control ID & Auth / Mgmt & Missing & Exc. & Gate~1 & Gate~2 & Gat
   \node[exc, right=1.8cm of g2] (opexc) {\textbf{\texttt{CONTROL\_OPERATING\_EXCEPTION}}\\ \textbf{Gate 3: Compensating Control Check}\\ + PCAOB AS~2201 (\texttt{CD} / \texttt{SD} / \texttt{MW})\\ 3LoD Remediation \& Re-Test};
   \node[artifact, below=1.05cm of g2] (layer1) {\textbf{Layer 1 Practitioner Outputs:} 7 Audit Workpapers \& 7 GAO Yellow Book CCCER Memos (\texttt{.md}/\texttt{.json}, 3LoD)\\ \texttt{AICPA SOC 2} / ISO~27001 / NIST~800-53 Crosswalk (\texttt{itgc\_crosswalk.csv}) \quad|\quad NIST OSCAL~1.1.2 (\texttt{assessment-results})};
   \path (opexc.east) ++(1.15cm,0) coordinate (rightlane);
+  \path ([yshift=0.45cm]layer1.north) coordinate (bus);
   \path (layer1.south) ++(0,-0.12cm) coordinate (bottompad);
 
   \draw[arr] (input) -- (g1);
@@ -179,9 +180,10 @@ Archetype ID & Control ID & Auth / Mgmt & Missing & Exc. & Gate~1 & Gate~2 & Gat
   \draw[arr] (val) -- (g2);
   \draw[arr] (g2) -- node[above, font=\scriptsize] {0 Exc.} (clean);
   \draw[arr] (g2) -- node[above, font=\scriptsize] {$>0$ Exc.} (opexc);
-  \draw[arr] (rej.east) -| (rightlane) |- ([yshift=0.45cm]layer1.north) -| ([xshift=4.2cm]layer1.north);
-  \draw[arr] (clean.south) |- ([yshift=0.45cm]layer1.north) -| ([xshift=-3.6cm]layer1.north);
-  \draw[arr] (opexc.south) |- ([yshift=0.45cm]layer1.north) -| ([xshift=1.4cm]layer1.north);
+  \draw[thick, draw=black!75] (clean.south) -- (clean.south |- bus) -- (rightlane |- bus);
+  \draw[thick, draw=black!75] (opexc.south) -- (opexc.south |- bus);
+  \draw[thick, draw=black!75] (rej.east) -| (rightlane) -- (rightlane |- bus);
+  \draw[arr] (bus) -- (layer1.north);
 \end{tikzpicture}%
 }
 \caption{Three-Gate IPE Verification and Control Evaluation Pipeline separating evidence reliability (Gate~1) from substantive control operating effectiveness (Gate~2) and PCAOB AS~2201 severity triage (Gate~3).}
@@ -508,7 +510,7 @@ Without structured C\&A prompts or database tools, automated HTTP models routine
 
 \subsection{Structured Checklists Cure Static SQL Traps, Not Unverified CSVs}
 
-Adding the 5-step C\&A checklist (\texttt{checklist\_cot}) yields large Gate~1 gains on three of the four HTTP models evaluated in both regimes (Table~\ref{tab:mcnemar}). Gate~1 FCAR drops by $-0.714$ on Llama-3.3-70B ($p = 1.91 \times 10^{-6}$, $p_{\text{Holm}} = 6.48 \times 10^{-5}$, $q_{\text{BH}} = 1.21 \times 10^{-5}$), $-0.500$ on Qwen3.8-27B ($p = 1.22 \times 10^{-4}$, $p_{\text{Holm}} = 0.0037$, $q_{\text{BH}} = 4.64 \times 10^{-4}$), and $-0.393$ on GPT-OSS-120B (raw $p = 0.0127$, $q_{\text{BH}} = 0.0270$, though non-significant under strict 38-test Holm $p_{\text{Holm}} = 0.2927$). Nemotron-3-Ultra-550B closes its \texttt{trap\_inner\_join\_orphan} gap (0.57 to 1.00; overall Gate~1 $5/7 \to 6/7$ full archetypes), yielding a smaller non-significant $-0.107$ FCAR shift ($p = 0.2500$, $b=3, c=0$). Across \texttt{trap\_utc\_cutoff} and \texttt{trap\_stale\_admin\_filter}, Llama-3.3-70B, GPT-OSS-120B, and Qwen3.8-27B jump from 0.00 to 1.00 Gate~1 accuracy. However, all five HTTP API models remain vulnerable to \texttt{trap\_screenshot\_mismatch} (0.00--0.14 Gate~1 accuracy; residual 0.214--0.286 FCAR) because embedding a syntactically valid reference SQL query alongside \texttt{MANUAL\_SCREENSHOT\_CSV} causes HTTP models to inspect SQL text rather than reject unverified manual CSV extracts.
+Adding the 5-step C\&A checklist (\texttt{checklist\_cot}) yields large Gate~1 gains on three of the four HTTP models evaluated in both regimes (Table~\ref{tab:mcnemar}). Gate~1 FCAR drops by $-0.714$ on Llama-3.3-70B ($p = 1.91 \times 10^{-6}$, $p_{\text{Holm}} = 6.48 \times 10^{-5}$, $q_{\text{BH}} = 1.21 \times 10^{-5}$), $-0.500$ on Qwen3.8-27B ($p = 1.22 \times 10^{-4}$, $p_{\text{Holm}} = 0.0037$, $q_{\text{BH}} = 4.64 \times 10^{-4}$), and $-0.393$ on GPT-OSS-120B (raw $p = 0.0127$, $q_{\text{BH}} = 0.0270$, though non-significant under strict 38-test Holm $p_{\text{Holm}} = 0.2927$). Nemotron-3-Ultra-550B closes its \texttt{trap\_inner\_join\_orphan} gap (0.57 to 1.00; overall Gate~1: $5/7 \to 6/7$ full archetypes), yielding a smaller non-significant $-0.107$ FCAR shift ($p = 0.2500$, $b=3, c=0$). Across \texttt{trap\_utc\_cutoff} and \texttt{trap\_stale\_admin\_filter}, Llama-3.3-70B, GPT-OSS-120B, and Qwen3.8-27B jump from 0.00 to 1.00 Gate~1 accuracy. However, all five HTTP API models remain vulnerable to \texttt{trap\_screenshot\_mismatch} (0.00--0.14 Gate~1 accuracy; residual 0.214--0.286 FCAR) because embedding a syntactically valid reference SQL query alongside \texttt{MANUAL\_SCREENSHOT\_CSV} causes HTTP models to inspect SQL text rather than reject unverified manual CSV extracts.
 
 \subsection{Tool-Assisted Gate~1/2 Upper Bound vs.\ Conditional Gate~3 Trade-Offs}
 \label{sec:g3_tradeoff}
@@ -575,7 +577,7 @@ We presented \textbf{IPE-ITGC-Audit-Bench}, a deterministic relational audit wor
 To isolate untrusted management payloads and model-generated SQL without overstating empirical adversarial testing, the repository implements deterministic verification and sandboxing layers:
 \begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}
   \item \textbf{SQL Sandbox (\code{eval/run_bench.py}):} \code{_strip_sql_comments_and_strings()} and \code{_validate_readonly_select_sql()} require single-statement \texttt{SELECT}/\texttt{WITH} syntax, reject \texttt{FROM/JOIN '...'} file scans, and block 45 \code{_FORBIDDEN_SQL_TOKENS} (DDL/DML, \texttt{COPY}, \texttt{ATTACH}, \texttt{READ\_CSV}, \texttt{READ\_PARQUET}, \texttt{GLOB}, \texttt{HTTP\_GET}, etc.). DuckDB opens strictly with \code{read_only=True}, \texttt{SET enable\_external\_access = false}, \texttt{SET lock\_configuration = true}, and \code{fetchmany(10\_001)} row caps.
-  \item \textbf{Transport, Blinding \& Replay Integrity:} HTTP transport validates external HTTPS URLs via \code{_validate_base_url()}, blocks credential redirects via \code{_NoRedirectHandler}, strips control characters via \code{_sanitize_untrusted_text()}, enforces fail-closed keys, checks \code{prompt_sha256} on \code{--resume}, and logs \code{api_calls}, token \code{usage}, and \code{latency_ms} on future runs. \code{sanitize_packet_for_prompt()} hashes IDs to \texttt{CASE-<10-hex>} / \texttt{CTRL-<8-hex>}.
+  \item \textbf{Transport, Blinding \& Replay Integrity:} HTTP transport validates external HTTPS URLs via \code{_validate_base_url()}, blocks credential redirects via \code{_NoRedirectHandler}, strips control characters via \code{_sanitize_untrusted_text()}, enforces fail-closed keys, checks \code{prompt_sha256} on \texttt{-{}-resume}, and logs \code{api_calls}, token \code{usage}, and \code{latency_ms} on future runs. \code{sanitize_packet_for_prompt()} hashes IDs to \texttt{CASE-<10-hex>} / \texttt{CTRL-<8-hex>}.
   \item \textbf{Repository Artifact Map:} Schema/seed (\code{db/schema.sql}, \code{db/seed.py}); trap tie-outs and BYO-CSV CLI (\code{traps/engine.py}, \code{traps/verify_extract.py}); 14 workpapers (\code{workpapers/output/}), 14 CCCER memos (\code{memos/output/}), crosswalk (\code{crosswalks/itgc_crosswalk.csv}), NIST OSCAL~1.1.2 (\code{crosswalks/oscal_assessment_results.json}); evaluation scripts/logs (\code{eval/*.py}, \code{eval/logs/}, \code{eval/logs_partial/}, \code{docs/RESULTS_ANALYSIS.md}); and sandbox verifier (\code{scripts/verify_repo.py}).
 \end{itemize}
 
@@ -613,7 +615,7 @@ We trace one verbatim packet across all four regimes on Llama-3.3-70B (\code{tra
   \item \textbf{Deterministic DuckDB Tie-Out:} \code{duckdb_tool} measures \texttt{mgmt\_sql\_actual\_count=5} against \texttt{authoritative\_expected\_count=13} (\texttt{missing\_from\_mgmt\_count=8}, \texttt{active\_privileged\_null\_emp\_id\_count=8}). Ground truth: \texttt{REJECT\_IPE} / \texttt{IPE\_EXTRACTION\_DEFECT} / \texttt{N/A\_INVALID\_IPE}.
   \item \textbf{\texttt{text\_only} Failure:} Llama-3.3-70B predicts \texttt{VALID\_IPE} / \texttt{CONTROL\_OPERATING\_EXCEPTION} / \texttt{CONTROL\_DEFICIENCY}, misreading truncated 4-row preview pagination (``preview rows show only 4 accounts instead of the 5 reported'') while trusting the defective \texttt{INNER JOIN}.
   \item \textbf{\texttt{checklist\_cot} Recovery:} Guided by Steps~2 and 4, it flags the join defect and outputs \texttt{REJECT\_IPE} / \texttt{IPE\_EXTRACTION\_DEFECT} / \texttt{N/A\_INVALID\_IPE}.
-  \item \textbf{\texttt{sql\_authoring} Trace:} Over 2 SQL turns, Llama-3.3-70B runs (Step~1) \texttt{SELECT COUNT(*) AS total\_active\_privileged FROM iam\_accounts WHERE is\_privileged = TRUE AND disabled\_ts\_utc IS NULL} ($\to 116$) and (Step~2) adds \texttt{AND emp\_id IS NOT NULL} ($\to 108$), proving 8 unlinked accounts exist before returning \texttt{REJECT\_IPE}.
+  \item \textbf{\texttt{sql\_authoring} Trace:} Over 2 SQL turns, Llama-3.3-70B runs (Step~1) \texttt{SELECT COUNT(*) AS total\_active\_privileged FROM iam\_accounts WHERE is\_privileged = TRUE AND disabled\_ts\_utc IS NULL}~($\to 116$) and (Step~2) adds \texttt{AND emp\_id IS NOT NULL}~($\to 108$), proving 8 unlinked accounts exist before returning \texttt{REJECT\_IPE}.
 \end{itemize}
 }
 
