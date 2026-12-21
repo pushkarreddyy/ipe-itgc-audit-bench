@@ -62,6 +62,13 @@ David~Y. Chan and Miklos~A. Vasarhelyi.
   12(2):152--160, 2011.
 \newblock DOI: \url{https://doi.org/10.1016/j.accinf.2011.01.001}.
 
+\bibitem{chen2024selfdebug}
+Xinyun Chen, Maxwell Lin, Nathanael Sch{\"a}rli, and Denny Zhou.
+\newblock Teaching large language models to self-debug.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2024.
+\newblock \url{https://arxiv.org/abs/2304.05128}.
+
 \bibitem{cheney2009provenance}
 James Cheney, Laura Chiticariu, and Wang-Chiew Tan.
 \newblock Provenance in databases: Why, how, and where.
@@ -94,7 +101,8 @@ Edoardo Debenedetti, Jie Zhang, Mislav Balunovi{\'c}, Luca Beurer-Kellner, Marc
 \newblock In {\em Advances in Neural Information Processing Systems (NeurIPS),
   Datasets and Benchmarks Track}, volume~37, pages 82895--82920. Curran
   Associates, Inc., 2024.
-\newblock \url{https://arxiv.org/abs/2406.13352}.
+\newblock DOI: \url{https://doi.org/10.52202/079017-2636};
+  \url{https://arxiv.org/abs/2406.13352}.
 
 \bibitem{deepseekai2026v41flash}
 {DeepSeek-AI}, Anyi Xu, B.~Li, Bangcai Lin, Bing Xue, et~al.
@@ -234,6 +242,13 @@ Gr{\'e}goire Mialon, Cl{\'e}mentine Fourrier, Thomas Wolf, Yann LeCun, and
 \newblock \url{https://openreview.net/forum?id=fibxvahvs3}; arXiv:2311.12983
   also lists Craig Swift.
 
+\bibitem{moffitt2018rpa}
+Kevin~C. Moffitt, Andrea~M. Rozario, and Miklos~A. Vasarhelyi.
+\newblock Robotic process automation for auditing.
+\newblock {\em Journal of Emerging Technologies in Accounting}, 15(1):1--10,
+  2018.
+\newblock DOI: \url{https://doi.org/10.2308/jeta-10589}.
+
 \bibitem{nist_oscal}
 {National Institute of Standards and Technology}.
 \newblock Open security controls assessment language ({OSCAL}), version 1.1.2.
@@ -244,7 +259,7 @@ Gr{\'e}goire Mialon, Cl{\'e}mentine Fourrier, Thomas Wolf, Yann LeCun, and
 {NVIDIA}, Aaron Blakeman, Aaron Thomas, Aastha Jhunjhunwala, Abhibha Gupta,
   et~al.
 \newblock {Nemotron 3 Ultra}: Open, efficient mixture-of-experts hybrid
-  mamba-transformer model for agentic reasoning.
+  {Mamba-Transformer} model for agentic reasoning.
 \newblock {\em arXiv preprint arXiv:2606.15007}, June 2026.
 \newblock \url{https://arxiv.org/abs/2606.15007}.
 
@@ -260,6 +275,13 @@ Raja Parasuraman and Dietrich~H. Manzey.
   integration.
 \newblock {\em Human Factors}, 52(3):381--410, 2010.
 \newblock DOI: \url{https://doi.org/10.1177/0018720810376055}.
+
+\bibitem{passi2022overreliance}
+Samir Passi and Mihaela Vorvoreanu.
+\newblock Overreliance on {AI}: Literature review.
+\newblock Technical Report MSR-TR-2022-12, Microsoft Research, June 2022.
+\newblock
+  \url{https://www.microsoft.com/en-us/research/publication/overreliance-on-ai-literature-review/}.
 
 \bibitem{pcaob2010as1105}
 {Public Company Accounting Oversight Board}.
@@ -302,8 +324,8 @@ Mark Raasveldt and Hannes M{\"u}hleisen.
 
 \bibitem{sox2002sec404}
 {United States Congress}.
-\newblock {Sarbanes-Oxley} act of 2002, section 404: Management assessment of
-  internal controls.
+\newblock {Sarbanes-Oxley} {Act} of 2002, {Section} 404: {Management}
+  assessment of internal controls.
 \newblock Pub. L. No. 107-204, Section 404, 15 U.S.C. 7262,
   \url{https://www.govinfo.gov/app/details/PLAW-107publ204}, July 2002.
 
