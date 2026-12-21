@@ -8,6 +8,14 @@ Aghoghomena Akasukpe, Li~Yang, Xinyao Zhou, Chen Shen, and Miguel
 \newblock {\em arXiv preprint arXiv:2611.13595}, 2026.
 \newblock \url{https://arxiv.org/abs/2611.13595}.
 
+\bibitem{alles2006continuous}
+Michael~G. Alles, Gerard Brennan, Alexander Kogan, and Miklos~A. Vasarhelyi.
+\newblock Continuous monitoring of business process controls: A pilot
+  implementation of a continuous auditing system at {Siemens}.
+\newblock {\em International Journal of Accounting Information Systems},
+  7(2):137--161, 2006.
+\newblock DOI: \url{https://doi.org/10.1016/j.accinf.2005.10.004}.
+
 \bibitem{aicpa2017tsc}
 {American Institute of Certified Public Accountants}.
 \newblock {TSP} section 100: 2017 trust services criteria for security,
@@ -37,11 +45,28 @@ Antoine Bigeard, Langston Nashold, Rayan Krishnan, and Shirley Wu.
 Stefan Brass and Christian Goldberg.
 \newblock Semantic errors in {SQL} queries: A quite complete list.
 \newblock {\em Journal of Systems and Software}, 79(5):630--644, 2006.
+\newblock DOI: \url{https://doi.org/10.1016/j.jss.2005.06.028}.
+
+\bibitem{bucinca2021trust}
+Zana Bu{\c{c}}inca, Maja~Barbara Malaya, and Krzysztof~Z. Gajos.
+\newblock To trust or to think: Cognitive forcing functions can reduce
+  overreliance on {AI} in {AI}-assisted decision-making.
+\newblock {\em Proceedings of the ACM on Human-Computer Interaction (PACM-HCI /
+  CSCW)}, 5(CSCW1):188:1--188:21, 2021.
+\newblock DOI: \url{https://doi.org/10.1145/3449287}.
+
+\bibitem{chan2011innovation}
+David~Y. Chan and Miklos~A. Vasarhelyi.
+\newblock Innovation and practice of continuous auditing.
+\newblock {\em International Journal of Accounting Information Systems},
+  12(2):152--160, 2011.
+\newblock DOI: \url{https://doi.org/10.1016/j.accinf.2011.01.001}.
 
 \bibitem{cheney2009provenance}
 James Cheney, Laura Chiticariu, and Wang-Chiew Tan.
 \newblock Provenance in databases: Why, how, and where.
 \newblock {\em Foundations and Trends in Databases}, 1(4):379--474, 2009.
+\newblock DOI: \url{https://doi.org/10.1561/1900000006}.
 
 \bibitem{chowdhury2024swebenchverified}
 Neil Chowdhury, James Aung, Chan~Jun Shern, Oliver Jaffe, Dane Sherburn, Giulio
@@ -53,6 +78,13 @@ Neil Chowdhury, James Aung, Chan~Jun Shern, Oliver Jaffe, Dane Sherburn, Giulio
 \newblock Published August 13, 2024 (updated February 24, 2025);
   human-validated 500-problem subset of SWE-bench;
   \url{https://openai.com/index/introducing-swe-bench-verified/}.
+
+\bibitem{chu2017cosette}
+Shumo Chu, Chenglong Wang, Konstantin Weitz, and Alvin Cheung.
+\newblock Cosette: An automated prover for {SQL}.
+\newblock In {\em Proceedings of the 8th Biennial Conference on Innovative Data
+  Systems Research (CIDR)}, 2017.
+\newblock \url{https://cidrdb.org/cidr2017/papers/p51-chu-cidr17.pdf}.
 
 \bibitem{debenedetti2024agentdojo}
 Edoardo Debenedetti, Jie Zhang, Mislav Balunovi{\'c}, Luca Beurer-Kellner, Marc
@@ -70,6 +102,22 @@ Edoardo Debenedetti, Jie Zhang, Mislav Balunovi{\'c}, Luca Beurer-Kellner, Marc
 \newblock {\em arXiv preprint arXiv:2609.19969}, September 2026.
 \newblock \url{https://arxiv.org/abs/2609.19969}.
 
+\bibitem{dhuliawala2024cove}
+Shehzaad Dhuliawala, Mojtaba Komeili, Jing Xu, Roberta Raileanu, Xian Li, Asli
+  Celikyilmaz, and Jason Weston.
+\newblock Chain-of-verification reduces hallucination in large language models.
+\newblock In {\em Findings of the Association for Computational Linguistics:
+  ACL}, pages 3563--3578, 2024.
+\newblock DOI: \url{https://doi.org/10.18653/v1/2024.findings-acl.212}.
+
+\bibitem{ding2024sqlsolver}
+Haoran Ding, Zhaoguo Wang, Yicun Yang, Dexin Zhang, Zhenglin Xu, Haibo Chen,
+  Ruzica Piskac, and Jinyang Li.
+\newblock Proving query equivalence using linear integer arithmetic.
+\newblock {\em Proceedings of the ACM on Management of Data (PACMMOD /
+  SIGMOD)}, 1(4):1--26, 2024.
+\newblock DOI: \url{https://doi.org/10.1145/3626768}.
+
 \bibitem{dong-etal-2026-finch}
 Haoyu Dong, Pengkun Zhang, Yan Gao, Xuanyu Dong, Yilin Cheng, Mingzhe Lu, Adina
   Yakefu, and Shuxin Zheng.
@@ -79,9 +127,8 @@ Haoyu Dong, Pengkun Zhang, Yan Gao, Xuanyu Dong, Yilin Cheng, Mingzhe Lu, Adina
   Jurgens, editors, {\em Findings of the Association for Computational
   Linguistics: ACL}, pages 10768--10794, San Diego, California, United States,
   July 2026. Association for Computational Linguistics.
-\newblock DOI: 10.18653/v1/2026.findings-acl.523,
-  \url{https://aclanthology.org/2026.findings-acl.523/}; arXiv:2512.13168 also
-  lists Zikun Zhu.
+\newblock DOI: \url{https://doi.org/10.18653/v1/2026.findings-acl.523};
+  arXiv:2512.13168 also lists Zikun Zhu.
 
 \bibitem{deepmind2026gemini4hydrogen}
 {Google DeepMind}.
@@ -97,12 +144,28 @@ Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, Abhinav Pandey, et~al.
 \newblock \url{https://arxiv.org/abs/2407.21783}; Llama 3.3 70B Instruct model
   card: \url{https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct}.
 
+\bibitem{he2024verieql}
+Yang He, Pinhan Zhao, Xinyu Wang, and Yuepeng Wang.
+\newblock {VeriEQL}: Bounded equivalence verification for complex {SQL} queries
+  with integrity constraints.
+\newblock {\em Proceedings of the ACM on Programming Languages (PACMPL /
+  OOPSLA)}, 8(OOPSLA1):1071--1099, 2024.
+\newblock DOI: \url{https://doi.org/10.1145/3649849};
+  \url{https://arxiv.org/abs/2403.03193}.
+
 \bibitem{iso27001_2022}
 {International Organization for Standardization and International
   Electrotechnical Commission}.
 \newblock {ISO/IEC 27001:2022}: Information security, cybersecurity and privacy
   protection -- information security management systems -- requirements.
 \newblock International Standard (3rd ed.), Geneva, Switzerland, October 2022.
+
+\bibitem{jans2014field}
+Mieke Jans, Michael~G. Alles, and Miklos~A. Vasarhelyi.
+\newblock A field study on the use of process mining of event logs as an
+  analytical procedure in auditing.
+\newblock {\em The Accounting Review}, 89(5):1751--1773, 2014.
+\newblock DOI: \url{https://doi.org/10.2308/accr-50807}.
 
 \bibitem{jimenez2024swebench}
 Carlos~E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
@@ -121,14 +184,38 @@ Carlos~E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
 \newblock Includes updates as of December 10, 2020;
   \url{https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final}.
 
+\bibitem{kuhn2010continuous}
+John~R. Kuhn, Jr. and Steve~G. Sutton.
+\newblock Continuous auditing in {ERP} system environments: The current state
+  and future directions.
+\newblock {\em Journal of Information Systems}, 24(1):91--112, 2010.
+\newblock DOI: \url{https://doi.org/10.2308/jis.2010.24.1.91}.
+
+\bibitem{lee2004trust}
+John~D. Lee and Katrina~A. See.
+\newblock Trust in automation: Designing for appropriate reliance.
+\newblock {\em Human Factors}, 46(1):50--80, 2004.
+\newblock DOI: \url{https://doi.org/10.1518/hfes.46.1.50_30392}.
+
+\bibitem{lei2025spider2}
+Fangyu Lei, Jixuan Chen, Yuxiao Ye, Ruisheng Cao, Dongchan Shin, Hongjin Su,
+  Zhaoqing Suo, Hongcheng Gao, Wenjing Hu, Pengcheng Yin, Victor Zhong, Caiming
+  Xiong, Ruoxi Sun, Qian Liu, Sida Wang, and Tao Yu.
+\newblock Spider 2.0: Evaluating language models on real-world enterprise
+  text-to-{SQL} workflows.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2025.
+\newblock \url{https://arxiv.org/abs/2411.07763}.
+
 \bibitem{li2023can}
 Jinyang Li, Binyuan Hui, Ge~Qu, Jiaxi Yang, Binhua Li, Bowen Li, Bailin Wang,
   Bowen Qin, Ruiying Geng, Nan Huo, Xuanhe Zhou, Chenhao Ma, Guoliang Li, Kevin
   Chen-Chuan Chang, Fei Huang, Reynold Cheng, and Yongbin Li.
-\newblock Can {LLM} already serve as a database interface? a {BIg} bench for
-  large-scale database grounded text-to-{SQL}s.
+\newblock Can {LLM} already serve as {A} database interface? {A} {BIg} bench
+  for large-scale database grounded text-to-{SQL}s.
 \newblock In {\em Advances in Neural Information Processing Systems (NeurIPS),
   Datasets and Benchmarks Track}, volume~36, 2023.
+\newblock \url{https://arxiv.org/abs/2305.03111}.
 
 \bibitem{liu2026auditfraudbench}
 Zhiwei Liu, Yueru He, Qing Ou, Tianlei Zhu, Xiaorui Guo, Xueqing Peng, and
@@ -141,7 +228,7 @@ Zhiwei Liu, Yueru He, Qing Ou, Tianlei Zhu, Xiaorui Guo, Xueqing Peng, and
 \bibitem{mialon2024gaia}
 Gr{\'e}goire Mialon, Cl{\'e}mentine Fourrier, Thomas Wolf, Yann LeCun, and
   Thomas Scialom.
-\newblock {GAIA}: a benchmark for general {AI} assistants.
+\newblock {GAIA}: a benchmark for {General} {AI} assistants.
 \newblock In {\em International Conference on Learning Representations (ICLR)},
   2024.
 \newblock \url{https://openreview.net/forum?id=fibxvahvs3}; arXiv:2311.12983
@@ -166,6 +253,13 @@ Gr{\'e}goire Mialon, Cl{\'e}mentine Fourrier, Thomas Wolf, Yann LeCun, and
 \newblock \texttt{gpt-oss-120b} \& \texttt{gpt-oss-20b} model card.
 \newblock {\em arXiv preprint arXiv:2508.10925}, August 2025.
 \newblock \url{https://arxiv.org/abs/2508.10925}.
+
+\bibitem{parasuraman2010complacency}
+Raja Parasuraman and Dietrich~H. Manzey.
+\newblock Complacency and bias in human use of automation: An attentional
+  integration.
+\newblock {\em Human Factors}, 52(3):381--410, 2010.
+\newblock DOI: \url{https://doi.org/10.1177/0018720810376055}.
 
 \bibitem{pcaob2010as1105}
 {Public Company Accounting Oversight Board}.
@@ -220,6 +314,12 @@ Mark Raasveldt and Hannes M{\"u}hleisen.
   Office, February 2024.
 \newblock Yellow Book, \url{https://www.gao.gov/products/gao-24-106786}.
 
+\bibitem{vasarhelyi1991continuous}
+Miklos~A. Vasarhelyi and Fern~B. Halper.
+\newblock The continuous audit of online systems.
+\newblock {\em Auditing: A Journal of Practice \& Theory}, 10(1):110--125,
+  1991.
+
 \bibitem{wang2026finauditing}
 Yan Wang, Keyi Wang, Shanshan Yang, Jaisal Patel, Jeff Zhao, Fengran Mo,
   Xueqing Peng, Lingfei Qian, Yankai Chen, V{\'i}ctor Guti{\'e}rrez-Basulto,
@@ -254,5 +354,6 @@ Tao Yu, Rui Zhang, Kai Yang, Michihiro Yasunaga, Dongxu Wang, Zifan Li, James
 \newblock In {\em Proceedings of the 2018 Conference on Empirical Methods in
   Natural Language Processing (EMNLP)}, pages 3911--3921, Brussels, Belgium,
   October--November 2018. Association for Computational Linguistics.
+\newblock DOI: \url{https://doi.org/10.18653/v1/D18-1425}.
 
 \end{thebibliography}
