@@ -33,6 +33,16 @@ Antoine Bigeard, Langston Nashold, Rayan Krishnan, and Shirley Wu.
 \newblock {\em arXiv preprint arXiv:2508.00828}, 2025.
 \newblock \url{https://arxiv.org/abs/2508.00828}.
 
+\bibitem{brass2006semantic}
+Stefan Brass and Christian Goldberg.
+\newblock Semantic errors in {SQL} queries: A quite complete list.
+\newblock {\em Journal of Systems and Software}, 79(5):630--644, 2006.
+
+\bibitem{cheney2009provenance}
+James Cheney, Laura Chiticariu, and Wang-Chiew Tan.
+\newblock Provenance in databases: Why, how, and where.
+\newblock {\em Foundations and Trends in Databases}, 1(4):379--474, 2009.
+
 \bibitem{chowdhury2024swebenchverified}
 Neil Chowdhury, James Aung, Chan~Jun Shern, Oliver Jaffe, Dane Sherburn, Giulio
   Starace, Evan Mays, Rachel Dias, Marwan Aljubeh, Mia Glaese, Carlos~E.
