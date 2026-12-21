@@ -111,6 +111,15 @@ Carlos~E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
 \newblock Includes updates as of December 10, 2020;
   \url{https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final}.
 
+\bibitem{li2023can}
+Jinyang Li, Binyuan Hui, Ge~Qu, Jiaxi Yang, Binhua Li, Bowen Li, Bailin Wang,
+  Bowen Qin, Ruiying Geng, Nan Huo, Xuanhe Zhou, Chenhao Ma, Guoliang Li, Kevin
+  Chen-Chuan Chang, Fei Huang, Reynold Cheng, and Yongbin Li.
+\newblock Can {LLM} already serve as a database interface? a {BIg} bench for
+  large-scale database grounded text-to-{SQL}s.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS),
+  Datasets and Benchmarks Track}, volume~36, 2023.
+
 \bibitem{liu2026auditfraudbench}
 Zhiwei Liu, Yueru He, Qing Ou, Tianlei Zhu, Xiaorui Guo, Xueqing Peng, and
   Sophia Ananiadou.
@@ -226,5 +235,14 @@ Shunyu Yao, Noah Shinn, Pedram Razavi, and Karthik Narasimhan.
 \newblock In {\em International Conference on Learning Representations (ICLR)},
   2025.
 \newblock \url{https://openreview.net/forum?id=roNSXZpUDN}; arXiv:2406.12045.
+
+\bibitem{yu-etal-2018-spider}
+Tao Yu, Rui Zhang, Kai Yang, Michihiro Yasunaga, Dongxu Wang, Zifan Li, James
+  Ma, Irene Li, Qingning Yao, Shanelle Roman, Zilin Zhang, and Dragomir Radev.
+\newblock {Spider}: A large-scale human-labeled dataset for complex and
+  cross-domain semantic parsing and text-to-{SQL} task.
+\newblock In {\em Proceedings of the 2018 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}, pages 3911--3921, Brussels, Belgium,
+  October--November 2018. Association for Computational Linguistics.
 
 \end{thebibliography}
