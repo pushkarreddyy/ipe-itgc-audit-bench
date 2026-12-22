@@ -38,7 +38,7 @@ def _sha256_bytes(path: pathlib.Path) -> str:
 def check_hygiene_and_links() -> list[str]:
     """Verify markdown links resolve, no leaked local paths, no emojis, and no bare SOC terms."""
     errors: list[str] = []
-    scan_exts = {".md", ".py", ".csv", ".json", ".toml", ".yml", ".yaml", ".sql"}
+    scan_exts = {".md", ".py", ".csv", ".json", ".toml", ".yml", ".yaml", ".sql", ".tex", ".bib"}
 
     for path in ROOT.rglob("*"):
         if not path.is_file():
@@ -87,6 +87,25 @@ def check_hygiene_and_links() -> list[str]:
                 if not resolved.exists():
                     errors.append(f"Broken relative markdown link '{target}' in {rel}")
 
+    return errors
+
+
+def check_version_parity() -> list[str]:
+    """Ensure release version stays synchronized across package, citation, OSCAL, and runner metadata."""
+    errors: list[str] = []
+    pyproj = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    cff = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    oscal = (ROOT / "crosswalks" / "oscal_assessment_results.json").read_text(encoding="utf-8")
+    m_py = re.search(r'^version\s*=\s*"([^"]+)"', pyproj, re.MULTILINE)
+    m_cf = re.search(r'^version:\s*"([^"]+)"', cff, re.MULTILINE)
+    m_os = re.search(r'"version":\s*"([^"]+)"', oscal)
+    versions = {
+        "pyproject.toml": m_py.group(1) if m_py else "MISSING",
+        "CITATION.cff": m_cf.group(1) if m_cf else "MISSING",
+        "crosswalks/oscal_assessment_results.json": m_os.group(1) if m_os else "MISSING",
+    }
+    if len(set(versions.values())) != 1:
+        errors.append(f"Version mismatch across release files: {versions}")
     return errors
 
 
@@ -185,10 +204,11 @@ def check_cli_and_fail_closed() -> list[str]:
 
 def main() -> int:
     hygiene_errors = check_hygiene_and_links()
+    version_errors = check_version_parity()
     drift_errors = check_reproducibility_drift()
     cli_errors = check_cli_and_fail_closed()
 
-    all_errors = hygiene_errors + drift_errors + cli_errors
+    all_errors = hygiene_errors + version_errors + drift_errors + cli_errors
     if all_errors:
         for err in all_errors:
             print(f"FAIL: {err}", file=sys.stderr)

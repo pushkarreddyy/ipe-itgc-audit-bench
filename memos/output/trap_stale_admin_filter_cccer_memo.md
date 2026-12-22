@@ -29,7 +29,7 @@ During 2026-Q4 ITGC testing for ITGC-AC-04 (`trap_stale_admin_filter`), manageme
 ### Criteria
 
 - **GAO Yellow Book (GAGAS)**: Chapters 8 & 9 — Sufficient, appropriate evidence and structured finding elements (Condition, Criteria, Cause, Effect, Recommendation).
-- **PCAOB Standards**: PCAOB AS 2201.B24; PCAOB AS 2201.50 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
+- **PCAOB Standards**: PCAOB AS 2201.42; PCAOB AS 2201.50 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
 - **NIST SP 800-53 Rev. 5**: AC-6(1) Authorize Access to Security Functions; AC-6(5) Privileged Accounts; IA-2(1) MFA.
 - **ISO/IEC 27001:2022 Annex A**: A.8.2 Privileged access rights; A.8.5 Secure authentication.
 - **AICPA SOC 2 Trust Services Criteria**: AICPA SOC 2 CC6.1; AICPA SOC 2 CC6.3 (Shared Responsibility Owner: Customer (Cloud IAM/RBAC & KMS Policy Admin)).

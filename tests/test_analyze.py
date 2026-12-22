@@ -143,7 +143,7 @@ def test_negative_controls_deterministic_and_consistent_with_scorer() -> None:
     assert math.isclose(always_reject["gate1_fcar"], 0.0, abs_tol=1e-6)
     assert math.isclose(always_reject["gate1_frr"], 1.0, abs_tol=1e-6)
     assert math.isclose(always_reject["gate3_pcaob_accuracy"], 28 / 49, abs_tol=1e-6)
-    assert math.isclose(always_reject["under_escalation_rate"], 0.0, abs_tol=1e-6)
+    assert always_reject["under_escalation_rate"] is None
 
     shuffled = first[2]
     assert shuffled["metrics"]["total_packets"] == 49

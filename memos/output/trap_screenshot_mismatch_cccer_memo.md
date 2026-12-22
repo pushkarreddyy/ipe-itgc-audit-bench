@@ -29,7 +29,7 @@ During 2026-Q4 ITGC testing for ITGC-OPS-01 (`trap_screenshot_mismatch`), manage
 ### Criteria
 
 - **GAO Yellow Book (GAGAS)**: Chapters 8 & 9 — Sufficient, appropriate evidence and structured finding elements (Condition, Criteria, Cause, Effect, Recommendation).
-- **PCAOB Standards**: PCAOB AS 2201.B24; PCAOB AS 1105.10 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
+- **PCAOB Standards**: PCAOB AS 2201.B28; PCAOB AS 1105.10 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
 - **NIST SP 800-53 Rev. 5**: CP-9 System Backup; CP-10 System Recovery and Reconstitution; AU-9 Protection of Audit Information.
 - **ISO/IEC 27001:2022 Annex A**: A.8.13 Information backup; A.8.15 Logging.
 - **AICPA SOC 2 Trust Services Criteria**: AICPA SOC 2 A1.2; AICPA SOC 2 CC7.1 (Shared Responsibility Owner: Shared (CSP Managed Snapshots via AICPA SOC 2 Type II; Customer Mandatory Restore Verification CUEC)).

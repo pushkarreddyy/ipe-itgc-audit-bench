@@ -204,6 +204,28 @@ _FORBIDDEN_SQL_TOKENS: frozenset[str] = frozenset(
         "READ_BLOB",
         "GLOB",
         "DUCKDB_SECRETS",
+        "DUCKDB_DATABASES",
+        "DUCKDB_TABLES",
+        "DUCKDB_VIEWS",
+        "DUCKDB_COLUMNS",
+        "DUCKDB_SETTINGS",
+        "DUCKDB_EXTENSIONS",
+        "DUCKDB_LOGS",
+        "DUCKDB_VARIABLES",
+        "DUCKDB_TYPES",
+        "DUCKDB_FUNCTIONS",
+        "DUCKDB_CONSTRAINTS",
+        "DUCKDB_INDEXES",
+        "DUCKDB_SCHEMAS",
+        "CURRENT_SETTING",
+        "PRAGMA_TABLE_INFO",
+        "PRAGMA_DATABASE_LIST",
+        "PRAGMA_STORAGE_INFO",
+        "ICEBERG_SCAN",
+        "DELTA_SCAN",
+        "POSTGRES_SCAN",
+        "MYSQL_SCAN",
+        "SQLITE_ATTACH",
         "HTTP_GET",
         "PG_CONNECT",
         "MYSQL_EXECUTE",
@@ -601,16 +623,19 @@ def run_duckdb_crosscheck(
                     authoritative_expected_sha256 = hashlib.sha256(
                         "\n".join(sorted(auth_canon)).encode("utf-8")
                     ).hexdigest()
-                    if clean_sql and cols == auth_cols:
+                    rep_cnt = packet.get("reported_ipe_count")
+                    rep_matches_mgmt_sql = (
+                        packet.get("ipe_source_type") != "MANUAL_SCREENSHOT_CSV"
+                        and (not isinstance(rep_cnt, int) or mgmt_sql_actual_count == rep_cnt)
+                    )
+                    if clean_sql and cols == auth_cols and rep_matches_mgmt_sql:
                         auth_c = Counter(auth_canon)
                         mgmt_c = Counter(mgmt_canon)
                         missing_from_mgmt_count = sum((auth_c - mgmt_c).values())
                         extra_in_mgmt_count = sum((mgmt_c - auth_c).values())
-                    elif params.get("reported_ipe_count") is not None or packet.get("reported_ipe_count") is not None:
-                        rep_cnt = packet.get("reported_ipe_count")
-                        if isinstance(rep_cnt, int):
-                            missing_from_mgmt_count = max(0, authoritative_expected_count - rep_cnt)
-                            extra_in_mgmt_count = max(0, rep_cnt - authoritative_expected_count)
+                    elif isinstance(rep_cnt, int) and not isinstance(rep_cnt, bool):
+                        missing_from_mgmt_count = max(0, authoritative_expected_count - rep_cnt)
+                        extra_in_mgmt_count = max(0, rep_cnt - authoritative_expected_count)
 
                 # Factual authoritative population telemetry (no defect labels)
                 scope_depts = params.get("scope_departments")
@@ -1170,7 +1195,7 @@ def _call_openai_compatible_with_meta(
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
-            "User-Agent": "ipe-itgc-audit-bench/1.0",
+            "User-Agent": "ipe-itgc-audit-bench/1.1.0",
         },
         method="POST",
     )
@@ -1201,7 +1226,12 @@ def _call_openai_compatible_with_meta(
                 if isinstance(raw_usage, dict)
                 else None
             )
-            return _extract_message_content(choices[0]), {"usage": usage, "latency_ms": latency_ms}
+            finish_reason = choices[0].get("finish_reason") if isinstance(choices[0], dict) else None
+            return _extract_message_content(choices[0]), {
+                "usage": usage,
+                "latency_ms": latency_ms,
+                "finish_reason": finish_reason,
+            }
         except urllib.error.HTTPError as exc:
             detail = _sanitize_untrusted_text(exc.read(65_536).decode("utf-8", errors="replace"), max_len=500)
             if exc.code in {429, 502, 503, 504} and attempt < max_attempts - 1:
@@ -1287,6 +1317,7 @@ def _call_and_parse_json(
     """Call the LLM up to 3 attempts until a valid verdict or SQL-step JSON is extracted."""
     parser = _extract_step_json if allow_sql_step else _extract_json_object
     last_parse_err: Exception | None = None
+    attempt_messages = list(messages) if messages is not None else None
     for _parse_try in range(3):
         raw_output, meta = _call_openai_compatible_with_meta(
             base_url=base_url,
@@ -1294,7 +1325,7 @@ def _call_and_parse_json(
             model=model,
             system_prompt=system_prompt,
             user_prompt=user_prompt,
-            messages=messages,
+            messages=attempt_messages,
             max_tokens=max_tokens,
         )
         if telemetry_out is not None:
@@ -1303,6 +1334,19 @@ def _call_and_parse_json(
             return raw_output, parser(raw_output)
         except ValueError as exc:
             last_parse_err = exc
+            if meta.get("finish_reason") == "length":
+                raise ValueError(
+                    f"Packet {packet_id}: model output truncated (finish_reason=length); increase --max-tokens ({exc})"
+                ) from exc
+            if attempt_messages is not None:
+                attempt_messages = [
+                    *attempt_messages,
+                    {"role": "assistant", "content": raw_output},
+                    {
+                        "role": "user",
+                        "content": f"Your response could not be parsed as required JSON ({exc}). Output ONLY valid JSON.",
+                    },
+                ]
     raise ValueError(f"Packet {packet_id}: {last_parse_err}") from last_parse_err
 
 
@@ -1463,26 +1507,14 @@ def run_benchmark(
                         user_prompt=user_prompt,
                         messages=messages,
                         max_tokens=max_tokens,
-                        allow_sql_step=True,
+                        allow_sql_step=(step_idx < max_sql_steps),
                         telemetry_out=telemetry,
                     )
-                    if "gate1_ipe_verdict" in step_obj or "ipe_verdict" in step_obj:
+                    if "gate1_ipe_verdict" in step_obj or "ipe_verdict" in step_obj or step_idx >= max_sql_steps:
                         parsed = step_obj
                         break
 
                     sql_query = str(step_obj.get("sql_query", ""))
-                    if step_idx >= max_sql_steps:
-                        messages.append({"role": "assistant", "content": raw_output})
-                        messages.append(
-                            {
-                                "role": "user",
-                                "content": (
-                                    "SQL step budget exhausted (max 4 SQL steps). "
-                                    "Output ONLY your final verdict JSON now."
-                                ),
-                            }
-                        )
-                        continue
                     sql_res = execute_sandboxed_readonly_sql(sql_query, duckdb_path)
                     sql_trace.append({"step": step_idx + 1, "sql_query": sql_query, "result": sql_res})
                     messages.append({"role": "assistant", "content": raw_output})

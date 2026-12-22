@@ -14,4 +14,3 @@ env/
 *.duckdb.wal
 .DS_Store
 Thumbs.db
-eval/logs_partial/

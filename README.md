@@ -76,6 +76,7 @@ CCCER Condition: Management SQL sliced local date (<= 2026-12-30), truncating la
 - [memos/output/](memos/output/) — Generated CCCER (`Condition`, `Criteria`, `Cause`, `Effect`, `Recommendation`) deficiency memos (sample: [ctrl_dev_to_prod_sod_cccer_memo.md](memos/output/ctrl_dev_to_prod_sod_cccer_memo.md))
 - [crosswalks/cloud_shared_responsibility.md](crosswalks/cloud_shared_responsibility.md) — Cloud shared-responsibility matrix across IaaS, PaaS, and SaaS boundaries
 - [crosswalks/itgc_crosswalk.csv](crosswalks/itgc_crosswalk.csv) — Control mapping across PCAOB AS 2201, **AICPA SOC 2**, ISO/IEC 27001, and NIST SP 800-53 Rev. 5
+- [crosswalks/itgc_agentic_control_crosswalk.md](crosswalks/itgc_agentic_control_crosswalk.md) — Agentic governance mapping linking `ITGC-*` controls to OWASP Agentic 2026 (`ASI*`), ISO/IEC 42001, NIST AI RMF, and the EU AI Act
 - [crosswalks/oscal_assessment_results.json](crosswalks/oscal_assessment_results.json) — Machine-readable **NIST OSCAL 1.1.2** `assessment-results` export ([export_oscal.py](crosswalks/export_oscal.py))
 - [LEADERBOARD.md](LEADERBOARD.md) — Deterministic evaluation leaderboard comparing blind human baseline and LLM regimes ([leaderboard.py](eval/leaderboard.py))
 
@@ -83,7 +84,7 @@ CCCER Condition: Management SQL sliced local date (<= 2026-12-30), truncating la
 
 - [db/](db/) — Deterministic synthetic dataset generator (`db/seed.py`) and DuckDB store (`db/itgc_audit.duckdb`)
 - [traps/](traps/) — Benchmark manifest (`traps/manifest.json`), trap engine ([engine.py](traps/engine.py)), and BYO-CSV tie-out CLI ([verify_extract.py](traps/verify_extract.py))
-- [eval/](eval/) — Balanced 49-packet builder ([build_packets.py](eval/build_packets.py)), blind human review CLI ([human_review_cli.py](eval/human_review_cli.py)), 3-regime runner ([run_bench.py](eval/run_bench.py)), and scorer ([score.py](eval/score.py))
+- [eval/](eval/) — Balanced 49-packet builder ([build_packets.py](eval/build_packets.py)), blind human review CLI ([human_review_cli.py](eval/human_review_cli.py)), 4-regime runner ([run_bench.py](eval/run_bench.py)), statistical analyzer ([analyze.py](eval/analyze.py)), and scorer ([score.py](eval/score.py))
 - [tests/](tests/) — Automated `pytest` verification suite covering database integrity, all 7 trap/control cases, mutation boundary checks, Layer 1 artifacts, and evaluation scoring
 - [scripts/verify_repo.py](scripts/verify_repo.py) — Zero-dependency determinism, markdown link integrity, CLI fail-closed guard, and hygiene verifier
 - [CONTRIBUTING.md](CONTRIBUTING.md) & [LICENSE](LICENSE) — Verification checklist, human-baseline review rules, and MIT license

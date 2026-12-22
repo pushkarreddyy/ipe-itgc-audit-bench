@@ -107,7 +107,7 @@ def build_oscal_assessment_results(
             "metadata": {
                 "title": "IPE & ITGC Audit Evidence Verification Assessment Results (2026-Q4)",
                 "last-modified": DETERMINISTIC_TIMESTAMP,
-                "version": "1.0.1",
+                "version": "1.1.0",
                 "oscal-version": "1.1.2",
             },
             "import-ap": {"href": "./itgc_crosswalk.csv"},

@@ -33,7 +33,7 @@ DEFAULT_WILSON_Z = 1.959963984540054
 
 REGIME_ORDER: tuple[str, ...] = ("text_only", "checklist_cot", "duckdb_tool")
 MODEL_DISPLAY_NAMES: dict[str, str] = {
-    "gemini-4-hydrogen": "Gemini-4-Hydrogen*",
+    "gemini-4-hydrogen": "Gemini-4-Hydrogen",
     "openai/gpt-oss-120b": "GPT-OSS-120B",
     "deepseek-v4.1-flash-free": "DeepSeek-V4.1-Flash",
     "nvidia/nemotron-3-ultra-550b-a55b:free": "Nemotron-3-Ultra-550B",
@@ -510,10 +510,16 @@ def compute_mcnemar_comparisons(
                 }
             )
 
-    holm_vals, bh_vals = adjust_pvalues_holm_bh([float(row["p_value"]) for row in comparisons])
-    for row, p_holm, q_bh in zip(comparisons, holm_vals, bh_vals, strict=True):
-        row["p_holm"] = p_holm
-        row["q_bh"] = q_bh
+    # Apply step-down Holm-Bonferroni and BH FDR separately within each metric family
+    # (Gate 1 Acc over N=49 and Gate 1 FCAR over N_rej=28) to avoid pooling overlapping tests.
+    by_metric: dict[str, list[int]] = {}
+    for idx, row in enumerate(comparisons):
+        by_metric.setdefault(str(row["metric"]), []).append(idx)
+    for idxs in by_metric.values():
+        holm_vals, bh_vals = adjust_pvalues_holm_bh([float(comparisons[i]["p_value"]) for i in idxs])
+        for orig_idx, p_holm, q_bh in zip(idxs, holm_vals, bh_vals, strict=True):
+            comparisons[orig_idx]["p_holm"] = p_holm
+            comparisons[orig_idx]["q_bh"] = q_bh
 
     return comparisons
 
@@ -677,9 +683,18 @@ def _display_model_name(model_id: str) -> str:
     return MODEL_DISPLAY_NAMES.get(model_id, model_id)
 
 
+def _display_model_latex(model_id: str) -> str:
+    base = _escape_latex(_display_model_name(model_id))
+    if model_id in INTERACTIVE_SESSION_MODELS:
+        return rf"{base}$^{{\dagger}}$"
+    return base
+
+
 def _fmt_under_esc(metrics: dict[str, Any], *, latex: bool = False) -> str:
     g3_counts = metrics.get("gate3_counts")
-    if isinstance(g3_counts, dict) and g3_counts.get("actionable_evaluated_total") == 0:
+    if metrics.get("under_escalation_rate") is None or (
+        isinstance(g3_counts, dict) and g3_counts.get("actionable_evaluated_total") == 0
+    ):
         return "--- (0/0)" if latex else "N/A (0/0)"
     return f"{float(metrics['under_escalation_rate']):.3f}"
 
@@ -713,9 +728,11 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
             rf"\caption{{Audit benchmark performance across evaluation regimes ($n = {total_packets}$ packets; "
             rf"FCAR computed over $n = {reject_packets}$ \texttt{{REJECT\_IPE}} trap packets; \texttt{{G3 Cond}} "
             r"and \texttt{G3 mF1} evaluate only the $n = 14$ actionable deficiency packets, whereas "
-            r"\texttt{G3 All} and \texttt{G3 Det} evaluate all $n = 49$ packets with \texttt{G3 Det} reflecting "
-            r"Step-5 detective-review sensitivity allowing \texttt{MATERIAL\_WEAKNESS} on \texttt{v02}/\texttt{v06}) "
-            r"with 95\% Wilson score CIs.}"
+            r"\texttt{G3 All} and \texttt{G3 Det (All)} evaluate all $n = 49$ packets and \texttt{G3 Det (Cond)} "
+            r"reflects Step-5 detective sensitivity on $n = 14$ allowing \texttt{MATERIAL\_WEAKNESS} on "
+            r"\texttt{v02}/\texttt{v06}). Across all 18 LLM runs, Gate~2 accuracy equals Gate~1 accuracy "
+            r"(0.143, 0.571, and 0.429 for Band~3). $^{{\dagger}}$Blinded interactive session reference "
+            r"(outside automated HTTP API transport); 95\% Wilson score CIs shown in brackets.}"
         ),
         r"\label{tab:main_results}",
         r"\scriptsize",
@@ -723,7 +740,7 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
         r"\toprule",
         (
             r"Model / Baseline & Regime & Gate 1 Acc [95\% CI] & Gate 1 FCAR [95\% CI] & "
-            r"FRR & Gate 2 Acc & G3 All [95\% CI] & G3 Cond & G3 mF1 & G3 Det / U-Esc \\"
+            r"FRR & G3 All [95\% CI] & G3 Cond & G3 mF1 & G3 Det (All / Cond) & U-Esc \\"
         ),
         r"\midrule",
     ]
@@ -731,17 +748,17 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
     def _row_latex(label: str, regime: str, item: dict[str, Any]) -> str:
         m = item["metrics"]
         cis = item["cis"]
-        disp = _display_model_name(label)
+        det_all = float(m.get("gate3_detective_sensitivity_accuracy", m["gate3_pcaob_accuracy"]))
+        det_cond = float(m.get("gate3_conditional_detective_accuracy", m.get("gate3_conditional_accuracy", 0.0)))
         return (
-            f"{_escape_latex(disp)} & \\texttt{{{_escape_latex(regime)}}} & "
+            f"{_display_model_latex(label)} & \\texttt{{{_escape_latex(regime)}}} & "
             f"{_fmt_metric_ci(float(m['gate1_accuracy']), cis['gate1_accuracy'])} & "
             f"{_fmt_metric_ci(float(m['gate1_fcar']), cis['gate1_fcar'])} & "
             f"{float(m['gate1_frr']):.3f} & "
-            f"{float(m['gate2_accuracy']):.3f} & "
             f"{_fmt_metric_ci(float(m['gate3_pcaob_accuracy']), cis['gate3_pcaob_accuracy'])} & "
             f"{float(m.get('gate3_conditional_accuracy', 0.0)):.3f} & "
             f"{float(m.get('gate3_conditional_macro_f1', 0.0)):.3f} & "
-            f"{float(m.get('gate3_detective_sensitivity_accuracy', m['gate3_pcaob_accuracy'])):.3f} / {_fmt_under_esc(m, latex=True)} \\\\"
+            f"{det_all:.3f} / {det_cond:.3f} & {_fmt_under_esc(m, latex=True)} \\\\"
         )
 
     http_runs = [r for r in runs if str(r["model"]) not in INTERACTIVE_SESSION_MODELS]
@@ -783,10 +800,11 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
             r"\centering",
             (
                 r"\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; "
-                r"$b$: event in A only; $c$: event in B only; exact binomial $p$-value alongside Holm--Bonferroni "
-                r"($p_{\text{Holm}}$) and Benjamini--Hochberg FDR ($q_{\text{BH}}$) adjustments across all "
+                r"for Gate~1 Acc, $b$: A right/B wrong, $c$: A wrong/B right; for Gate~1 FCAR, $b$: FCA in A only, "
+                r"$c$: FCA in B only). Step-down Holm--Bonferroni ($p_{\text{Holm}}$) and Benjamini--Hochberg FDR "
+                r"($q_{\text{BH}}$) are adjusted separately within each metric family ($m = 19$ per metric across all "
                 rf"{len(mcnemar)} tests). Significance markers (* $< 0.05$, ** $< 0.01$, *** $< 0.001$, "
-                r"ns $\ge 0.05$) evaluate each column independently.}"
+                r"ns $\ge 0.05$) evaluate each column independently; $^{{\dagger}}$interactive session reference.}"
             ),
             r"\label{tab:mcnemar}",
             r"\scriptsize",
@@ -800,12 +818,12 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
     if informative_rows:
         for row in informative_rows:
             comp = f"\\texttt{{{_escape_latex(row['regime_a'])}}} vs. \\texttt{{{_escape_latex(row['regime_b'])}}}"
-            disp = _display_model_name(str(row["model"]))
+            disp = _display_model_latex(str(row["model"]))
             p_raw = float(row["p_value"])
             p_holm = float(row.get("p_holm", p_raw))
             q_bh = float(row.get("q_bh", p_raw))
             out.append(
-                f"{_escape_latex(disp)} & {comp} & {_escape_latex(row['metric_label'])} & "
+                f"{disp} & {comp} & {_escape_latex(row['metric_label'])} & "
                 f"{int(row['n'])} & {float(row['delta']):+.3f} & {int(row['b'])} & {int(row['c'])} & "
                 f"{_fmt_p_latex(p_raw)} ({_significance_stars(p_raw)}) & "
                 f"{_fmt_p_latex(p_holm)} ({_significance_stars(p_holm)}) & "
@@ -816,7 +834,7 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
 
     if zero_discord_models:
         summary_str = ", ".join(
-            f"{_escape_latex(_display_model_name(m))} ({cnt} pairs)"
+            f"{_display_model_latex(m)} ({cnt} pairs)"
             for m, cnt in sorted(zero_discord_models.items())
         )
         out.append(r"\midrule")
@@ -849,7 +867,7 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
             (
                 r"\caption{Per-archetype accuracy (\textit{Gate 1 / Gate 3 PCAOB}, $n = 7$ per archetype) "
                 r"and full-archetype pass counts (\texttt{Arch 1.00 (G1/G3 of 7)}: archetypes scoring 1.00 on "
-                rf"Gate~1 / Gate~3). Columns: {arch_legend}.}}"
+                rf"Gate~1 / Gate~3; $^{{\dagger}}$interactive session reference). Columns: {arch_legend}.}}"
             ),
             r"\label{tab:per_archetype}",
             r"\scriptsize",
@@ -870,7 +888,7 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
             g3 = float(stats.get("gate3_accuracy", 0.0))
             cells.append(f"{g1:.2f}/{g3:.2f}")
         return (
-            f"{_escape_latex(_display_model_name(str(run['model'])))} & \\texttt{{{_escape_latex(run['regime'])}}} & "
+            f"{_display_model_latex(str(run['model']))} & \\texttt{{{_escape_latex(run['regime'])}}} & "
             f"{g1_full} / {g3_full} & "
             + " & ".join(cells)
             + r" \\"
@@ -951,7 +969,8 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
             (
                 "Two-sided exact binomial McNemar tests comparing every model evaluated under multiple "
                 f"regimes, paired with Holm-Bonferroni (`p_holm`) and Benjamini-Hochberg FDR (`q_bh`) adjustments "
-                f"over all {len(mcnemar)} comparisons. For **Gate 1 Acc** ($n = {total_packets}$), $b$ counts packets "
+                f"within each metric family ($m = {len(mcnemar) // 2}$ per metric across {len(mcnemar)} total checks). "
+                f"For **Gate 1 Acc** ($n = {total_packets}$), $b$ counts packets "
                 "where Regime A is correct and Regime B is wrong while $c$ counts Regime A wrong and Regime B correct. "
                 f"For **Gate 1 FCAR** ($n = {reject_packets}$ `REJECT_IPE` packets), $b$ counts false clean accepts "
                 "in Regime A only and $c$ counts false clean accepts in Regime B only."
@@ -1050,8 +1069,9 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
             "## 5. Response Volume & Execution Telemetry",
             "",
             (
-                "Summary extracted from paired `*_raw.jsonl` transcripts (where recorded; frozen v4 HTTP logs "
-                "did not persist API `usage` token counts or wall-clock `latency_ms`)."
+                "Summary extracted from paired `*_raw.jsonl` transcripts (where recorded; the 14 completed HTTP "
+                "runs in `eval/logs/` did not persist API `usage` or `latency_ms`, while post-`f130989` logs such "
+                "as `eval/logs_partial/` record both)."
             ),
             "",
             "| Model | Regime | Transcript Packets | Mean Output Chars | Mean Output Words | SQL Queries (OK/Fail) | Mean Prompt/Comp Tokens | Mean Latency (ms) |",

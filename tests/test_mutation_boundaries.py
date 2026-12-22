@@ -128,6 +128,11 @@ def test_sql_validator_blocks_external_scans_and_resume_detects_stale_hash(tmp_p
         "SELECT * FROM parquet_scan('x.parquet')",
         "SELECT * FROM read_xlsx('x.xlsx')",
         "SELECT * FROM sqlite_scan('x.db', 't')",
+        "SELECT * FROM duckdb_databases()",
+        "SELECT * FROM duckdb_tables()",
+        "SELECT * FROM duckdb_settings()",
+        "SELECT * FROM pragma_table_info('iam_accounts')",
+        "SELECT * FROM iceberg_scan('x')",
         "SELECT * FROM 'pyproject.toml'",
     ):
         with pytest.raises(ValueError):

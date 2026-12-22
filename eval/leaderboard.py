@@ -39,7 +39,8 @@ def _collect_rows(
                 "g3_acc": hm.get("gate3_pcaob_accuracy", 0.0),
                 "g3_cond": hm.get("gate3_conditional_accuracy"),
                 "g3_mf1": hm.get("gate3_conditional_macro_f1"),
-                "under_esc": hm.get("under_escalation_rate", 0.0),
+                "g3_det": hm.get("gate3_detective_sensitivity_accuracy"),
+                "under_esc": hm.get("under_escalation_rate"),
                 "actionable_eval": (hm.get("gate3_counts") or {}).get("actionable_evaluated_total"),
             }
         )
@@ -72,7 +73,8 @@ def _collect_rows(
                     "g3_acc": data.get("gate3_pcaob_accuracy", 0.0),
                     "g3_cond": data.get("gate3_conditional_accuracy"),
                     "g3_mf1": data.get("gate3_conditional_macro_f1"),
-                    "under_esc": data.get("under_escalation_rate", 0.0),
+                    "g3_det": data.get("gate3_detective_sensitivity_accuracy"),
+                    "under_esc": data.get("under_escalation_rate"),
                     "actionable_eval": (data.get("gate3_counts") or {}).get("actionable_evaluated_total"),
                 }
             )
@@ -197,7 +199,8 @@ def build_leaderboard_svg(rows: list[dict[str, Any]]) -> str:
             fcar = max(0.0, min(1.0, float(r["fcar"])))
             g2 = max(0.0, min(1.0, float(r["g2_acc"])))
             g3 = max(0.0, min(1.0, float(r["g3_acc"])))
-            ue = max(0.0, min(1.0, float(r["under_esc"])))
+            ue_raw = r.get("under_esc")
+            ue = 0.0 if ue_raw is None else max(0.0, min(1.0, float(ue_raw)))
 
             w_g1 = max(2.0, g1 * p1_bar_max)
             w_fc = max(2.0, fcar * p1_bar_max)
@@ -230,26 +233,31 @@ def build_leaderboard_markdown(
     lines = [
         "# Evaluation Leaderboard (`ipe-itgc-audit-bench`)",
         "",
-        "Only verified blind human reviews (`eval/human_metrics.json`) and live LLM evaluations (`eval/logs/*_metrics.json`, excluding offline `--smoke-test` plumbing runs) appear below.",
+        "Live LLM evaluations (`eval/logs/*_metrics.json`, excluding offline `--smoke-test` plumbing runs) and optional blind human reviews (`eval/human_metrics.json`, once populated) appear below. Full CIs, McNemar tests, negative controls, and per-archetype tables live in `docs/RESULTS_ANALYSIS.md` (`python -m eval.analyze`).",
         "",
         "![IPE & ITGC Audit Benchmark Results](docs/leaderboard_chart.svg)",
         "",
-        "| Model / Reviewer | Regime | Packets | Gate 1 Acc | Gate 1 FCAR (Lower Better) | Gate 1 FRR | Gate 2 Acc | Gate 3 PCAOB Acc | Under-Escalation Rate |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Model / Reviewer | Regime | Packets | Gate 1 Acc | Gate 1 FCAR (Lower Better) | Gate 1 FRR | Gate 2 Acc | G3 All | G3 Cond (n=14) | G3 mF1 (n=14) | G3 Det | Under-Esc |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
     if not rows:
         lines.append(
-            "| *Awaiting verified runs* | `manual_blind_review` / `text_only` / `checklist_cot` / `sql_authoring` / `duckdb_tool` | — | — | — | — | — | — | — |"
+            "| *Awaiting verified runs* | `manual_blind_review` / `text_only` / `checklist_cot` / `sql_authoring` / `duckdb_tool` | — | — | — | — | — | — | — | — | — | — |"
         )
     else:
         for r in rows:
             subj = _safe_md_cell(r["subject"])
             reg = _safe_md_cell(r["regime"])
-            ue_str = "N/A (0/0)" if r.get("actionable_eval") == 0 else f"{r['under_esc']:.3f}"
+            g3_cond = f"{float(r['g3_cond']):.3f}" if r.get("g3_cond") is not None else "—"
+            g3_mf1 = f"{float(r['g3_mf1']):.3f}" if r.get("g3_mf1") is not None else "—"
+            g3_det = f"{float(r['g3_det']):.3f}" if r.get("g3_det") is not None else "—"
+            ue_val = r.get("under_esc")
+            ue_str = "N/A (0/0)" if ue_val is None or r.get("actionable_eval") == 0 else f"{float(ue_val):.3f}"
             lines.append(
                 f"| {subj} | `{reg}` | {r['total']} | {r['g1_acc']:.3f} | "
-                f"{r['fcar']:.3f} | {r['frr']:.3f} | {r['g2_acc']:.3f} | {r['g3_acc']:.3f} | {ue_str} |"
+                f"{r['fcar']:.3f} | {r['frr']:.3f} | {r['g2_acc']:.3f} | {r['g3_acc']:.3f} | "
+                f"{g3_cond} | {g3_mf1} | {g3_det} | {ue_str} |"
             )
 
     notes: list[str] = []
@@ -270,8 +278,9 @@ def build_leaderboard_markdown(
             "```bash",
             "python -m eval.human_review_cli",
             "python -m eval.run_bench --regime duckdb_tool --model gpt-4o-mini",
-            "python -m eval.score --predictions eval/logs/<run_id>_predictions.jsonl --output eval/logs/<run_id>_metrics.json",
+            "python -m eval.score --predictions eval/logs/<run_id>.jsonl --output eval/logs/<run_id>_metrics.json",
             "python -m eval.leaderboard",
+            "python -m eval.analyze",
             "```",
         ]
     )

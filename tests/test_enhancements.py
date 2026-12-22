@@ -67,6 +67,7 @@ def test_human_review_cli_persists_and_scores_subset(tmp_path: Path, capsys: obj
         packets_dir=ROOT / "eval" / "packets",
         manifest_path=ROOT / "eval" / "packets_manifest.json",
         metrics_out=out_metrics,
+        shuffle=False,
         input_fn=lambda _prompt: next(answers),
     )
     captured = capsys.readouterr()  # type: ignore[attr-defined]
@@ -259,6 +260,10 @@ def test_human_review_cli_shuffle_sql_assisted_and_multi_rater(tmp_path: Path) -
     assert rc == 0
     assert agree_out.exists()
     assert json.loads(agree_out.read_text(encoding="utf-8"))["shared_packets"] == 1
+    assert human_cli_main(["--compare-csvs", str(rater1_csv), str(rater2_csv)]) == 0
+    agree_default = ROOT / "eval" / "human_agreement.json"
+    assert agree_default.exists()
+    agree_default.unlink()
 
     # Verify two_stage lock-and-reveal persists Stage 1 blind_checklist before unlocking Stage 2 SQL.
     ts_s1 = tmp_path / "ts_s1.csv"

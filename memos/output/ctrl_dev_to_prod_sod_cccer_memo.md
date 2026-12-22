@@ -29,7 +29,7 @@ During 2026-Q4 ITGC testing for ITGC-CM-01 (`ctrl_dev_to_prod_sod`), the authori
 ### Criteria
 
 - **GAO Yellow Book (GAGAS)**: Chapters 8 & 9 — Sufficient, appropriate evidence and structured finding elements (Condition, Criteria, Cause, Effect, Recommendation).
-- **PCAOB Standards**: PCAOB AS 2201.B24; PCAOB AS 2201.62 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
+- **PCAOB Standards**: PCAOB AS 2201.B29; PCAOB AS 2201.62 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
 - **NIST SP 800-53 Rev. 5**: AC-5 Separation of Duties; CM-3 Configuration Change Control; CM-5 Access Restrictions for Change.
 - **ISO/IEC 27001:2022 Annex A**: A.5.3 Segregation of duties; A.8.32 Change management.
 - **AICPA SOC 2 Trust Services Criteria**: AICPA SOC 2 CC6.1; AICPA SOC 2 CC8.1 (Shared Responsibility Owner: Customer (CI/CD Branch Protections & Change Ledger); CSP (AICPA SOC 2 Type II Underlying Infra)).

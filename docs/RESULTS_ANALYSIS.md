@@ -27,18 +27,18 @@ Deterministic analysis over completed, non-smoke `49`-packet evaluation runs (`m
 
 ## 2. Paired Exact McNemar's Tests Across Regimes
 
-Two-sided exact binomial McNemar tests comparing every model evaluated under multiple regimes, paired with Holm-Bonferroni (`p_holm`) and Benjamini-Hochberg FDR (`q_bh`) adjustments over all 38 comparisons. For **Gate 1 Acc** ($n = 49$), $b$ counts packets where Regime A is correct and Regime B is wrong while $c$ counts Regime A wrong and Regime B correct. For **Gate 1 FCAR** ($n = 28$ `REJECT_IPE` packets), $b$ counts false clean accepts in Regime A only and $c$ counts false clean accepts in Regime B only.
+Two-sided exact binomial McNemar tests comparing every model evaluated under multiple regimes, paired with Holm-Bonferroni (`p_holm`) and Benjamini-Hochberg FDR (`q_bh`) adjustments within each metric family ($m = 19$ per metric across 38 total checks). For **Gate 1 Acc** ($n = 49$), $b$ counts packets where Regime A is correct and Regime B is wrong while $c$ counts Regime A wrong and Regime B correct. For **Gate 1 FCAR** ($n = 28$ `REJECT_IPE` packets), $b$ counts false clean accepts in Regime A only and $c$ counts false clean accepts in Regime B only.
 
 | Model | Comparison (A vs B) | Metric | N | Rate A | Rate B | Delta (B - A) | b (A-only) | c (B-only) | Exact p | Holm p_adj | BH q_adj | Sig (Raw / Holm / BH) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `text_only` vs `checklist_cot` | Gate 1 Acc | 49 | 0.429 | 0.837 | +0.408 | 0 | 20 | 1.91e-06 | 6.48e-05 | 1.21e-05 | *** / *** / *** |
-| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `text_only` vs `checklist_cot` | Gate 1 FCAR | 28 | 1.000 | 0.286 | -0.714 | 20 | 0 | 1.91e-06 | 6.48e-05 | 1.21e-05 | *** / *** / *** |
-| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.837 | 1.000 | +0.163 | 0 | 8 | 0.0078 | 0.2031 | 0.0198 | ** / ns / * |
-| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.286 | 0.000 | -0.286 | 8 | 0 | 0.0078 | 0.2031 | 0.0198 | ** / ns / * |
-| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `text_only` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.429 | 1.000 | +0.571 | 0 | 28 | 7.45e-09 | 2.83e-07 | 1.42e-07 | *** / *** / *** |
-| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `text_only` vs `duckdb_tool` | Gate 1 FCAR | 28 | 1.000 | 0.000 | -1.000 | 28 | 0 | 7.45e-09 | 2.83e-07 | 1.42e-07 | *** / *** / *** |
-| deepseek-v4.1-flash-free | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.857 | 1.000 | +0.143 | 0 | 7 | 0.0156 | 0.3438 | 0.0270 | * / ns / * |
-| deepseek-v4.1-flash-free | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.214 | 0.000 | -0.214 | 6 | 0 | 0.0312 | 0.4688 | 0.0495 | * / ns / * |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `text_only` vs `checklist_cot` | Gate 1 Acc | 49 | 0.429 | 0.837 | +0.408 | 0 | 20 | 1.91e-06 | 3.24e-05 | 1.21e-05 | *** / *** / *** |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `text_only` vs `checklist_cot` | Gate 1 FCAR | 28 | 1.000 | 0.286 | -0.714 | 20 | 0 | 1.91e-06 | 3.24e-05 | 1.21e-05 | *** / *** / *** |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.837 | 1.000 | +0.163 | 0 | 8 | 0.0078 | 0.1016 | 0.0186 | ** / ns / * |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.286 | 0.000 | -0.286 | 8 | 0 | 0.0078 | 0.1016 | 0.0212 | ** / ns / * |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `text_only` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.429 | 1.000 | +0.571 | 0 | 28 | 7.45e-09 | 1.42e-07 | 1.42e-07 | *** / *** / *** |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `text_only` vs `duckdb_tool` | Gate 1 FCAR | 28 | 1.000 | 0.000 | -1.000 | 28 | 0 | 7.45e-09 | 1.42e-07 | 1.42e-07 | *** / *** / *** |
+| deepseek-v4.1-flash-free | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.857 | 1.000 | +0.143 | 0 | 7 | 0.0156 | 0.1719 | 0.0270 | * / ns / * |
+| deepseek-v4.1-flash-free | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.214 | 0.000 | -0.214 | 6 | 0 | 0.0312 | 0.2500 | 0.0495 | * / ns / * |
 | gemini-4-hydrogen | `text_only` vs `checklist_cot` | Gate 1 Acc | 49 | 1.000 | 1.000 | +0.000 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 | ns / ns / ns |
 | gemini-4-hydrogen | `text_only` vs `checklist_cot` | Gate 1 FCAR | 28 | 0.000 | 0.000 | +0.000 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 | ns / ns / ns |
 | gemini-4-hydrogen | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 1.000 | 1.000 | +0.000 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 | ns / ns / ns |
@@ -53,22 +53,22 @@ Two-sided exact binomial McNemar tests comparing every model evaluated under mul
 | gemini-4-hydrogen | `duckdb_tool` vs `sql_authoring` | Gate 1 FCAR | 28 | 0.000 | 0.000 | +0.000 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 | ns / ns / ns |
 | nvidia/nemotron-3-ultra-550b-a55b:free | `text_only` vs `checklist_cot` | Gate 1 Acc | 49 | 0.796 | 0.857 | +0.061 | 0 | 3 | 0.2500 | 1.0000 | 0.3654 | ns / ns / ns |
 | nvidia/nemotron-3-ultra-550b-a55b:free | `text_only` vs `checklist_cot` | Gate 1 FCAR | 28 | 0.357 | 0.250 | -0.107 | 3 | 0 | 0.2500 | 1.0000 | 0.3654 | ns / ns / ns |
-| nvidia/nemotron-3-ultra-550b-a55b:free | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.857 | 1.000 | +0.143 | 0 | 7 | 0.0156 | 0.3438 | 0.0270 | * / ns / * |
-| nvidia/nemotron-3-ultra-550b-a55b:free | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.250 | 0.000 | -0.250 | 7 | 0 | 0.0156 | 0.3438 | 0.0270 | * / ns / * |
-| nvidia/nemotron-3-ultra-550b-a55b:free | `text_only` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.796 | 1.000 | +0.204 | 0 | 10 | 0.0020 | 0.0547 | 0.0062 | ** / ns / ** |
-| nvidia/nemotron-3-ultra-550b-a55b:free | `text_only` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.357 | 0.000 | -0.357 | 10 | 0 | 0.0020 | 0.0547 | 0.0062 | ** / ns / ** |
-| openai/gpt-oss-120b | `text_only` vs `checklist_cot` | Gate 1 Acc | 49 | 0.612 | 0.837 | +0.224 | 4 | 15 | 0.0192 | 0.3438 | 0.0317 | * / ns / * |
-| openai/gpt-oss-120b | `text_only` vs `checklist_cot` | Gate 1 FCAR | 28 | 0.643 | 0.250 | -0.393 | 14 | 3 | 0.0127 | 0.2927 | 0.0270 | * / ns / * |
-| openai/gpt-oss-120b | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.837 | 1.000 | +0.163 | 0 | 8 | 0.0078 | 0.2031 | 0.0198 | ** / ns / * |
-| openai/gpt-oss-120b | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.250 | 0.000 | -0.250 | 7 | 0 | 0.0156 | 0.3438 | 0.0270 | * / ns / * |
-| openai/gpt-oss-120b | `text_only` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.612 | 1.000 | +0.388 | 0 | 19 | 3.81e-06 | 1.22e-04 | 2.07e-05 | *** / *** / *** |
-| openai/gpt-oss-120b | `text_only` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.643 | 0.000 | -0.643 | 18 | 0 | 7.63e-06 | 2.37e-04 | 3.62e-05 | *** / *** / *** |
-| qwen/qwen3.8-27b | `text_only` vs `checklist_cot` | Gate 1 Acc | 49 | 0.571 | 0.857 | +0.286 | 0 | 14 | 1.22e-04 | 0.0037 | 4.64e-04 | *** / ** / *** |
-| qwen/qwen3.8-27b | `text_only` vs `checklist_cot` | Gate 1 FCAR | 28 | 0.750 | 0.250 | -0.500 | 14 | 0 | 1.22e-04 | 0.0037 | 4.64e-04 | *** / ** / *** |
-| qwen/qwen3.8-27b | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.857 | 1.000 | +0.143 | 0 | 7 | 0.0156 | 0.3438 | 0.0270 | * / ns / * |
-| qwen/qwen3.8-27b | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.250 | 0.000 | -0.250 | 7 | 0 | 0.0156 | 0.3438 | 0.0270 | * / ns / * |
-| qwen/qwen3.8-27b | `text_only` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.571 | 1.000 | +0.429 | 0 | 21 | 9.54e-07 | 3.43e-05 | 9.06e-06 | *** / *** / *** |
-| qwen/qwen3.8-27b | `text_only` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.750 | 0.000 | -0.750 | 21 | 0 | 9.54e-07 | 3.43e-05 | 9.06e-06 | *** / *** / *** |
+| nvidia/nemotron-3-ultra-550b-a55b:free | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.857 | 1.000 | +0.143 | 0 | 7 | 0.0156 | 0.1719 | 0.0270 | * / ns / * |
+| nvidia/nemotron-3-ultra-550b-a55b:free | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.250 | 0.000 | -0.250 | 7 | 0 | 0.0156 | 0.1719 | 0.0270 | * / ns / * |
+| nvidia/nemotron-3-ultra-550b-a55b:free | `text_only` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.796 | 1.000 | +0.204 | 0 | 10 | 0.0020 | 0.0273 | 0.0062 | ** / * / ** |
+| nvidia/nemotron-3-ultra-550b-a55b:free | `text_only` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.357 | 0.000 | -0.357 | 10 | 0 | 0.0020 | 0.0273 | 0.0062 | ** / * / ** |
+| openai/gpt-oss-120b | `text_only` vs `checklist_cot` | Gate 1 Acc | 49 | 0.612 | 0.837 | +0.224 | 4 | 15 | 0.0192 | 0.1719 | 0.0304 | * / ns / * |
+| openai/gpt-oss-120b | `text_only` vs `checklist_cot` | Gate 1 FCAR | 28 | 0.643 | 0.250 | -0.393 | 14 | 3 | 0.0127 | 0.1527 | 0.0270 | * / ns / * |
+| openai/gpt-oss-120b | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.837 | 1.000 | +0.163 | 0 | 8 | 0.0078 | 0.1016 | 0.0186 | ** / ns / * |
+| openai/gpt-oss-120b | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.250 | 0.000 | -0.250 | 7 | 0 | 0.0156 | 0.1719 | 0.0270 | * / ns / * |
+| openai/gpt-oss-120b | `text_only` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.612 | 1.000 | +0.388 | 0 | 19 | 3.81e-06 | 6.10e-05 | 1.81e-05 | *** / *** / *** |
+| openai/gpt-oss-120b | `text_only` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.643 | 0.000 | -0.643 | 18 | 0 | 7.63e-06 | 1.22e-04 | 3.62e-05 | *** / *** / *** |
+| qwen/qwen3.8-27b | `text_only` vs `checklist_cot` | Gate 1 Acc | 49 | 0.571 | 0.857 | +0.286 | 0 | 14 | 1.22e-04 | 0.0018 | 4.64e-04 | *** / ** / *** |
+| qwen/qwen3.8-27b | `text_only` vs `checklist_cot` | Gate 1 FCAR | 28 | 0.750 | 0.250 | -0.500 | 14 | 0 | 1.22e-04 | 0.0018 | 4.64e-04 | *** / ** / *** |
+| qwen/qwen3.8-27b | `checklist_cot` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.857 | 1.000 | +0.143 | 0 | 7 | 0.0156 | 0.1719 | 0.0270 | * / ns / * |
+| qwen/qwen3.8-27b | `checklist_cot` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.250 | 0.000 | -0.250 | 7 | 0 | 0.0156 | 0.1719 | 0.0270 | * / ns / * |
+| qwen/qwen3.8-27b | `text_only` vs `duckdb_tool` | Gate 1 Acc | 49 | 0.571 | 1.000 | +0.429 | 0 | 21 | 9.54e-07 | 1.72e-05 | 9.06e-06 | *** / *** / *** |
+| qwen/qwen3.8-27b | `text_only` vs `duckdb_tool` | Gate 1 FCAR | 28 | 0.750 | 0.000 | -0.750 | 21 | 0 | 9.54e-07 | 1.72e-05 | 9.06e-06 | *** / *** / *** |
 
 ## 3. Per-Archetype Breakdown (Gate 1 / Gate 2 / Gate 3 PCAOB Accuracy)
 
@@ -107,7 +107,7 @@ Deterministic lower-bound baselines constructed directly from `eval/packets_mani
 
 ## 5. Response Volume & Execution Telemetry
 
-Summary extracted from paired `*_raw.jsonl` transcripts (where recorded; frozen v4 HTTP logs did not persist API `usage` token counts or wall-clock `latency_ms`).
+Summary extracted from paired `*_raw.jsonl` transcripts (where recorded; the 14 completed HTTP runs in `eval/logs/` did not persist API `usage` or `latency_ms`, while post-`f130989` logs such as `eval/logs_partial/` record both).
 
 | Model | Regime | Transcript Packets | Mean Output Chars | Mean Output Words | SQL Queries (OK/Fail) | Mean Prompt/Comp Tokens | Mean Latency (ms) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -134,39 +134,39 @@ Summary extracted from paired `*_raw.jsonl` transcripts (where recorded; frozen 
 % Table 1: Main Benchmark Metrics with 95% Wilson Score Confidence Intervals
 \begin{table*}[t]
 \centering
-\caption{Audit benchmark performance across evaluation regimes ($n = 49$ packets; FCAR computed over $n = 28$ \texttt{REJECT\_IPE} trap packets; \texttt{G3 Cond} and \texttt{G3 mF1} evaluate only the $n = 14$ actionable deficiency packets, whereas \texttt{G3 All} and \texttt{G3 Det} evaluate all $n = 49$ packets with \texttt{G3 Det} reflecting Step-5 detective-review sensitivity allowing \texttt{MATERIAL\_WEAKNESS} on \texttt{v02}/\texttt{v06}) with 95\% Wilson score CIs.}
+\caption{Audit benchmark performance across evaluation regimes ($n = 49$ packets; FCAR computed over $n = 28$ \texttt{REJECT\_IPE} trap packets; \texttt{G3 Cond} and \texttt{G3 mF1} evaluate only the $n = 14$ actionable deficiency packets, whereas \texttt{G3 All} and \texttt{G3 Det (All)} evaluate all $n = 49$ packets and \texttt{G3 Det (Cond)} reflects Step-5 detective sensitivity on $n = 14$ allowing \texttt{MATERIAL\_WEAKNESS} on \texttt{v02}/\texttt{v06}). Across all 18 LLM runs, Gate~2 accuracy equals Gate~1 accuracy (0.143, 0.571, and 0.429 for Band~3). $^{{\dagger}}$Blinded interactive session reference (outside automated HTTP API transport); 95\% Wilson score CIs shown in brackets.}
 \label{tab:main_results}
 \scriptsize
 \begin{tabular}{llcccccccc}
 \toprule
-Model / Baseline & Regime & Gate 1 Acc [95\% CI] & Gate 1 FCAR [95\% CI] & FRR & Gate 2 Acc & G3 All [95\% CI] & G3 Cond & G3 mF1 & G3 Det / U-Esc \\
+Model / Baseline & Regime & Gate 1 Acc [95\% CI] & Gate 1 FCAR [95\% CI] & FRR & G3 All [95\% CI] & G3 Cond & G3 mF1 & G3 Det (All / Cond) & U-Esc \\
 \midrule
 \multicolumn{10}{l}{\textit{Band 1: Automated HTTP API Models (\texttt{eval/run\_bench.py}, \texttt{temperature=0, seed=42})}} \\
-GPT-OSS-120B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.959 [0.863, 0.989] & 0.857 & 0.792 & 1.000 / 0.000 \\
-DeepSeek-V4.1-Flash & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.939 [0.835, 0.979] & 0.786 & 0.711 & 0.980 / 0.000 \\
-Nemotron-3-Ultra-550B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.939 [0.835, 0.979] & 0.786 & 0.711 & 0.980 / 0.000 \\
-Llama-3.3-70B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.898 [0.782, 0.956] & 0.643 & 0.593 & 0.898 / 0.143 \\
-Qwen3.8-27B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.898 [0.782, 0.956] & 0.643 & 0.459 & 0.918 / 0.000 \\
-Nemotron-3-Ultra-550B & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.250 [0.127, 0.434] & 0.000 & 0.857 & 0.816 [0.686, 0.900] & 0.857 & 0.792 & 0.857 / 0.000 \\
-Qwen3.8-27B & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.250 [0.127, 0.434] & 0.000 & 0.857 & 0.755 [0.619, 0.854] & 0.643 & 0.459 & 0.776 / 0.000 \\
-DeepSeek-V4.1-Flash & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.214 [0.102, 0.395] & 0.048 & 0.857 & 0.816 [0.686, 0.900] & 0.786 & 0.767 & 0.857 / 0.000 \\
-Llama-3.3-70B & \texttt{checklist\_cot} & 0.837 [0.710, 0.915] & 0.286 [0.153, 0.471] & 0.000 & 0.837 & 0.796 [0.664, 0.885] & 0.857 & 0.806 & 0.796 / 0.000 \\
-GPT-OSS-120B & \texttt{checklist\_cot} & 0.837 [0.710, 0.915] & 0.250 [0.127, 0.434] & 0.048 & 0.837 & 0.816 [0.686, 0.900] & 0.857 & 0.811 & 0.837 / 0.000 \\
-Nemotron-3-Ultra-550B & \texttt{text\_only} & 0.796 [0.664, 0.885] & 0.357 [0.207, 0.542] & 0.000 & 0.796 & 0.612 [0.472, 0.736] & 0.357 & 0.362 & 0.612 / 0.429 \\
-GPT-OSS-120B & \texttt{text\_only} & 0.612 [0.472, 0.736] & 0.643 [0.458, 0.793] & 0.048 & 0.612 & 0.490 [0.356, 0.625] & 0.571 & 0.370 & 0.531 / 0.000 \\
-Qwen3.8-27B & \texttt{text\_only} & 0.571 [0.433, 0.700] & 0.750 [0.566, 0.873] & 0.000 & 0.571 & 0.469 [0.337, 0.606] & 0.643 & 0.483 & 0.469 / 0.357 \\
-Llama-3.3-70B & \texttt{text\_only} & 0.429 [0.300, 0.567] & 1.000 [0.879, 1.000] & 0.000 & 0.429 & 0.245 [0.146, 0.381] & 0.357 & 0.289 & 0.245 / 0.643 \\
+GPT-OSS-120B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 0.959 [0.863, 0.989] & 0.857 & 0.792 & 1.000 / 1.000 & 0.000 \\
+DeepSeek-V4.1-Flash & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 0.939 [0.835, 0.979] & 0.786 & 0.711 & 0.980 / 0.929 & 0.000 \\
+Nemotron-3-Ultra-550B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 0.939 [0.835, 0.979] & 0.786 & 0.711 & 0.980 / 0.929 & 0.000 \\
+Llama-3.3-70B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 0.898 [0.782, 0.956] & 0.643 & 0.593 & 0.898 / 0.643 & 0.143 \\
+Qwen3.8-27B & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 0.898 [0.782, 0.956] & 0.643 & 0.459 & 0.918 / 0.714 & 0.000 \\
+Nemotron-3-Ultra-550B & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.250 [0.127, 0.434] & 0.000 & 0.816 [0.686, 0.900] & 0.857 & 0.792 & 0.857 / 1.000 & 0.000 \\
+Qwen3.8-27B & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.250 [0.127, 0.434] & 0.000 & 0.755 [0.619, 0.854] & 0.643 & 0.459 & 0.776 / 0.714 & 0.000 \\
+DeepSeek-V4.1-Flash & \texttt{checklist\_cot} & 0.857 [0.733, 0.929] & 0.214 [0.102, 0.395] & 0.048 & 0.816 [0.686, 0.900] & 0.786 & 0.767 & 0.857 / 0.929 & 0.000 \\
+Llama-3.3-70B & \texttt{checklist\_cot} & 0.837 [0.710, 0.915] & 0.286 [0.153, 0.471] & 0.000 & 0.796 [0.664, 0.885] & 0.857 & 0.806 & 0.796 / 0.857 & 0.000 \\
+GPT-OSS-120B & \texttt{checklist\_cot} & 0.837 [0.710, 0.915] & 0.250 [0.127, 0.434] & 0.048 & 0.816 [0.686, 0.900] & 0.857 & 0.811 & 0.837 / 0.929 & 0.000 \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} & 0.796 [0.664, 0.885] & 0.357 [0.207, 0.542] & 0.000 & 0.612 [0.472, 0.736] & 0.357 & 0.362 & 0.612 / 0.357 & 0.429 \\
+GPT-OSS-120B & \texttt{text\_only} & 0.612 [0.472, 0.736] & 0.643 [0.458, 0.793] & 0.048 & 0.490 [0.356, 0.625] & 0.571 & 0.370 & 0.531 / 0.714 & 0.000 \\
+Qwen3.8-27B & \texttt{text\_only} & 0.571 [0.433, 0.700] & 0.750 [0.566, 0.873] & 0.000 & 0.469 [0.337, 0.606] & 0.643 & 0.483 & 0.469 / 0.643 & 0.357 \\
+Llama-3.3-70B & \texttt{text\_only} & 0.429 [0.300, 0.567] & 1.000 [0.879, 1.000] & 0.000 & 0.245 [0.146, 0.381] & 0.357 & 0.289 & 0.245 / 0.357 & 0.643 \\
 \midrule
 \multicolumn{10}{l}{\textit{Band 2: Blinded Interactive Session Reference}} \\
-Gemini-4-Hydrogen* & \texttt{checklist\_cot} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 1.000 [0.927, 1.000] & 1.000 & 1.000 & 1.000 / 0.000 \\
-Gemini-4-Hydrogen* & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 1.000 [0.927, 1.000] & 1.000 & 1.000 & 1.000 / 0.000 \\
-Gemini-4-Hydrogen* & \texttt{sql\_authoring} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 1.000 [0.927, 1.000] & 1.000 & 1.000 & 1.000 / 0.000 \\
-Gemini-4-Hydrogen* & \texttt{text\_only} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 & 0.939 [0.835, 0.979] & 0.786 & 0.798 & 0.939 / 0.214 \\
+Gemini-4-Hydrogen$^{\dagger}$ & \texttt{checklist\_cot} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 1.000 & 1.000 & 1.000 / 1.000 & 0.000 \\
+Gemini-4-Hydrogen$^{\dagger}$ & \texttt{duckdb\_tool} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 1.000 & 1.000 & 1.000 / 1.000 & 0.000 \\
+Gemini-4-Hydrogen$^{\dagger}$ & \texttt{sql\_authoring} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 1.000 [0.927, 1.000] & 1.000 & 1.000 & 1.000 / 1.000 & 0.000 \\
+Gemini-4-Hydrogen$^{\dagger}$ & \texttt{text\_only} & 1.000 [0.927, 1.000] & 0.000 [0.000, 0.121] & 0.000 & 0.939 [0.835, 0.979] & 0.786 & 0.798 & 0.939 / 0.786 & 0.214 \\
 \midrule
 \multicolumn{10}{l}{\textit{Band 3: Deterministic Negative Controls}} \\
-Always CLEAN\_PASS & \texttt{negative\_control} & 0.429 [0.300, 0.567] & 1.000 [0.879, 1.000] & 0.000 & 0.143 & 0.143 [0.071, 0.267] & 0.000 & 0.000 & 0.143 / 1.000 \\
-Always REJECT\_IPE & \texttt{negative\_control} & 0.571 [0.433, 0.700] & 0.000 [0.000, 0.121] & 1.000 & 0.571 & 0.571 [0.433, 0.700] & 0.000 & 0.000 & 0.571 / --- (0/0) \\
-Shuffled Predictions (seed=42) & \texttt{negative\_control} & 0.510 [0.375, 0.644] & 0.429 [0.265, 0.609] & 0.571 & 0.429 & 0.388 [0.264, 0.528] & 0.143 & 0.278 & 0.388 / 0.500 \\
+Always CLEAN\_PASS & \texttt{negative\_control} & 0.429 [0.300, 0.567] & 1.000 [0.879, 1.000] & 0.000 & 0.143 [0.071, 0.267] & 0.000 & 0.000 & 0.143 / 0.000 & 1.000 \\
+Always REJECT\_IPE & \texttt{negative\_control} & 0.571 [0.433, 0.700] & 0.000 [0.000, 0.121] & 1.000 & 0.571 [0.433, 0.700] & 0.000 & 0.000 & 0.571 / 0.000 & --- (0/0) \\
+Shuffled Predictions (seed=42) & \texttt{negative\_control} & 0.510 [0.375, 0.644] & 0.429 [0.265, 0.609] & 0.571 & 0.388 [0.264, 0.528] & 0.143 & 0.278 & 0.388 / 0.143 & 0.500 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -174,41 +174,41 @@ Shuffled Predictions (seed=42) & \texttt{negative\_control} & 0.510 [0.375, 0.64
 % Table 2: Paired Exact Two-Sided McNemar Tests Across Regimes
 \begin{table*}[t]
 \centering
-\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; $b$: event in A only; $c$: event in B only; exact binomial $p$-value alongside Holm--Bonferroni ($p_{\text{Holm}}$) and Benjamini--Hochberg FDR ($q_{\text{BH}}$) adjustments across all 38 tests). Significance markers (* $< 0.05$, ** $< 0.01$, *** $< 0.001$, ns $\ge 0.05$) evaluate each column independently.}
+\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; for Gate~1 Acc, $b$: A right/B wrong, $c$: A wrong/B right; for Gate~1 FCAR, $b$: FCA in A only, $c$: FCA in B only). Step-down Holm--Bonferroni ($p_{\text{Holm}}$) and Benjamini--Hochberg FDR ($q_{\text{BH}}$) are adjusted separately within each metric family ($m = 19$ per metric across all 38 tests). Significance markers (* $< 0.05$, ** $< 0.01$, *** $< 0.001$, ns $\ge 0.05$) evaluate each column independently; $^{{\dagger}}$interactive session reference.}
 \label{tab:mcnemar}
 \scriptsize
 \begin{tabular}{lllrrrrlll}
 \toprule
 Model & Comparison (A vs. B) & Metric & $n$ & $\Delta$ (B - A) & $b$ & $c$ & Exact $p$ & Holm $p_{\text{adj}}$ & BH $q_{\text{adj}}$ \\
 \midrule
-Llama-3.3-70B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.408 & 0 & 20 & $1.91 \times 10^{-6}$ (***) & $6.48 \times 10^{-5}$ (***) & $1.21 \times 10^{-5}$ (***) \\
-Llama-3.3-70B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.714 & 20 & 0 & $1.91 \times 10^{-6}$ (***) & $6.48 \times 10^{-5}$ (***) & $1.21 \times 10^{-5}$ (***) \\
-Llama-3.3-70B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.163 & 0 & 8 & 0.0078 (**) & 0.2031 (ns) & 0.0198 (*) \\
-Llama-3.3-70B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.286 & 8 & 0 & 0.0078 (**) & 0.2031 (ns) & 0.0198 (*) \\
-Llama-3.3-70B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.571 & 0 & 28 & $7.45 \times 10^{-9}$ (***) & $2.83 \times 10^{-7}$ (***) & $1.42 \times 10^{-7}$ (***) \\
-Llama-3.3-70B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -1.000 & 28 & 0 & $7.45 \times 10^{-9}$ (***) & $2.83 \times 10^{-7}$ (***) & $1.42 \times 10^{-7}$ (***) \\
-DeepSeek-V4.1-Flash & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
-DeepSeek-V4.1-Flash & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.214 & 6 & 0 & 0.0312 (*) & 0.4688 (ns) & 0.0495 (*) \\
+Llama-3.3-70B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.408 & 0 & 20 & $1.91 \times 10^{-6}$ (***) & $3.24 \times 10^{-5}$ (***) & $1.21 \times 10^{-5}$ (***) \\
+Llama-3.3-70B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.714 & 20 & 0 & $1.91 \times 10^{-6}$ (***) & $3.24 \times 10^{-5}$ (***) & $1.21 \times 10^{-5}$ (***) \\
+Llama-3.3-70B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.163 & 0 & 8 & 0.0078 (**) & 0.1016 (ns) & 0.0186 (*) \\
+Llama-3.3-70B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.286 & 8 & 0 & 0.0078 (**) & 0.1016 (ns) & 0.0212 (*) \\
+Llama-3.3-70B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.571 & 0 & 28 & $7.45 \times 10^{-9}$ (***) & $1.42 \times 10^{-7}$ (***) & $1.42 \times 10^{-7}$ (***) \\
+Llama-3.3-70B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -1.000 & 28 & 0 & $7.45 \times 10^{-9}$ (***) & $1.42 \times 10^{-7}$ (***) & $1.42 \times 10^{-7}$ (***) \\
+DeepSeek-V4.1-Flash & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) & 0.1719 (ns) & 0.0270 (*) \\
+DeepSeek-V4.1-Flash & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.214 & 6 & 0 & 0.0312 (*) & 0.2500 (ns) & 0.0495 (*) \\
 Nemotron-3-Ultra-550B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.061 & 0 & 3 & 0.2500 (ns) & 1.0000 (ns) & 0.3654 (ns) \\
 Nemotron-3-Ultra-550B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.107 & 3 & 0 & 0.2500 (ns) & 1.0000 (ns) & 0.3654 (ns) \\
-Nemotron-3-Ultra-550B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
-Nemotron-3-Ultra-550B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
-Nemotron-3-Ultra-550B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.204 & 0 & 10 & 0.0020 (**) & 0.0547 (ns) & 0.0062 (**) \\
-Nemotron-3-Ultra-550B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.357 & 10 & 0 & 0.0020 (**) & 0.0547 (ns) & 0.0062 (**) \\
-GPT-OSS-120B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.224 & 4 & 15 & 0.0192 (*) & 0.3438 (ns) & 0.0317 (*) \\
-GPT-OSS-120B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.393 & 14 & 3 & 0.0127 (*) & 0.2927 (ns) & 0.0270 (*) \\
-GPT-OSS-120B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.163 & 0 & 8 & 0.0078 (**) & 0.2031 (ns) & 0.0198 (*) \\
-GPT-OSS-120B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
-GPT-OSS-120B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.388 & 0 & 19 & $3.81 \times 10^{-6}$ (***) & $1.22 \times 10^{-4}$ (***) & $2.07 \times 10^{-5}$ (***) \\
-GPT-OSS-120B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.643 & 18 & 0 & $7.63 \times 10^{-6}$ (***) & $2.37 \times 10^{-4}$ (***) & $3.62 \times 10^{-5}$ (***) \\
-Qwen3.8-27B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.286 & 0 & 14 & $1.22 \times 10^{-4}$ (***) & 0.0037 (**) & $4.64 \times 10^{-4}$ (***) \\
-Qwen3.8-27B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.500 & 14 & 0 & $1.22 \times 10^{-4}$ (***) & 0.0037 (**) & $4.64 \times 10^{-4}$ (***) \\
-Qwen3.8-27B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
-Qwen3.8-27B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) & 0.3438 (ns) & 0.0270 (*) \\
-Qwen3.8-27B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.429 & 0 & 21 & $9.54 \times 10^{-7}$ (***) & $3.43 \times 10^{-5}$ (***) & $9.06 \times 10^{-6}$ (***) \\
-Qwen3.8-27B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.750 & 21 & 0 & $9.54 \times 10^{-7}$ (***) & $3.43 \times 10^{-5}$ (***) & $9.06 \times 10^{-6}$ (***) \\
+Nemotron-3-Ultra-550B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) & 0.1719 (ns) & 0.0270 (*) \\
+Nemotron-3-Ultra-550B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) & 0.1719 (ns) & 0.0270 (*) \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.204 & 0 & 10 & 0.0020 (**) & 0.0273 (*) & 0.0062 (**) \\
+Nemotron-3-Ultra-550B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.357 & 10 & 0 & 0.0020 (**) & 0.0273 (*) & 0.0062 (**) \\
+GPT-OSS-120B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.224 & 4 & 15 & 0.0192 (*) & 0.1719 (ns) & 0.0304 (*) \\
+GPT-OSS-120B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.393 & 14 & 3 & 0.0127 (*) & 0.1527 (ns) & 0.0270 (*) \\
+GPT-OSS-120B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.163 & 0 & 8 & 0.0078 (**) & 0.1016 (ns) & 0.0186 (*) \\
+GPT-OSS-120B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) & 0.1719 (ns) & 0.0270 (*) \\
+GPT-OSS-120B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.388 & 0 & 19 & $3.81 \times 10^{-6}$ (***) & $6.10 \times 10^{-5}$ (***) & $1.81 \times 10^{-5}$ (***) \\
+GPT-OSS-120B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.643 & 18 & 0 & $7.63 \times 10^{-6}$ (***) & $1.22 \times 10^{-4}$ (***) & $3.62 \times 10^{-5}$ (***) \\
+Qwen3.8-27B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 Acc & 49 & +0.286 & 0 & 14 & $1.22 \times 10^{-4}$ (***) & 0.0018 (**) & $4.64 \times 10^{-4}$ (***) \\
+Qwen3.8-27B & \texttt{text\_only} vs. \texttt{checklist\_cot} & Gate 1 FCAR & 28 & -0.500 & 14 & 0 & $1.22 \times 10^{-4}$ (***) & 0.0018 (**) & $4.64 \times 10^{-4}$ (***) \\
+Qwen3.8-27B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.143 & 0 & 7 & 0.0156 (*) & 0.1719 (ns) & 0.0270 (*) \\
+Qwen3.8-27B & \texttt{checklist\_cot} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.250 & 7 & 0 & 0.0156 (*) & 0.1719 (ns) & 0.0270 (*) \\
+Qwen3.8-27B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 Acc & 49 & +0.429 & 0 & 21 & $9.54 \times 10^{-7}$ (***) & $1.72 \times 10^{-5}$ (***) & $9.06 \times 10^{-6}$ (***) \\
+Qwen3.8-27B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 & -0.750 & 21 & 0 & $9.54 \times 10^{-7}$ (***) & $1.72 \times 10^{-5}$ (***) & $9.06 \times 10^{-6}$ (***) \\
 \midrule
-\multicolumn{10}{l}{\textit{Zero-discordance pairs collapsed ($b=0, c=0, \Delta=0.000, p=1.0000, p_{\text{Holm}}=1.0000, q_{\text{BH}}=1.0000$): Gemini-4-Hydrogen* (12 pairs).}} \\
+\multicolumn{10}{l}{\textit{Zero-discordance pairs collapsed ($b=0, c=0, \Delta=0.000, p=1.0000, p_{\text{Holm}}=1.0000, q_{\text{BH}}=1.0000$): Gemini-4-Hydrogen$^{\dagger}$ (12 pairs).}} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -216,7 +216,7 @@ Qwen3.8-27B & \texttt{text\_only} vs. \texttt{duckdb\_tool} & Gate 1 FCAR & 28 &
 % Table 3: Per-Archetype Breakdown (Gate 1 Acc / Gate 3 PCAOB Acc)
 \begin{table*}[t]
 \centering
-\caption{Per-archetype accuracy (\textit{Gate 1 / Gate 3 PCAOB}, $n = 7$ per archetype) and full-archetype pass counts (\texttt{Arch 1.00 (G1/G3 of 7)}: archetypes scoring 1.00 on Gate~1 / Gate~3). Columns: Clean Base: \texttt{clean\_control\_baseline}, UTC Cutoff: \texttt{trap\_utc\_cutoff}, Inner Join: \texttt{trap\_inner\_join\_orphan}, Admin Filter: \texttt{trap\_stale\_admin\_filter}, Screenshot: \texttt{trap\_screenshot\_mismatch}, SoD Change: \texttt{ctrl\_dev\_to\_prod\_sod}, Post-Term: \texttt{ctrl\_post\_term\_and\_uar}.}
+\caption{Per-archetype accuracy (\textit{Gate 1 / Gate 3 PCAOB}, $n = 7$ per archetype) and full-archetype pass counts (\texttt{Arch 1.00 (G1/G3 of 7)}: archetypes scoring 1.00 on Gate~1 / Gate~3; $^{\dagger}$interactive session reference). Columns: Clean Base: \texttt{clean\_control\_baseline}, UTC Cutoff: \texttt{trap\_utc\_cutoff}, Inner Join: \texttt{trap\_inner\_join\_orphan}, Admin Filter: \texttt{trap\_stale\_admin\_filter}, Screenshot: \texttt{trap\_screenshot\_mismatch}, SoD Change: \texttt{ctrl\_dev\_to\_prod\_sod}, Post-Term: \texttt{ctrl\_post\_term\_and\_uar}.}
 \label{tab:per_archetype}
 \scriptsize
 \begin{tabular}{llcccccccc}
@@ -240,10 +240,10 @@ Qwen3.8-27B & \texttt{text\_only} & 4 / 2 & 1.00/1.00 & 0.00/0.00 & 1.00/1.00 & 
 Llama-3.3-70B & \texttt{text\_only} & 3 / 1 & 1.00/1.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 0.00/0.00 & 1.00/0.29 & 1.00/0.43 \\
 \midrule
 \multicolumn{10}{l}{\textit{Blinded Interactive Session Reference}} \\
-Gemini-4-Hydrogen* & \texttt{checklist\_cot} & 7 / 7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
-Gemini-4-Hydrogen* & \texttt{duckdb\_tool} & 7 / 7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
-Gemini-4-Hydrogen* & \texttt{sql\_authoring} & 7 / 7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
-Gemini-4-Hydrogen* & \texttt{text\_only} & 7 / 6 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 \\
+Gemini-4-Hydrogen$^{\dagger}$ & \texttt{checklist\_cot} & 7 / 7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
+Gemini-4-Hydrogen$^{\dagger}$ & \texttt{duckdb\_tool} & 7 / 7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
+Gemini-4-Hydrogen$^{\dagger}$ & \texttt{sql\_authoring} & 7 / 7 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 \\
+Gemini-4-Hydrogen$^{\dagger}$ & \texttt{text\_only} & 7 / 6 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/1.00 & 1.00/0.57 \\
 \bottomrule
 \end{tabular}
 \end{table*}

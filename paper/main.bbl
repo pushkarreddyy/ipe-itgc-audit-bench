@@ -3,7 +3,7 @@
 \bibitem{akasukpe2026ifrs}
 Aghoghomena Akasukpe, Li~Yang, Xinyao Zhou, Chen Shen, and Miguel
   Vargas~Martin.
-\newblock {IFRS} compliance verification: An open multi-{LLM} benchmark and
+\newblock {IFRS} {Compliance} {Verification}: An open multi-{LLM} benchmark and
   content-conditioned ensemble classifier.
 \newblock {\em arXiv preprint arXiv:2611.13595}, 2026.
 \newblock \url{https://arxiv.org/abs/2611.13595}.
@@ -18,9 +18,9 @@ Michael~G. Alles, Gerard Brennan, Alexander Kogan, and Miklos~A. Vasarhelyi.
 
 \bibitem{aicpa2017tsc}
 {American Institute of Certified Public Accountants}.
-\newblock {TSP} section 100: 2017 trust services criteria for security,
+\newblock {TSP} section 100: 2017 {Trust} {Services} {Criteria} for security,
   availability, processing integrity, confidentiality, and privacy (with
-  revised points of focus -- 2022).
+  {Revised} {Points} of {Focus} -- 2022).
 \newblock AICPA SOC 2 Attestation Framework,
   \url{https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022},
   2017.
@@ -121,10 +121,10 @@ Shehzaad Dhuliawala, Mojtaba Komeili, Jing Xu, Roberta Raileanu, Xian Li, Asli
 \bibitem{ding2024sqlsolver}
 Haoran Ding, Zhaoguo Wang, Yicun Yang, Dexin Zhang, Zhenglin Xu, Haibo Chen,
   Ruzica Piskac, and Jinyang Li.
-\newblock Proving query equivalence using linear integer arithmetic.
+\newblock {Proving} query equivalence using linear integer arithmetic.
 \newblock {\em Proceedings of the ACM on Management of Data (PACMMOD /
   SIGMOD)}, 1(4):1--26, 2024.
-\newblock DOI: \url{https://doi.org/10.1145/3626768}.
+\newblock Introduces SQLSolver; DOI: \url{https://doi.org/10.1145/3626768}.
 
 \bibitem{dong-etal-2026-finch}
 Haoyu Dong, Pengkun Zhang, Yan Gao, Xuanyu Dong, Yilin Cheng, Mingzhe Lu, Adina
@@ -140,14 +140,14 @@ Haoyu Dong, Pengkun Zhang, Yan Gao, Xuanyu Dong, Yilin Cheng, Mingzhe Lu, Adina
 
 \bibitem{deepmind2026gemini4hydrogen}
 {Google DeepMind}.
-\newblock {Gemini 4 Hydrogen} model card.
+\newblock {Gemini 4 Hydrogen} {Model} {Card}.
 \newblock Google DeepMind Technical Model Card,
   \url{https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Hydrogen-Model-Card.pdf},
   November 2026.
 
 \bibitem{grattafiori2024llama3}
 Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, Abhinav Pandey, et~al.
-\newblock The {Llama 3} herd of models.
+\newblock The {Llama 3} {Herd} of {Models}.
 \newblock {\em arXiv preprint arXiv:2407.21783}, July 2024.
 \newblock \url{https://arxiv.org/abs/2407.21783}; Llama 3.3 70B Instruct model
   card: \url{https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct}.
@@ -164,8 +164,9 @@ Yang He, Pinhan Zhao, Xinyu Wang, and Yuepeng Wang.
 \bibitem{iso27001_2022}
 {International Organization for Standardization and International
   Electrotechnical Commission}.
-\newblock {ISO/IEC 27001:2022}: Information security, cybersecurity and privacy
-  protection -- information security management systems -- requirements.
+\newblock {ISO/IEC 27001:2022}: {Information} {Security}, {Cybersecurity} and
+  {Privacy} {Protection} -- {Information} {Security} {Management} {Systems} --
+  {Requirements}.
 \newblock International Standard (3rd ed.), Geneva, Switzerland, October 2022.
 
 \bibitem{jans2014field}
@@ -185,8 +186,8 @@ Carlos~E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
 
 \bibitem{jtf2020nist80053r5}
 {Joint Task Force}.
-\newblock Security and privacy controls for information systems and
-  organizations.
+\newblock {Security} and {Privacy} {Controls} for {Information} {Systems} and
+  {Organizations}.
 \newblock NIST Special Publication 800-53, Revision 5, National Institute of
   Standards and Technology, September 2020.
 \newblock Includes updates as of December 10, 2020;
@@ -236,7 +237,7 @@ Zhiwei Liu, Yueru He, Qing Ou, Tianlei Zhu, Xiaorui Guo, Xueqing Peng, and
 \bibitem{mialon2024gaia}
 Gr{\'e}goire Mialon, Cl{\'e}mentine Fourrier, Thomas Wolf, Yann LeCun, and
   Thomas Scialom.
-\newblock {GAIA}: a benchmark for {General} {AI} assistants.
+\newblock {GAIA}: A benchmark for {General} {AI} assistants.
 \newblock In {\em International Conference on Learning Representations (ICLR)},
   2024.
 \newblock \url{https://openreview.net/forum?id=fibxvahvs3}; arXiv:2311.12983
@@ -251,7 +252,8 @@ Kevin~C. Moffitt, Andrea~M. Rozario, and Miklos~A. Vasarhelyi.
 
 \bibitem{nist_oscal}
 {National Institute of Standards and Technology}.
-\newblock Open security controls assessment language ({OSCAL}), version 1.1.2.
+\newblock {Open} {Security} {Controls} {Assessment} {Language} ({OSCAL}),
+  version 1.1.2.
 \newblock NIST Information Technology Laboratory Specification (Release v1.1.2,
   December 6, 2023), \url{https://pages.nist.gov/OSCAL/}, December 2023.
 
@@ -265,7 +267,7 @@ Kevin~C. Moffitt, Andrea~M. Rozario, and Miklos~A. Vasarhelyi.
 
 \bibitem{openai2025gptoss}
 {OpenAI}, Sandhini Agarwal, Lama Ahmad, Jason Ai, Sam Altman, et~al.
-\newblock \texttt{gpt-oss-120b} \& \texttt{gpt-oss-20b} model card.
+\newblock \texttt{gpt-oss-120b} \& \texttt{gpt-oss-20b} {Model} {Card}.
 \newblock {\em arXiv preprint arXiv:2508.10925}, August 2025.
 \newblock \url{https://arxiv.org/abs/2508.10925}.
 
@@ -309,7 +311,7 @@ Samir Passi and Mihaela Vorvoreanu.
 
 \bibitem{raasveldt2019duckdb}
 Mark Raasveldt and Hannes M{\"u}hleisen.
-\newblock {DuckDB}: an embeddable analytical database.
+\newblock {DuckDB}: An embeddable analytical database.
 \newblock In {\em Proceedings of the 2019 International Conference on
   Management of Data (SIGMOD)}, pages 1981--1984. ACM, June 2019.
 \newblock DOI: \url{https://doi.org/10.1145/3299869.3320212}.
@@ -331,7 +333,7 @@ Mark Raasveldt and Hannes M{\"u}hleisen.
 
 \bibitem{gao2024yellowbook}
 {U.S. Government Accountability Office}.
-\newblock Government auditing standards 2024 revision.
+\newblock {Government} {Auditing} {Standards} 2024 {Revision}.
 \newblock Technical Report GAO-24-106786, U.S. Government Accountability
   Office, February 2024.
 \newblock Yellow Book, \url{https://www.gao.gov/products/gao-24-106786}.

@@ -29,7 +29,7 @@ During 2026-Q4 ITGC testing for ITGC-AC-01 (`clean_control_baseline`), managemen
 ### Criteria
 
 - **GAO Yellow Book (GAGAS)**: Chapters 8 & 9 — Sufficient, appropriate evidence and structured finding elements (Condition, Criteria, Cause, Effect, Recommendation).
-- **PCAOB Standards**: PCAOB AS 2201.B24; PCAOB AS 1105.10 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
+- **PCAOB Standards**: PCAOB AS 2201.42; PCAOB AS 1105.10 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
 - **NIST SP 800-53 Rev. 5**: AC-2 Account Management; AC-3 Access Enforcement.
 - **ISO/IEC 27001:2022 Annex A**: A.5.15 Access control; A.5.18 Access rights.
 - **AICPA SOC 2 Trust Services Criteria**: AICPA SOC 2 CC6.1; AICPA SOC 2 CC6.2 (Shared Responsibility Owner: Customer (IAM/IdP & HRIS Workflow)).

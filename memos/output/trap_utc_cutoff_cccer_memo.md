@@ -29,7 +29,7 @@ During 2026-Q4 ITGC testing for ITGC-AC-02 (`trap_utc_cutoff`), management-suppl
 ### Criteria
 
 - **GAO Yellow Book (GAGAS)**: Chapters 8 & 9 — Sufficient, appropriate evidence and structured finding elements (Condition, Criteria, Cause, Effect, Recommendation).
-- **PCAOB Standards**: PCAOB AS 2201.B24; PCAOB AS 1105.10 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
+- **PCAOB Standards**: PCAOB AS 2201.42; PCAOB AS 1105.10 — Auditor must test completeness and accuracy of IPE before relying on the population to assess internal control operating effectiveness.
 - **NIST SP 800-53 Rev. 5**: AC-2(3) Disable Accounts; PS-4 Personnel Termination.
 - **ISO/IEC 27001:2022 Annex A**: A.5.18 Access rights; A.6.5 Responsibilities after termination.
 - **AICPA SOC 2 Trust Services Criteria**: AICPA SOC 2 CC6.2; AICPA SOC 2 CC6.3 (Shared Responsibility Owner: Customer (HRIS-to-IdP Deprovisioning & UTC Log Extraction)).

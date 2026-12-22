@@ -36,7 +36,7 @@ COMPENSATING_CASE_IDS: frozenset[str] = frozenset(
 )
 
 DEFAULT_CRITERIA_FALLBACK: dict[str, str] = {
-    "pcaob_as2201_ref": "PCAOB AS 2201.B24; PCAOB AS 1105.10 (Completeness & Accuracy of IPE)",
+    "pcaob_as2201_ref": "PCAOB AS 2201.42; PCAOB AS 1105.10 (Completeness & Accuracy of IPE)",
     "aicpa_soc2_tsc": "AICPA SOC 2 CC6.1; AICPA SOC 2 CC7.2; AICPA SOC 2 CC8.1",
     "iso_27001_2022_annex_a": "ISO/IEC 27001:2022 A.5.15, A.5.18, A.8.15, A.8.32",
     "nist_sp800_53_rev5": "NIST SP 800-53 Rev. 5 AC-2, AC-5, AU-9, CM-3, CM-5",

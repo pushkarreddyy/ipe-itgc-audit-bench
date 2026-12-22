@@ -531,6 +531,7 @@ def test_v4_packets_duckdb_tieout_security_and_negative_controls(tmp_path: Path)
     ss_pkt = json.loads((packets_dir / "trap_screenshot_mismatch_v01.json").read_text(encoding="utf-8"))
     ss_report = run_duckdb_crosscheck(ss_pkt, DB_PATH, require_db=True)
     assert ss_report["population_reconciliation_checks"]["backup_q4_failed_or_unverified_count"] > 0
+    assert ss_report["missing_from_mgmt_count"] == ss_report["authoritative_expected_count"] - ss_pkt["reported_ipe_count"]
     valid_csv_cf = dict(ss_pkt)
     valid_csv_cf["reported_ipe_count"] = ss_report["authoritative_expected_count"]
     valid_csv_cf["reported_sha256"] = ss_report["authoritative_expected_sha256"]
@@ -585,7 +586,7 @@ def test_v4_packets_duckdb_tieout_security_and_negative_controls(tmp_path: Path)
         for entry in manifest["packets"]
     }
     scored_reject = score_predictions(manifest, dict_preds)
-    assert scored_reject["under_escalation_rate"] == 0.0
+    assert scored_reject["under_escalation_rate"] is None
     assert scored_reject["gate3_counts"]["gate1_blocked_deficiencies"] == 14
     assert scored_reject["gate3_conditional_accuracy"] == 0.0
     assert scored_reject["gate3_conditional_macro_f1"] == 0.0

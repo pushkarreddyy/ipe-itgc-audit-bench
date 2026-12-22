@@ -34,9 +34,16 @@
     }
   },
   "gate3_pcaob_accuracy": 1.0,
+  "gate3_conditional_accuracy": 1.0,
+  "gate3_conditional_macro_f1": 1.0,
+  "gate3_detective_sensitivity_accuracy": 1.0,
+  "gate3_conditional_detective_accuracy": 1.0,
   "under_escalation_rate": 0.0,
   "gate3_counts": {
     "actionable_deficiency_total": 14,
+    "actionable_correct": 14,
+    "actionable_detective_correct": 14,
+    "all_detective_correct": 49,
     "actionable_evaluated_total": 14,
     "gate1_blocked_deficiencies": 0,
     "under_escalations": 0,

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ipe-itgc-audit-bench"
-version = "1.0.0"
+version = "1.1.0"
 description = "IPE & ITGC Audit Evidence Verification Workbench: Deterministic Completeness Tie-Outs, Workpapers & PCAOB Deficiency Triage"
 readme = "README.md"
 license = { file = "LICENSE" }

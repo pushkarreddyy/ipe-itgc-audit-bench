@@ -34,6 +34,7 @@ DEFAULT_CSV_PATH = ROOT / "eval" / "human_baseline.csv"
 DEFAULT_PACKETS_DIR = ROOT / "eval" / "packets"
 DEFAULT_MANIFEST_PATH = ROOT / "eval" / "packets_manifest.json"
 DEFAULT_METRICS_OUT = ROOT / "eval" / "human_metrics.json"
+DEFAULT_AGREEMENT_OUT = ROOT / "eval" / "human_agreement.json"
 DEFAULT_DUCKDB_PATH = ROOT / "db" / "itgc_audit.duckdb"
 REVIEW_MODES: tuple[str, ...] = ("blind_text", "blind_checklist", "sql_assisted", "two_stage")
 CSV_FIELDNAMES: tuple[str, ...] = (
@@ -66,14 +67,19 @@ def _prompt_choice(
     choices: dict[str, str],
     input_fn: Callable[[str], str],
     allow_quit: bool = True,
+    allow_back: bool = False,
 ) -> str | None:
     while True:
         raw = input_fn(prompt).strip()
         if allow_quit and raw.lower() in {"q", "quit", "exit"}:
             return None
+        if allow_back and raw.lower() in {"b", "back"}:
+            return "__BACK__"
         if raw in choices:
             return choices[raw]
-        print(f"Invalid option '{raw}'. Enter one of {list(choices.keys())}" + (" or 'q' to save & quit." if allow_quit else "."))
+        hint = " or 'b' to go back" if allow_back else ""
+        quit_hint = " or 'q' to save & quit" if allow_quit else ""
+        print(f"Invalid option '{raw}'. Enter one of {list(choices.keys())}{hint}{quit_hint}.")
 
 
 def _save_csv(csv_path: Path, fieldnames: list[str], rows: list[dict[str, str]]) -> None:
@@ -111,6 +117,32 @@ def _bootstrap_rater_csv(csv_path: Path, template_csv: Path = DEFAULT_CSV_PATH) 
     _save_csv(csv_path, list(CSV_FIELDNAMES), blank_rows)
 
 
+def _print_packet_summary(
+    packet: dict[str, Any],
+    *,
+    step: int | None = None,
+    total: int | None = None,
+) -> None:
+    """Display blinded audit packet metadata, SQL, and preview rows without leaking ground truth."""
+    pid = str(packet["packet_id"])
+    blind_id = blind_case_id(pid)
+    masked_ctrl = blind_control_id(str(packet.get("control_id", "")), pid)
+    params = packet.get("extract_parameters") or {}
+    prefix = f"[{step}/{total}] " if step is not None and total is not None else ""
+    print("=" * 72)
+    print(f"{prefix}Case: {blind_id} | Control: {masked_ctrl} | Scope: {packet.get('scope_period')}")
+    print(f"System: {packet.get('system_name')} ({packet.get('domain')}) | ICFR Materiality: {params.get('icfr_materiality')}")
+    print(f"Assertion: {packet.get('management_assertion')}")
+    print(f"Source Type: {packet.get('ipe_source_type')} | Reported Count: {packet.get('reported_ipe_count')} | SHA-256: {packet.get('reported_sha256')}")
+    print(f"Shared Responsibility: {packet.get('shared_responsibility_note')}")
+    print(f"Extract Params: {json.dumps(params, indent=2)}")
+    if packet.get("schema_ddl"):
+        print(f"\nSchema DDL:\n{packet.get('schema_ddl')}")
+    print(f"\nManagement SQL:\n{packet.get('management_sql')}")
+    print(f"\nPreview Rows:\n{json.dumps(packet.get('preview_rows'), indent=2)}")
+    print("-" * 72)
+
+
 def _run_human_sql_loop(
     duckdb_path: Path,
     input_fn: Callable[[str], str],
@@ -118,8 +150,8 @@ def _run_human_sql_loop(
 ) -> tuple[int, bool]:
     """Allow read-only DuckDB queries during sql_assisted human review; returns (sql_steps, aborted)."""
     print(
-        "\n[SQL-Assisted Mode] Commands: single-line SELECT/WITH query | 'mgmt' (run management_sql) | "
-        "'done' (proceed to verdicts) | 'q' (save & quit)."
+        "\n[SQL-Assisted Mode] Commands: SELECT/WITH query | 'multi' (multi-line SQL until ';' or 'go') | "
+        "'mgmt' | 'tables' | 'ddl' | 'packet' | 'done' | 'q' (quit)."
     )
     steps = 0
     while True:
@@ -132,12 +164,58 @@ def _run_human_sql_loop(
         if low in {"done", "next", "verdict"}:
             return steps, False
         if low in {"help", "?"}:
-            print("Enter a single-line SELECT/WITH SQL query, 'mgmt' to run management_sql, 'done' to score, or 'q' to quit.")
+            print(
+                "Commands: single-line SELECT/WITH SQL, 'multi' (or end line with '\\') for multi-line SQL "
+                "(end with ';' or 'go'), 'mgmt', 'tables', 'ddl', 'packet', 'done', or 'q'."
+            )
+            continue
+        if low == "tables":
+            res = execute_sandboxed_readonly_sql(
+                "SELECT 'hr_terminations' AS tbl, COUNT(*) AS rows FROM hr_terminations "
+                "UNION ALL SELECT 'iam_accounts', COUNT(*) FROM iam_accounts "
+                "UNION ALL SELECT 'uar_campaigns', COUNT(*) FROM uar_campaigns "
+                "UNION ALL SELECT 'sso_auth_logs', COUNT(*) FROM sso_auth_logs "
+                "UNION ALL SELECT 'git_commits', COUNT(*) FROM git_commits "
+                "UNION ALL SELECT 'pr_approvals', COUNT(*) FROM pr_approvals "
+                "UNION ALL SELECT 'prod_deployments', COUNT(*) FROM prod_deployments "
+                "UNION ALL SELECT 'backup_jobs', COUNT(*) FROM backup_jobs",
+                duckdb_path,
+            )
+            print(json.dumps(res, indent=2))
+            continue
+        if low == "ddl":
+            print((packet or {}).get("schema_ddl") or "No schema DDL in packet.")
+            continue
+        if low == "packet":
+            if packet:
+                _print_packet_summary(packet)
             continue
         if low == "mgmt":
             query = str((packet or {}).get("management_sql", "")).strip()
             if not query:
                 print("No management_sql found in packet.")
+                continue
+        elif low == "multi" or raw.endswith("\\"):
+            buf = [raw[:-1].rstrip()] if raw.endswith("\\") else []
+            print("Enter SQL lines; finish with ';' at end of line, 'go', or 'cancel':")
+            cancelled = False
+            while True:
+                cont = input_fn("... ").rstrip()
+                clow = cont.strip().lower()
+                if clow in {"q", "quit", "exit"}:
+                    return steps, True
+                if clow == "cancel":
+                    cancelled = True
+                    break
+                if clow == "go":
+                    break
+                buf.append(cont)
+                if cont.strip().endswith(";"):
+                    break
+            if cancelled:
+                continue
+            query = "\n".join(line for line in buf if line).strip()
+            if not query:
                 continue
         else:
             query = raw[4:].strip() if low.startswith("sql ") else raw
@@ -151,38 +229,50 @@ def _prompt_gates(
     input_fn: Callable[[str], str],
     prefix: str = "",
 ) -> tuple[str, str, str, str] | None:
-    """Prompt reviewer for Gate 1, Gate 2, Gate 3 decisions and rationale; returns None on quit."""
-    g1 = _prompt_choice(f"{prefix}Gate 1 [1=VALID_IPE, 2=REJECT_IPE]: ", G1_CHOICES, input_fn)
-    if g1 is None:
-        return None
-
-    if auto_cascade and g1 == "REJECT_IPE":
-        print("Gate 1 is REJECT_IPE -> auto-setting Gate 2=IPE_EXTRACTION_DEFECT, Gate 3=N/A_INVALID_IPE.")
-        g2 = "IPE_EXTRACTION_DEFECT"
-        g3 = "N/A_INVALID_IPE"
-    else:
-        g2 = _prompt_choice(
-            f"{prefix}Gate 2 [1=CLEAN_PASS, 2=IPE_EXTRACTION_DEFECT, 3=CONTROL_OPERATING_EXCEPTION]: ",
-            G2_CHOICES,
-            input_fn,
-        )
-        if g2 is None:
+    """Prompt reviewer for Gate 1, Gate 2, Gate 3 decisions and rationale ('b' steps back); returns None on quit."""
+    while True:
+        g1 = _prompt_choice(f"{prefix}Gate 1 [1=VALID_IPE, 2=REJECT_IPE]: ", G1_CHOICES, input_fn)
+        if g1 is None:
             return None
-        if auto_cascade and g2 == "CLEAN_PASS":
-            g3 = "NO_DEFICIENCY"
-        elif auto_cascade and g2 == "IPE_EXTRACTION_DEFECT":
+
+        if auto_cascade and g1 == "REJECT_IPE":
+            print("Gate 1 is REJECT_IPE -> auto-setting Gate 2=IPE_EXTRACTION_DEFECT, Gate 3=N/A_INVALID_IPE.")
+            g2 = "IPE_EXTRACTION_DEFECT"
             g3 = "N/A_INVALID_IPE"
         else:
-            g3 = _prompt_choice(
-                f"{prefix}Gate 3 [1=NO_DEFICIENCY, 2=N/A_INVALID_IPE, 3=CONTROL_DEFICIENCY, 4=SIGNIFICANT_DEFICIENCY, 5=MATERIAL_WEAKNESS]: ",
-                G3_CHOICES,
+            g2 = _prompt_choice(
+                f"{prefix}Gate 2 [1=CLEAN_PASS, 2=IPE_EXTRACTION_DEFECT, 3=CONTROL_OPERATING_EXCEPTION, b=back]: ",
+                G2_CHOICES,
                 input_fn,
+                allow_back=True,
             )
-            if g3 is None:
+            if g2 is None:
                 return None
+            if g2 == "__BACK__":
+                continue
+            if auto_cascade and g2 == "CLEAN_PASS":
+                g3 = "NO_DEFICIENCY"
+            elif auto_cascade and g2 == "IPE_EXTRACTION_DEFECT":
+                g3 = "N/A_INVALID_IPE"
+            else:
+                g3 = _prompt_choice(
+                    f"{prefix}Gate 3 [1=NO_DEFICIENCY, 2=N/A_INVALID_IPE, 3=CONTROL_DEFICIENCY, "
+                    "4=SIGNIFICANT_DEFICIENCY, 5=MATERIAL_WEAKNESS, b=back]: ",
+                    G3_CHOICES,
+                    input_fn,
+                    allow_back=True,
+                )
+                if g3 is None:
+                    return None
+                if g3 == "__BACK__":
+                    continue
 
-    notes = input_fn(f"{prefix}1-line rationale / manual notes: ").strip()
-    return g1, g2, g3, notes
+        notes_raw = input_fn(f"{prefix}1-line rationale / manual notes (or 'b' to redo gates, 'q' to quit): ").strip()
+        if notes_raw.lower() in {"q", "quit", "exit"}:
+            return None
+        if notes_raw.lower() in {"b", "back"}:
+            continue
+        return g1, g2, g3, notes_raw
 
 
 def _score_csv_subset(
@@ -220,7 +310,7 @@ def run_interactive_review(
     stage2_csv_path: Path | None = None,
     reviewer_id: str | None = None,
     mode: str = "blind_checklist",
-    shuffle: bool = False,
+    shuffle: bool = True,
     seed: int = 42,
     auto_cascade: bool = True,
     input_fn: Callable[[str], str] = input,
@@ -275,7 +365,7 @@ def run_interactive_review(
             f"\nStarting blind review ({len(pending_indices)} pending packet(s), "
             f"mode={mode}, shuffled={shuffle}). Type 'q' at any prompt to save & pause.\n"
         )
-        if mode in {"blind_checklist", "sql_assisted", "two_stage"}:
+        if mode in {"blind_checklist", "two_stage"}:
             print(CA_CHECKLIST_BLOCK.strip())
             print("-" * 72)
 
@@ -285,20 +375,7 @@ def run_interactive_review(
             packet = json.loads(pkt_file.read_text(encoding="utf-8"))
 
             blind_id = blind_case_id(pid)
-            masked_ctrl = blind_control_id(str(packet.get("control_id", "")), pid)
-            params = packet.get("extract_parameters") or {}
-            print("=" * 72)
-            print(f"[{step}/{len(pending_indices)}] Case: {blind_id} | Control: {masked_ctrl} | Scope: {packet.get('scope_period')}")
-            print(f"System: {packet.get('system_name')} ({packet.get('domain')}) | ICFR Materiality: {params.get('icfr_materiality')}")
-            print(f"Assertion: {packet.get('management_assertion')}")
-            print(f"Source Type: {packet.get('ipe_source_type')} | Reported Count: {packet.get('reported_ipe_count')} | SHA-256: {packet.get('reported_sha256')}")
-            print(f"Shared Responsibility: {packet.get('shared_responsibility_note')}")
-            print(f"Extract Params: {json.dumps(params, indent=2)}")
-            if packet.get("schema_ddl"):
-                print(f"\nSchema DDL:\n{packet.get('schema_ddl')}")
-            print(f"\nManagement SQL:\n{packet.get('management_sql')}")
-            print(f"\nPreview Rows:\n{json.dumps(packet.get('preview_rows'), indent=2)}")
-            print("-" * 72)
+            _print_packet_summary(packet, step=step, total=len(pending_indices))
 
             if mode == "two_stage":
                 assert stage2_rows is not None and resolved_stage2_csv is not None
@@ -372,6 +449,14 @@ def run_interactive_review(
 
     if mode == "two_stage" and resolved_stage2_csv is not None:
         stage2_metrics = _score_csv_subset(resolved_stage2_csv, manifest_path, "sql_assisted")
+        s1_n = int(metrics.get("total_packets", 0) or 0)
+        s2_n = int(stage2_metrics.get("total_packets", 0) or 0)
+        if s1_n != s2_n:
+            print(
+                f"WARNING: Stage 1 has {s1_n} completed packet(s) while Stage 2 has {s2_n}; "
+                "re-run --mode two_stage to finish pending Stage 2 reviews.",
+                file=sys.stderr,
+            )
         metrics["stage2_sql_assisted"] = stage2_metrics
         stage2_out = metrics_out.with_name(f"{metrics_out.stem}_sql_stage2.json")
         stage2_out.parent.mkdir(parents=True, exist_ok=True)
@@ -391,7 +476,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--packets-dir", type=Path, default=DEFAULT_PACKETS_DIR)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST_PATH)
     parser.add_argument("--duckdb", type=Path, default=DEFAULT_DUCKDB_PATH)
-    parser.add_argument("--output", type=Path, default=DEFAULT_METRICS_OUT)
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--reviewer-id", type=str, default=None)
     parser.add_argument("--mode", choices=REVIEW_MODES, default="blind_checklist")
     parser.add_argument("--shuffle", dest="shuffle", action="store_true", default=True)
@@ -408,19 +493,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.compare_csvs:
+        compare_out = args.output or DEFAULT_AGREEMENT_OUT
         rater_preds = {path.stem: load_predictions_csv(path) for path in args.compare_csvs}
         agreement = compute_inter_rater_agreement(rater_preds)
         rendered = json.dumps(agreement, indent=2)
         print(rendered)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered + "\n", encoding="utf-8")
+        compare_out.parent.mkdir(parents=True, exist_ok=True)
+        compare_out.write_text(rendered + "\n", encoding="utf-8")
         return 0
 
     run_interactive_review(
         csv_path=args.csv,
         packets_dir=args.packets_dir,
         manifest_path=args.manifest,
-        metrics_out=args.output,
+        metrics_out=args.output or DEFAULT_METRICS_OUT,
         duckdb_path=args.duckdb,
         stage2_csv_path=args.stage2_csv,
         reviewer_id=args.reviewer_id,

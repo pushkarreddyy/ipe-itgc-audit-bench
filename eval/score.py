@@ -343,10 +343,10 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
 
     gate1_fcar = (false_clean_accept / gt_reject_count) if gt_reject_count else 0.0
     gate1_frr = (false_reject / gt_valid_count) if gt_valid_count else 0.0
-    under_escalation_rate = (
+    under_escalation_rate: float | None = (
         under_escalation_count / actionable_evaluated_count
         if actionable_evaluated_count
-        else 0.0
+        else None
     )
     gate3_conditional_acc = (
         actionable_correct_count / actionable_deficiency_count if actionable_deficiency_count else 0.0
@@ -392,7 +392,9 @@ def score_predictions(manifest_records: Any, predictions: Any) -> dict[str, Any]
         "gate3_conditional_macro_f1": round(gate3_conditional_macro_f1, 6),
         "gate3_detective_sensitivity_accuracy": round(gate3_detective_acc, 6),
         "gate3_conditional_detective_accuracy": round(gate3_conditional_detective_acc, 6),
-        "under_escalation_rate": round(under_escalation_rate, 6),
+        "under_escalation_rate": (
+            round(under_escalation_rate, 6) if under_escalation_rate is not None else None
+        ),
         "gate3_counts": {
             "actionable_deficiency_total": actionable_deficiency_count,
             "actionable_correct": actionable_correct_count,
