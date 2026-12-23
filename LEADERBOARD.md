@@ -20,6 +20,7 @@ Live LLM evaluations (`eval/logs/*_metrics.json`, excluding offline `--smoke-tes
 | deepseek-v4.1-flash-free | `checklist_cot` | 49 | 0.857 | 0.214 | 0.048 | 0.857 | 0.816 | 0.786 | 0.767 | 0.857 | 0.000 |
 | @cf/meta/llama-3.3-70b-instruct-fp8-fast | `checklist_cot` | 49 | 0.837 | 0.286 | 0.000 | 0.837 | 0.796 | 0.857 | 0.806 | 0.796 | 0.000 |
 | openai/gpt-oss-120b | `checklist_cot` | 49 | 0.837 | 0.250 | 0.048 | 0.837 | 0.816 | 0.857 | 0.811 | 0.837 | 0.000 |
+| @cf/meta/llama-3.3-70b-instruct-fp8-fast | `sql_authoring` | 49 | 0.796 | 0.357 | 0.000 | 0.796 | 0.653 | 0.500 | 0.389 | 0.653 | 0.214 |
 | nvidia/nemotron-3-ultra-550b-a55b:free | `text_only` | 49 | 0.796 | 0.357 | 0.000 | 0.796 | 0.612 | 0.357 | 0.362 | 0.612 | 0.429 |
 | openai/gpt-oss-120b | `text_only` | 49 | 0.612 | 0.643 | 0.048 | 0.612 | 0.490 | 0.571 | 0.370 | 0.531 | 0.000 |
 | qwen/qwen3.8-27b | `text_only` | 49 | 0.571 | 0.750 | 0.000 | 0.571 | 0.469 | 0.643 | 0.483 | 0.469 | 0.357 |

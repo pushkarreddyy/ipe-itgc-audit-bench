@@ -407,7 +407,10 @@ def _ordered_regime_pairs(regimes: list[str]) -> list[tuple[str, str]]:
         ]
         for r in extra:
             for base in ordered[:3]:
-                pairs.append((base, r))
+                if base == "duckdb_tool":
+                    pairs.append((r, base))
+                else:
+                    pairs.append((base, r))
         for i, ra in enumerate(extra):
             for rb in extra[i + 1 :]:
                 pairs.append((ra, rb))
@@ -730,7 +733,7 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
             r"and \texttt{G3 mF1} evaluate only the $n = 14$ actionable deficiency packets, whereas "
             r"\texttt{G3 All} and \texttt{G3 Det (All)} evaluate all $n = 49$ packets and \texttt{G3 Det (Cond)} "
             r"reflects Step-5 detective sensitivity on $n = 14$ allowing \texttt{MATERIAL\_WEAKNESS} on "
-            r"\texttt{v02}/\texttt{v06}). Across all 18 LLM runs, Gate~2 accuracy equals Gate~1 accuracy "
+            rf"\texttt{{v02}}/\texttt{{v06}}). Across all {len(runs)} LLM runs, Gate~2 accuracy equals Gate~1 accuracy "
             r"(0.143, 0.571, and 0.429 for Band~3). $^{{\dagger}}$Blinded interactive session reference "
             r"(outside automated HTTP API transport); 95\% Wilson score CIs shown in brackets.}"
         ),
@@ -802,8 +805,9 @@ def render_latex_tables(analysis: dict[str, Any]) -> str:
                 r"\caption{Paired exact two-sided McNemar tests across regimes ($\Delta = \text{Rate B} - \text{Rate A}$; "
                 r"for Gate~1 Acc, $b$: A right/B wrong, $c$: A wrong/B right; for Gate~1 FCAR, $b$: FCA in A only, "
                 r"$c$: FCA in B only). Step-down Holm--Bonferroni ($p_{\text{Holm}}$) and Benjamini--Hochberg FDR "
-                r"($q_{\text{BH}}$) are adjusted separately within each metric family ($m = 19$ per metric across all "
-                rf"{len(mcnemar)} tests). Significance markers (* $< 0.05$, ** $< 0.01$, *** $< 0.001$, "
+                r"($q_{\text{BH}}$) are adjusted separately within each metric family "
+                rf"($m = {len(mcnemar) // 2}$ per metric across all {len(mcnemar)} tests). "
+                r"Significance markers (* $< 0.05$, ** $< 0.01$, *** $< 0.001$, "
                 r"ns $\ge 0.05$) evaluate each column independently; $^{{\dagger}}$interactive session reference.}"
             ),
             r"\label{tab:mcnemar}",
@@ -1069,9 +1073,9 @@ def render_analysis_markdown(analysis: dict[str, Any]) -> str:
             "## 5. Response Volume & Execution Telemetry",
             "",
             (
-                "Summary extracted from paired `*_raw.jsonl` transcripts (where recorded; the 14 completed HTTP "
-                "runs in `eval/logs/` did not persist API `usage` or `latency_ms`, while post-`f130989` logs such "
-                "as `eval/logs_partial/` record both)."
+                "Summary extracted from paired `*_raw.jsonl` transcripts (the 14 legacy HTTP runs in `eval/logs/` "
+                "did not persist API `usage` or `latency_ms`, whereas newly executed HTTP runs such as "
+                "`v4_llama_3_3_70b_sql_authoring` record full token and latency telemetry)."
             ),
             "",
             "| Model | Regime | Transcript Packets | Mean Output Chars | Mean Output Words | SQL Queries (OK/Fail) | Mean Prompt/Comp Tokens | Mean Latency (ms) |",
