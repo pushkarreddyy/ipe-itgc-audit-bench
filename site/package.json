@@ -2,23 +2,23 @@
   "name": "ipe-itgc-audit-bench-site",
   "private": true,
   "type": "module",
+  "version": "0.1.0",
   "scripts": {
     "prebuild": "node scripts/prepare-data.mjs",
     "dev": "node scripts/prepare-data.mjs && astro dev",
+    "start": "node scripts/prepare-data.mjs && astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "astro": "astro"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.11",
-    "@radix-ui/react-tabs": "^1.2.8",
-    "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.5.5",
-    "clsx": "^2.1.1",
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.3.6",
     "lucide-react": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3",
-    "tailwindcss": "^4.3.5"
+    "sharp": "^0.35.3"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

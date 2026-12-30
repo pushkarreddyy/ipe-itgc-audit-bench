@@ -1,0 +1,52 @@
+---
+title: Three-Gate Audit Pipeline
+description: How ipe-itgc-audit-bench separates IPE completeness verification from ITGC control conclusion and PCAOB AS 2201 escalation.
+---
+
+import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+IT auditors must test the **completeness and accuracy of Information Produced by the Entity (IPE)** under **PCAOB AS 2201.42** and **PCAOB AS 1105.10** before using a population to judge control effectiveness.
+
+<Aside type="caution" title="Fail-Closed Rule">
+  If an IPE extract omits terminated employees (`INNER JOIN` instead of `LEFT JOIN`), shifts UTC midnight boundaries, drops stale admin records, or swaps logs for unverified manual screenshots, **Gate 1 halts control reliance (`REJECT_IPE`)**—it must never emit `CLEAN_PASS`.
+</Aside>
+
+## Execution Sequence
+
+<Steps>
+
+1. **Deterministic Seed & Reconcile (`db/seed.py`, `traps/engine.py`)**
+
+   Generates reproducible HR termination, IAM account, SSO authentication, UAR campaign, and change management populations with exact SHA-256 tie-out manifests (`manifest v4.0`).
+
+2. **Gate 1: IPE Completeness & Integrity Tie-Out**
+
+   Executes relational `EXCEPT` set differences and canonical SHA-256 row digests comparing management's extraction SQL/CSV against authoritative source tables.
+
+3. **Gate 2: Conclusion Separation**
+
+   Routes verified populations (`VALID_IPE`) to control exception testing (`CLEAN_PASS` vs. `CONTROL_OPERATING_EXCEPTION`) and routes defective extractions to `IPE_EXTRACTION_DEFECT`.
+
+4. **Gate 3: PCAOB AS 2201 Severity & 3LoD Escalation**
+
+   Evaluates compensating control claims (such as periodic detective UAR vs. real-time dev-to-prod Separation of Duties enforcement), classifies `CONTROL_DEFICIENCY`, `SIGNIFICANT_DEFICIENCY`, or `MATERIAL_WEAKNESS`, and generates structured GAO Yellow Book CCCER memos.
+
+</Steps>
+
+## Local Verification Commands
+
+<Tabs>
+  <TabItem label="Pipeline & Tests">
+```bash
+python db/seed.py
+python -m traps.engine
+pytest -v
+python scripts/verify_repo.py
+```
+  </TabItem>
+  <TabItem label="Benchmark Statistical Audit">
+```bash
+python eval/analyze_results.py
+```
+  </TabItem>
+</Tabs>

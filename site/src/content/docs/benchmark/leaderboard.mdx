@@ -1,0 +1,13 @@
+---
+title: Benchmark Leaderboard (19 Runs)
+description: Quantitative comparison across 49 audit packets, evaluation regimes, and 7 ITGC archetypes.
+---
+
+import LeaderboardExplorer from '../../../components/LeaderboardExplorer';
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="note" title="Evaluation Scope">
+  All runs in this table are complete, non-smoke **49-packet evaluations** (`missing_predictions == 0`, manifest schema `4.0`). Exact paired two-sided McNemar tests and 95% Wilson score intervals are documented in `docs/RESULTS_ANALYSIS.md`.
+</Aside>
+
+<LeaderboardExplorer client:load />

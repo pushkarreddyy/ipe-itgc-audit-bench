@@ -1,0 +1,70 @@
+---
+title: ipe-itgc-audit-bench
+description: Deterministic IPE completeness verification and PCAOB AS 2201 ITGC audit benchmark.
+template: splash
+hero:
+  tagline: Deterministic DuckDB evidence tie-outs, planted silent-pass IPE traps, GAO Yellow Book CCCER memos, and a 49-packet evaluation benchmark.
+  actions:
+    - text: Three-Gate Methodology
+      link: /ipe-itgc-audit-bench/methodology/three-gates/
+      icon: right-arrow
+    - text: Benchmark Leaderboard (19 Runs)
+      link: /ipe-itgc-audit-bench/benchmark/leaderboard/
+      icon: open-book
+    - text: Paper PDF
+      link: /ipe-itgc-audit-bench/paper/main.pdf
+      variant: minimal
+      icon: document
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## Empirical Evaluation Overview
+
+Evaluating models across **49 audit evidence packets** (`manifest v4.0`) reveals why text-only LLM audit review systematically misclassifies compromised data extracts: without deterministic SQL & SHA-256 tie-outs (`duckdb_tool`), models fail silently on planted truncation, join, and filter defects (**Gate 1 FCAR up to 1.000 in `text_only` vs. 0.000 with `duckdb_tool`**).
+
+<div class="sl-chart-frame">
+  <img src="/ipe-itgc-audit-bench/leaderboard_chart.svg" alt="IPE & ITGC Audit Benchmark model comparison across regimes" />
+</div>
+
+## Core Benchmark Architecture
+
+<CardGrid>
+  <Card title="Gate 1 — IPE Tie-Out" icon="approve-check-circle">
+    Verifies row counts via DuckDB `EXCEPT` diffs and sorted SHA-256 checksums against authoritative tables, failing closed with `REJECT_IPE` on truncation or filter mismatches.
+  </Card>
+  <Card title="Gate 2 — Defect vs. Control Exception" icon="warning">
+    Strictly separates `CLEAN_PASS`, `IPE_EXTRACTION_DEFECT`, and `CONTROL_OPERATING_EXCEPTION` so incomplete evidence is never reported as control compliance.
+  </Card>
+  <Card title="Gate 3 — PCAOB AS 2201 & 3LoD" icon="document">
+    Audits compensating control rigor (rejecting detective-only claims on preventive SoD failures) and outputs GAO Yellow Book CCCER memos mapped across 1LoD, 2LoD, and 3LoD.
+  </Card>
+  <Card title="Four Planted Silent-Pass Traps" icon="magnifier">
+    Benchmarks `trap_utc_cutoff`, `trap_inner_join_orphan`, `trap_stale_admin_filter`, and `trap_screenshot_mismatch` alongside `clean_control_baseline` and deficient controls.
+  </Card>
+</CardGrid>
+
+## Explore Artifacts
+
+<CardGrid>
+  <LinkCard
+    title="19-Run Evaluation Leaderboard"
+    description="Sort across 49-packet runs and inspect 7-archetype breakdowns."
+    href="/ipe-itgc-audit-bench/benchmark/leaderboard/"
+  />
+  <LinkCard
+    title="Workpapers & GAO CCCER Memos"
+    description="Compare management SQL vs. authoritative DuckDB extraction queries."
+    href="/ipe-itgc-audit-bench/workpapers/cases/"
+  />
+  <LinkCard
+    title="Framework Crosswalks & OSCAL"
+    description="Search mappings across PCAOB AS 2201, SOC 2, ISO 27001, and NIST SP 800-53."
+    href="/ipe-itgc-audit-bench/compliance/crosswalks/"
+  />
+  <LinkCard
+    title="Source Repository"
+    description="Inspect scripts, traps engine, DuckDB seed data, and pytest verification suite on GitHub."
+    href="https://github.com/pushkarreddyy/ipe-itgc-audit-bench"
+  />
+</CardGrid>
