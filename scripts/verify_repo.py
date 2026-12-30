@@ -43,7 +43,10 @@ def check_hygiene_and_links() -> list[str]:
     for path in ROOT.rglob("*"):
         if not path.is_file():
             continue
-        if any(part in {".git", ".pytest_cache", "__pycache__", ".ruff_cache"} for part in path.parts):
+        if any(
+            part in {".git", ".pytest_cache", "__pycache__", ".ruff_cache", "node_modules", "dist", ".astro"}
+            for part in path.parts
+        ):
             continue
         if path.suffix not in scan_exts:
             continue

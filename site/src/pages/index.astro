@@ -1,0 +1,119 @@
+---
+import '../styles/global.css';
+import AuditWorkbench from '../components/AuditWorkbench';
+import leaderboardData from '../data/leaderboard.json';
+import casesData from '../data/cases.json';
+import crosswalkData from '../data/crosswalks.json';
+
+const rawBase = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script is:inline>
+    try {
+      var saved = localStorage.getItem('ipe-bench-theme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <title>IPE &amp; ITGC Audit Evidence Verification Workbench | @pushkarreddyy</title>
+  <meta
+    name="description"
+    content="Deterministic DuckDB IPE tie-outs, 49-packet benchmark leaderboard, GAO Yellow Book CCCER memos, and NIST OSCAL 1.1.2 assessment results."
+  />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="border-b border-[var(--line)] bg-[var(--surface)]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-code text-[var(--accent)] uppercase tracking-wider">
+          <span>IT Audit &amp; Compliance-as-Code</span>
+          <span aria-hidden="true">/</span>
+          <span>PCAOB AS 2201 &amp; AICPA SOC 2</span>
+        </div>
+        <h1 class="mt-1 text-2xl sm:text-3xl font-bold font-editorial tracking-tight">
+          ipe-itgc-audit-bench
+        </h1>
+        <p class="mt-1 text-sm text-[var(--muted)] max-w-2xl">
+          Deterministic completeness tie-outs, planted IPE silent-pass traps, GAO Yellow Book CCCER memos, and 49-packet evaluation leaderboard.
+        </p>
+      </div>
+
+      <nav aria-label="Primary actions" class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="theme-toggle"
+          type="button"
+          class="min-h-10 px-3 py-1.5 rounded-md border border-[var(--line)] bg-[var(--subtle)] text-xs font-code cursor-pointer hover:border-[var(--accent)]"
+          aria-label="Toggle color theme"
+        >
+          Theme: System
+        </button>
+        <a
+          href="https://github.com/pushkarreddyy/ipe-itgc-audit-bench"
+          class="min-h-10 inline-flex items-center px-4 py-1.5 rounded-md bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-medium no-underline hover:opacity-90"
+        >
+          View Source on GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <AuditWorkbench
+      client:load
+      runs={leaderboardData.runs}
+      humanTotal={leaderboardData.human_total}
+      humanCompleted={leaderboardData.human_completed}
+      cases={casesData}
+      crosswalks={crosswalkData.controls}
+      oscal={crosswalkData.oscal}
+      baseUrl={rawBase}
+    />
+  </main>
+
+  <footer class="border-t border-[var(--line)] bg-[var(--subtle)] mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--muted)]">
+      <div>
+        Maintained by <a href="https://github.com/pushkarreddyy" class="underline text-[var(--ink)]">@pushkarreddyy</a> · Synthetic audit dataset (MIT License)
+      </div>
+      <div>
+        All figures, SHA-256 tie-outs, and metrics generated deterministically from checked-in repo artifacts.
+      </div>
+    </div>
+  </footer>
+
+  <script is:inline>
+    (function () {
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      var btn = document.getElementById('theme-toggle');
+      var modes = ['light dark', 'light', 'dark'];
+      var labels = { 'light dark': 'Theme: System', light: 'Theme: Light', dark: 'Theme: Dark' };
+
+      function syncLabel() {
+        if (btn && meta) btn.textContent = labels[meta.content] || 'Theme: System';
+      }
+      syncLabel();
+
+      if (btn && meta) {
+        btn.addEventListener('click', function () {
+          var next = modes[(modes.indexOf(meta.content) + 1) % modes.length];
+          meta.content = next;
+          syncLabel();
+          try {
+            if (next === 'light dark') localStorage.removeItem('ipe-bench-theme');
+            else localStorage.setItem('ipe-bench-theme', next);
+          } catch (_) {}
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

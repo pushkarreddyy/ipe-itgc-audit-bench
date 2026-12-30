@@ -14,3 +14,10 @@ env/
 *.duckdb.wal
 .DS_Store
 Thumbs.db
+node_modules/
+site/node_modules/
+site/dist/
+site/.astro/
+site/src/data/
+site/public/paper/
+site/public/leaderboard_chart.svg
