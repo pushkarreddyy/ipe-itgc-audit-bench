@@ -1,6 +1,7 @@
-/* Native Starlight Light-First Academic Research Accent Tokens */
-:root,
-:root[data-theme='light'] {
+/* Native Starlight Light-First Academic Research Accent Tokens with Full Dark Parity */
+:root[data-theme='light'],
+:root:not([data-theme='dark']) {
+  color-scheme: light;
   --sl-color-accent-low: #dbeafe;
   --sl-color-accent: #1d4ed8;
   --sl-color-accent-high: #1e3a8a;
@@ -9,9 +10,12 @@
 }
 
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --sl-color-accent-low: #172554;
   --sl-color-accent: #60a5fa;
-  --sl-color-accent-high: #dbeafe;
+  --sl-color-accent-high: #bfdbfe;
+  --sl-color-bg-nav: #17181c;
+  --sl-color-bg-sidebar: #17181c;
 }
 
 .sl-workbench-controls {
